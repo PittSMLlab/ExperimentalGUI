@@ -3376,12 +3376,12 @@ milestone; style and documentation changes in separate commits.
 | 9 | After the spinaladapt merge: `controllers/NirsHreflexArduinoOpenLoopWithAudio.m` + V3/V4 scripts | D → L | 4 | re-tier at the merge, then L rules |
 | 10 | **F batch (last):** the 22 F files | F | 22 | full-line comments, leading indentation, trailing whitespace, blank lines only |
 
-**M1 batch 1 results.** Four commits, in two style/doc pairs:
-`style(M1-HreflexMwaveMonitor)` then `doc(M1-HreflexMwaveMonitor)`
-twice, the second pair adding comma spacing and more named constants at
-the user's request (the `style(...)`/`doc(...)` labels replace the
+**M1 batch 1 results.** Two `style(M1-HreflexMwaveMonitor)` /
+`doc(M1-HreflexMwaveMonitor)` pairs, followed by doc-only inventory
+updates; the second pair added comma spacing and more named constants at
+the user's request. (The `style(...)`/`doc(...)` labels replace the
 `cleanup(<milestone>)` prefix in [Rules](#rules) for style batches, by
-user instruction). Code-line changes are only in the style commits.
+user instruction.) Code-line changes are only in the style commits.
 After the second style commit: the 7 monitor suites gave 38 passed, 0
 failed, 1 incomplete (the lab-only C3D test), checkcode message IDs
 match the per-file baseline (3 `NASGU` in 2 files), no `.m` line exceeds
@@ -3400,7 +3400,8 @@ match the per-file baseline (3 `NASGU` in 2 files), no `.m` line exceeds
 
 ## Style residue
 
-Known style items left in place. M1 batch 1 has no F files.
+Known style items left in place. M1 batch 1 has no F files. No W-list
+item was skipped as unsafe.
 
 | Batch | Where | Item | Size | Why left |
 |---|---|---|---|---|
