@@ -3,10 +3,10 @@ function [bounds,isWithinTol] = computeMwaveTolerance( ...
 %COMPUTEMWAVETOLERANCE M-wave tolerance bounds around a baseline value.
 %
 %   Computes the +-10% (default) tolerance bounds around a per-leg
-%   baseline M-wave amplitude, and whether given M-wave amplitude(s)
-%   fall within those bounds. Pure arithmetic -- no plotting, no
-%   prompting -- so RUNHREFLEXMWAVEMONITOR and its tests can share the
-%   same tolerance definition.
+% baseline M-wave amplitude, and whether given M-wave amplitude(s)
+% fall within those bounds. Pure arithmetic -- no plotting, no
+% prompting -- so RUNHREFLEXMWAVEMONITOR and its tests can share the
+% same tolerance definition.
 %
 % Inputs:
 %   baselineMwaveMv - scalar; per-leg baseline M-wave amplitude (mV),

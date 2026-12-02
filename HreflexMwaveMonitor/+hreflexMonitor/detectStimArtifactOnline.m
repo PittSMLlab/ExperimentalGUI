@@ -1,25 +1,18 @@
 function [state,finalized,hasGapInWindow] = detectStimArtifactOnline( ...
     state, ...
     chunkTimes,chunkTrig,chunkTAP,options)
-%DETECTSTIMARTIFACTONLINE Causal, streaming H-reflex stim artifact
-%detector for one leg.
+%DETECTSTIMARTIFACTONLINE Causal H-reflex stim artifact detector.
 %
-%   Causal re-implementation of the two private subfunctions inside
-%   labTools' HREFLEX.EXTRACTSTIMARTIFACTINDSFROMTRIGGER
-%   (getStimOnsetTimes, findStimArtifactInds): detects the rising edge
-%   of the stimulation trigger pulse, then locates the artifact peak in
-%   the proximal TA EMG signal as the largest ABSOLUTE deflection from
-%   the search window median -- polarity agnostic, since the artifact
-%   is commonly negative-dominant -- exactly like the offline
-%   (whole-trial) helper, but incrementally, chunk by chunk, as new
-%   samples arrive. A
-%   detected onset is only "finalized" into an artifact index once
-%   enough future samples exist to search the same +-winDurStim window
-%   the offline helper uses -- a bounded delay (default 100 ms), never
-%   a blocking wait. This is a re-implementation, not a call into the
-%   offline helper (which is whole-trial / non-causal); a companion
-%   parity test (TESTDETECTSTIMARTIFACTONLINE) checks the two agree
-%   sample-for-sample when run over the same trial data.
+%   Causal re-implementation of the two private subfunctions of labTools'
+% HREFLEX.EXTRACTSTIMARTIFACTINDSFROMTRIGGER (getStimOnsetTimes,
+% findStimArtifactInds): detects the rising edge of the stimulation
+% trigger pulse, then locates the artifact peak in the proximal TA EMG as
+% the largest ABSOLUTE deflection from the search window median (polarity
+% agnostic, since the artifact is commonly negative-dominant). An onset is
+% finalized only once the whole +-winDurStim window has arrived, a bounded
+% delay (default 100 ms) rather than a blocking wait. The offline helper
+% is whole-trial, so TESTDETECTSTIMARTIFACTONLINE checks that the two
+% agree sample for sample.
 %
 % Inputs:
 %   state      - running detector state; pass [] on the first call to
@@ -88,11 +81,9 @@ if isempty(chunkTimes)
 end
 
 %% Detect New Rising Edges (Causal Equivalent of GETSTIMONSETTIMES)
-% a rising edge is a sample above threshStim immediately preceded by a
-% sample at or below threshStim; wasAboveThresh carries that boundary
-% condition across chunks (equivalent to the offline helper's
-% "diff([0; indsStimAll]) > 1", where the prepended 0 plays the same
-% role as wasAboveThresh = false at trial start)
+% rising edge: a sample above threshStim after one at or below it;
+% wasAboveThresh carries that across chunks (the offline helper's
+% diff([0; indsStimAll]) > 1, whose leading 0 is the initial false)
 aboveNew  = chunkTrig > options.threshStim;
 prevAbove = [state.wasAboveThresh; aboveNew(1:end-1)];
 isEdge    = aboveNew & ~prevAbove;
@@ -124,11 +115,8 @@ for pp = 1:numel(state.pendingOnsetTimes)
 
     winSearch = max(1,indStim - winSamples): ...
         min(numel(state.tap),indStim + winSamples);
-    % largest ABSOLUTE deflection from the window median, identical to
-    % HREFLEX.EXTRACTSTIMARTIFACTINDSFROMTRIGGER's private
-    % findStimArtifactInds: the artifact is commonly negative-dominant,
-    % and the window is already anchored to a known trigger pulse, so
-    % no peak-height threshold is needed to reject other deflections
+    % same rule as the offline findStimArtifactInds; no peak-height
+    % threshold, since the trigger pulse already anchors the window
     segment = state.tap(winSearch);
     deflection = abs(segment - median(segment,'omitnan'));
     [~,indPeak] = max(deflection,[],'omitnan');

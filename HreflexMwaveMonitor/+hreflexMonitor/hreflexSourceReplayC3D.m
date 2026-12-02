@@ -1,19 +1,18 @@
 function trial = hreflexSourceReplayC3D(c3dPath,options)
-%HREFLEXSOURCEREPLAYC3D Load a prior H-reflex trial C3D for monitor
-%replay.
+%HREFLEXSOURCEREPLAYC3D Load a prior H-reflex trial C3D for monitor replay.
 %
 %   Loads the stimulator trigger, proximal TA, and H-reflex muscle EMG
-%   analog channels from a previously collected C3D file the same way
-%   GENERATEHREFLEXRECRUITMENTCURVES does (via BTK), and returns them
-%   as plain arrays for both legs. This is a batch loader only -- it
-%   does not simulate streaming cadence; RUNHREFLEXMWAVEMONITOR (or a
-%   test) slices the returned arrays into chunks to replay the trial
-%   through the same online pipeline used live.
+% analog channels from a previously collected C3D file the same way
+% GENERATEHREFLEXRECRUITMENTCURVES does (via BTK), and returns them
+% as plain arrays for both legs. This is a batch loader only -- it
+% does not simulate streaming cadence; RUNHREFLEXMWAVEMONITOR (or a
+% test) slices the returned arrays into chunks to replay the trial
+% through the same online pipeline used live.
 %
 %   The BTK-independent channel-mapping logic (EMG sensor number ->
-%   muscle label, matching GENERATEHREFLEXRECRUITMENTCURVES' own
-%   field-name parse) lives in MAPHREFLEXANALOGCHANNELS, so it can be
-%   unit-tested without BTK or a real C3D file.
+% muscle label, matching GENERATEHREFLEXRECRUITMENTCURVES' own
+% field-name parse) lives in MAPHREFLEXANALOGCHANNELS, so it can be
+% unit-tested without BTK or a real C3D file.
 %
 % Inputs:
 %   c3dPath - char; full path to a previously collected H-reflex C3D

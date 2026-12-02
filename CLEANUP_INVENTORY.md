@@ -3,7 +3,8 @@
 Single source of truth for scope, file tiers and rules in the 2026-12
 cleanup milestones. Built in milestone M0 (2026-12-02) on branch
 `cleanup/2026-12` from master `7d38294` (local tag
-`cleanup-2026-12-base`). M0 made no code or doc edits.
+`cleanup-2026-12-base`). M0 made no code or doc edits. Later milestones
+update it; see [Style batches](#style-batches) for what has been done.
 
 Labels: **V** = verified from code or git; **U** = unverified.
 Anchors are function or `%%` section names; line numbers in this file
@@ -23,9 +24,11 @@ are evidence at `7d38294` only and will drift.
 10. [Dead-file seeds](#dead-file-seeds)
 11. [Baseline checks](#baseline-checks)
 12. [Style batches](#style-batches)
-13. [Lab verification](#lab-verification)
-14. [FUTURE candidates](#future-candidates)
-15. [Open questions](#open-questions)
+13. [Style residue](#style-residue)
+14. [Removed history](#removed-history)
+15. [Lab verification](#lab-verification)
+16. [FUTURE candidates](#future-candidates)
+17. [Open questions](#open-questions)
 
 ## Rules
 
@@ -2779,7 +2782,7 @@ Each claim resolved from code at `7d38294` (V unless marked).
 | **Links/references to things that don't exist.** | All markdown `[..](path#anchor)` links resolve (V). Prose references that don't: `EXPERIMENT_SETUP.md` "see the H-reflex timing contract in [README.md](README.md)" — the contract is only in `CLAUDE.md`; `CLAUDE.md` "(see `GetInfoGUI.m`)" — the exemplar is `labTools/gui/importc3d/GetInfoGUI.m`, not in this repo; `EXPERIMENT_SETUP.md` "set `handles.popupmenu1` (profile)" — no `popupmenu1` exists (scripts set global `profilename` and call `manualLoadProfile`); `EXPERIMENT_SETUP.md` "no file-based loading at runtime" — `Execute_button_Callback` runs `load(profilename)` | `EXPERIMENT_SETUP.md` (3 items), `CLAUDE.md` (say "labTools' `GetInfoGUI.m`") |
 | **Datlog folder location.** README: `datlogs/` "relative to the working directory". **Code: relative to `controllers/..` (repo root).** | Controllers build the path from `which(mfilename)`: `[d '\..\datlogs\']` or `fullfile(d,'..','datlogs',…)` | `README.md` |
 | **Controller table claims.** | EXPERIMENT_SETUP slot 8 "with H-reflex triggers": slot 8 passes `hreflex_present = false` (triggers are slot 16). EXPERIMENT_SETUP says slot 14 is used by NirsAutomaticityProtocol: those scripts only set slots 8 and 11; slot 14 is SpinalAdapt (current, calibrations, pilots) | `EXPERIMENT_SETUP.md` controller reference table |
-| **Study status rows dated before today (2026-12-02).** | C3: collection complete (user, 2026-12-02). SpinalAdapt: still rebooting; V3/V4 protocol designs being explored on `spinaladapt-v3-v4-protocols` | C3 "~3 remaining / est. July 2026": `CLAUDE.md` Active Studies, `studies/C3/README.md` status, `EXPERIMENT_SETUP.md` study table, `studies/README.md`, `README.md` folder list, `CONTRIBUTING.md`. SpinalAdapt "collection begins 2026-09-29": `CLAUDE.md`, `EXPERIMENT_SETUP.md` (table and study section), `studies/SpinalAdapt/README.md` status, `README.md`; `studies/README.md` "~Fall 2026". `studies/SpinalAdapt/README.md` threshold note "kept deliberately after 2026-09-29… the week of the first outside participant" is written as future. `HreflexMwaveMonitor/README.md` "the only study currently using H-reflex" (U) |
+| **Study status rows dated before today (2026-12-02).** | C3: collection complete (user, 2026-12-02). SpinalAdapt: still rebooting; V3/V4 protocol designs being explored on `spinaladapt-v3-v4-protocols` | C3 "~3 remaining / est. July 2026": `CLAUDE.md` Active Studies, `studies/C3/README.md` status, `EXPERIMENT_SETUP.md` study table, `studies/README.md`, `README.md` folder list, `CONTRIBUTING.md`. SpinalAdapt "collection begins 2026-09-29": `CLAUDE.md`, `EXPERIMENT_SETUP.md` (table and study section), `studies/SpinalAdapt/README.md` status, `README.md`; `studies/README.md` "~Fall 2026". `studies/SpinalAdapt/README.md` threshold note "kept deliberately after 2026-09-29… the week of the first outside participant" is written as future. (`HreflexMwaveMonitor/README.md`'s "only study currently using H-reflex" claim was removed in M1.) |
 | **Test suite.** CONTRIBUTING: "ExperimentalGUI has no automated test suite". | 9 function-based suites (see [Baseline checks](#baseline-checks)) | `CONTRIBUTING.md` |
 | **labTools dependency.** README: labTools needed only for `dataMotion.*`. | `hreflexMonitor.stepHreflexMonitor` calls `Hreflex.extractSnippets`/`Hreflex.computeAmplitudes` at runtime; monitor tests call `Hreflex.extractStimArtifactIndsFromTrigger` | `README.md` |
 
@@ -3138,7 +3141,7 @@ All other non-PyAdaptationGUI text files: `i/lf w/crlf` (153); binaries
 | `EXPERIMENT_SETUP.md` | 489 |
 | `HreflexStimArduino/README.md` | 444 |
 | `CLAUDE.md` | 382 |
-| `HreflexMwaveMonitor/README.md` | 240 |
+| `HreflexMwaveMonitor/README.md` | 240 (227 after M1) |
 | `HreflexMappingTool/README.md` | 194 |
 | `README.md` | 129 |
 | `archive/README.md` | 99 |
@@ -3362,7 +3365,7 @@ milestone; style and documentation changes in separate commits.
 
 | # | Batch | Tier(s) | Files | Allowed changes |
 |---|---|---|---|---|
-| 1 | `HreflexMwaveMonitor/` (`.m` + README) | O | 25 | full treatment |
+| 1 | `HreflexMwaveMonitor/` (`.m` + README) | O | 25 | full treatment — **done** (M1, 2026-12-02) |
 | 2 | Top level + `+utils` + `diagnostics`, non-F: `FindKinHS.m`, `FindKinTO.m`, `testBuildDatlogFrameTable.m`, `+utils/buildDatlogFrameTable.m`, `+utils/extractSpeedsNMWT.m`, `parseEventsFromSpeeds.m`, `diagnostics/*` | O, L | 8 | O full; L doc blocks, comments, W list |
 | 3 | `controllers/`, non-F and non-D: 9 L controllers/helpers + `testParseStimEcho.m` | L, O | 10 | L doc blocks, comments, W list |
 | 4 | `AdaptationGUI.m` alone | L | 1 | doc blocks, comments, W list; frozen BrainWalk interface; GUIDE exemptions per CLAUDE.md |
@@ -3373,13 +3376,88 @@ milestone; style and documentation changes in separate commits.
 | 9 | After the spinaladapt merge: `controllers/NirsHreflexArduinoOpenLoopWithAudio.m` + V3/V4 scripts | D → L | 4 | re-tier at the merge, then L rules |
 | 10 | **F batch (last):** the 22 F files | F | 22 | full-line comments, leading indentation, trailing whitespace, blank lines only |
 
+**M1 batch 1 results.** Two commits,
+`style(M1-HreflexMwaveMonitor)` then `doc(M1-HreflexMwaveMonitor)` (the
+`style(...)`/`doc(...)` labels replace the `cleanup(<milestone>)` prefix
+in [Rules](#rules) for style batches, by user instruction). The style
+commit holds every code-line change; the doc commit's non-comment `.m`
+lines are identical to it. After both: the 7 monitor suites gave 38
+passed, 0 failed, 1 incomplete (the lab-only C3D test), checkcode
+message IDs match the per-file baseline (3 `NASGU` in 2 files), and line
+endings are unchanged.
+
+## Style residue
+
+Known style items left in place. M1 batch 1 has no F files, and no
+W-list item was skipped as unsafe.
+
+| Batch | Where | Item | Size | Why left |
+|---|---|---|---|---|
+| 1 | 22 of 24 monitor `.m` files | No space after commas | 340 code lines (per file below) | The rule is stated only in the CLAUDE.md GUIDE section and is not in the W list; user accepted leaving it (M1 plan gate) |
+| 1 | `HreflexMwaveMonitor/README.md` | Lines over 76 characters | 22 table rows, 1 link line | Markdown table rows and the link cannot wrap |
+| 1 | `createMonitorFigure.m` | Inline plot colors; snippet time vector `-0.005:0.0005:0.055` written out beside `numSnippetSamps` (also `numSnipSamps` in `stepHreflexMonitor.m`) | 1 file | Plot styling; sharing the snippet length across files is a refactor (FUTURE M-7) |
+| 1 | `generateSyntheticHreflexTrial.m`, monitor tests | `st == 3`, `rng` seeds, test signal levels and expected values | — | Fixture and expected values, explained in place or by the test |
+
+Comma-spacing lines per file (`+hreflexMonitor/` unless `test*`):
+`assembleLiveChunk` 5, `computeMwaveAlert` 3, `computeMwaveTolerance` 5,
+`createMonitorFigure` 4, `detectStimArtifactOnline` 23,
+`generateSyntheticHreflexTrial` 15, `hreflexSourceDataStream` 5,
+`hreflexSourceReplayC3D` 10, `mapHreflexAnalogChannels` 20,
+`probeViconDataStreamDevices` 2, `promptHreflexBaseline` 3,
+`promptHreflexMuscle` 4, `runHreflexMwaveMonitor` 15,
+`runHreflexMwaveMonitorLive` 9, `stepHreflexMonitor` 37,
+`trimMonitorBuffers` 1, `updateMonitorFigure` 4,
+`testComputeMwaveTolerance` 10, `testDetectStimArtifactOnline` 49,
+`testHreflexMwaveMonitorReplay` 61, `testMapHreflexAnalogChannels` 19,
+`testRunHreflexMwaveMonitorLive` 36. Count: non-comment lines with a
+comma followed by a non-space outside strings (includes commas inside
+`[]`).
+
+## Removed history
+
+Historical notes longer than 3 lines that were removed or condensed. The
+full text is at `42abfc7`.
+
+| File | Anchor | Gist |
+|---|---|---|
+| `HreflexMwaveMonitor/README.md` | Real-Data Validation | Phase 1 real-data gap was open for lack of a BTK-for-Windows binary; smoke test described a since-replaced out-of-tolerance counter |
+| `HreflexMwaveMonitor/README.md` | Artifact Localization Rule | The earlier signed-positive `findpeaks` search with a `minArtifactPeak` gate, and its fallback to the raw window maximum (commit `8bebf7f`) |
+| `HreflexMwaveMonitor/+hreflexMonitor/mapHreflexAnalogChannels.m` | header | An earlier version treated muscle labels as analog field names; kept as a NOTE that they never are |
+| `HreflexMwaveMonitor/testMapHreflexAnalogChannels.m` | header | Same mapping defect; the test would have caught it without lab or BTK access |
+| `HreflexMwaveMonitor/testDetectStimArtifactOnline.m` | header, `testLocalizesNegativeDominantArtifact` | The 2026-08-21 SpinalAdapt calibration trial mislocalized by the signed-positive search; kept as a one-sentence regression case |
+
 ## Lab verification
 
-_(empty)_
+Per batch: each L file changed, and what to dry-run.
+
+- **M1 batch 1:** none; every file is tier O. The only code change in
+  `hreflexSourceDataStream` › `readFrame` (live Vicon SDK, no automated
+  test) is whitespace alignment around `=` outside brackets, so it needs
+  no Vicon check. The monitor's own pre-existing lab gaps are FUTURE
+  M-2 and M-11.
 
 ## FUTURE candidates
 
-_(empty)_
+Behavior changes and open work found during the cleanup; nothing here is
+done. Columns follow labTools' `FUTURE.md`: **Effort** S = under a day,
+M = a few days, L = a week or more; **Value** = what the lab gains;
+**Risk** = chance the change alters existing results or breaks callers.
+
+### H-reflex M-wave monitor (M1 batch 1)
+
+| ID | Item | Effort | Value | Risk |
+|---|---|---|---|---|
+| M-1 | Persist a per-leg baseline M-wave upstream (`GenerateHreflexRecruitmentCurves.m` or a new `+Hreflex` function writing `<id>HreflexBaseline.mat`) and load it instead of `promptHreflexBaseline`. Coordinated labTools change | M | High | Low |
+| M-2 | Lab validation of the live path: a full seated run saves its summary and log; real trigger pulses reach 2.5 V; live vs offline amplitudes on one trial (onsets are quantized to 10 ms frames); delay, lost frames and growing-set recompute time beside the controller; controller stimulation timing unchanged (`diagnostics/auditHreflexStimTiming.m`) | M | High | Low |
+| M-3 | Exercise the `listdlg`/`inputdlg` prompts (`promptHreflexMuscle`, `promptHreflexBaseline`) interactively | S | Low | Low |
+| M-4 | The live monitor never calls `promptHreflexMuscle` (`muscle` is an option, default `'SOL'`, display and log only). Prompt there too, or leave it replay-only | S | Low | Low |
+| M-5 | `runHreflexMwaveMonitor` `chunkSize` defaults to 10 samples; a live frame carries about 20 at 2 kHz | S | Low | Low |
+| M-6 | `stepHreflexMonitor` turns all warnings off around `Hreflex.computeAmplitudes`, hiding real ones for the monitored leg; disable only the expected "no snippets" warning (needs its ID in labTools) | S | Med | Low |
+| M-7 | Have `Hreflex.computeAmplitudes` return the peak/trough indices it used, removing the duplicated min/max-and-median logic and snippet index constants in `stepHreflexMonitor` and `createMonitorFigure` | M | Med | Med |
+| M-8 | `mapHreflexAnalogChannels` picks `IM_EMG<n>` over the flat `EMG<n>` only through field order; select it explicitly, and warn on a flat channel in replay. Confirm the field naming on more than SABH02 `Trial03.c3d` | S | Med | Med |
+| M-9 | `hreflexSourceReplayC3D` needs BTK, removed in labTools' working tree (Open question 8); confirm the lab-PC BTK or port the loader | M | Med | Med |
+| M-10 | The Vicon SDK load-and-connect block is repeated in `hreflexSourceDataStream`, `probeViconDataStreamDevices` and `HreflexMappingTool`; share one helper | M | Low | Med |
+| M-11 | Confirm the probe's enumeration calls and zero-based indexing against the lab SDK, and measure its CPU load beside the control loop | S | Med | Low |
 
 ## Open questions
 
@@ -3414,8 +3492,8 @@ _(empty)_
 10. **Lab-PC path (U).** `controllers/AudioInstructionsMP3/` and
     `studies/BrainWalk/BrainWalk-n-back-stimulus/` must be on the lab-PC
     MATLAB path (files are loaded by bare name).
-11. **`HreflexMwaveMonitor/README.md`** "the only study currently using
-    H-reflex measurements" (U).
+11. _Resolved in M1:_ the monitor README's unverified "only study
+    currently using H-reflex measurements" claim was removed.
 12. **`transferDataAndSaveC3D_BrainWalk.m` (F).** Its H1 line is copied
     from the C3 version, and `processOnly` is undefined when it is called
     with arguments (BrainWalk calls it with none). H1 is a comment line

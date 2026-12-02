@@ -1,20 +1,13 @@
 function tests = testDetectStimArtifactOnline()
-%TESTDETECTSTIMARTIFACTONLINE Unit and online-vs-offline parity tests
-%for the causal stim artifact detector.
+%TESTDETECTSTIMARTIFACTONLINE Tests for the causal detector.
 %
-%   Validates DETECTSTIMARTIFACTONLINE's streaming behavior (chunk-size
-%   independence, bounded finalization delay) and, critically, that its
-%   causal re-implementation of HREFLEX.EXTRACTSTIMARTIFACTINDSFROMTRIGGER's
-%   private subfunctions agrees sample-for-sample with that offline,
-%   whole-trial helper when run over identical synthetic data
-%   (GENERATESYNTHETICHREFLEXTRIAL) -- the online path is a faithful
-%   re-implementation, not a call into the offline helper, so this
-%   parity check is the load-bearing correctness test for that
-%   re-implementation. Also pins the polarity-agnostic localization
-%   rule both share, using a negative-dominant artifact fixture -- the
-%   real-world case (SpinalAdapt, 2026-08-21) that the earlier
-%   signed-positive peak search mislocalized. Run with:
-%   runtests('testDetectStimArtifactOnline').
+%   Checks DETECTSTIMARTIFACTONLINE's streaming behavior (chunk-size
+% independence, bounded finalization delay) and, as the load-bearing
+% correctness test, that it agrees sample for sample with the offline
+% HREFLEX.EXTRACTSTIMARTIFACTINDSFROMTRIGGER on identical synthetic data
+% (GENERATESYNTHETICHREFLEXTRIAL). Also pins the polarity-agnostic
+% localization rule both share, using a negative-dominant artifact
+% fixture. Run with: runtests('testDetectStimArtifactOnline').
 %
 % Inputs:
 %   None
@@ -23,7 +16,7 @@ function tests = testDetectStimArtifactOnline()
 %   tests - test array produced by FUNCTIONTESTS
 %
 % Toolbox Dependencies:
-%   None
+%   None (external: labTools +Hreflex namespace)
 %
 % See also DETECTSTIMARTIFACTONLINE,
 %   HREFLEX.EXTRACTSTIMARTIFACTINDSFROMTRIGGER,
@@ -34,8 +27,21 @@ tests = functiontests(localfunctions);
 end
 
 function testFinalizesExpectedNumberOfStimuli(testCase)
-%TESTFINALIZESEXPECTEDNUMBEROFSTIMULI Every synthesized stim is
-%eventually finalized exactly once, none dropped or duplicated.
+%TESTFINALIZESEXPECTEDNUMBEROFSTIMULI Stim count.
+%
+%   Every synthesized stimulus is eventually finalized exactly once, none
+% dropped or duplicated.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies:
+%   None
+%
+% See also DETECTSTIMARTIFACTONLINE.
 
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
 finalized = runOnlineDetectorChunked( ...
@@ -45,10 +51,22 @@ verifyEqual(testCase,size(finalized,1),5);
 end
 
 function testChunkSizeInvarianceOfFinalizedIndices(testCase)
-%TESTCHUNKSIZEINVARIANCEOFFINALIZEDINDICES The set of finalized
-%artifact indices must not depend on how the same signal is chunked
-%(a correctness property streaming code must have to be a faithful
-%re-implementation of a whole-trial algorithm).
+%TESTCHUNKSIZEINVARIANCEOFFINALIZEDINDICES Chunk size.
+%
+%   The finalized artifact indices must not depend on how the same signal is
+% chunked, as a streaming re-implementation of a whole-trial algorithm
+% requires.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies:
+%   None
+%
+% See also DETECTSTIMARTIFACTONLINE.
 
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
 finalizedSmallChunks = runOnlineDetectorChunked( ...
@@ -61,10 +79,22 @@ verifyEqual(testCase,sortrows(finalizedSmallChunks), ...
 end
 
 function testNoFinalizationBeforeFullSearchWindowArrives(testCase)
-%TESTNOFINALIZATIONBEFOREFULLSEARCHWINDOWARRIVES A detected onset must
-%stay pending (not finalized) until winDurStim (default 100 ms) of
-%future samples have arrived -- the bounded, non-blocking delay
-%DETECTSTIMARTIFACTONLINE documents.
+%TESTNOFINALIZATIONBEFOREFULLSEARCHWINDOWARRIVES Onset stays pending.
+%
+%   A detected onset stays pending until winDurStim (default 100 ms) of
+% future samples have arrived: the bounded, non-blocking delay
+% DETECTSTIMARTIFACTONLINE documents.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies:
+%   None
+%
+% See also DETECTSTIMARTIFACTONLINE.
 
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',1);
 period = trial.period;
@@ -88,11 +118,23 @@ verifyEqual(testCase,size(finalizedLater,1),1);
 end
 
 function testParityWithOfflineHelperRightLeg(testCase)
-%TESTPARITYWITHOFFLINEHELPERRIGHTLEG The online causal detector must
-%find the identical artifact sample indices HREFLEX.
-%EXTRACTSTIMARTIFACTINDSFROMTRIGGER finds when run over the whole
-%trial at once -- this is the core parity guarantee for the
-%re-implementation.
+%TESTPARITYWITHOFFLINEHELPERRIGHTLEG Offline parity.
+%
+%   The online detector finds the same artifact sample indices as
+% HREFLEX.EXTRACTSTIMARTIFACTINDSFROMTRIGGER run over the whole trial: the
+% core parity guarantee for the re-implementation.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies:
+%   None (external: labTools +Hreflex namespace)
+%
+% See also DETECTSTIMARTIFACTONLINE,
+%   HREFLEX.EXTRACTSTIMARTIFACTINDSFROMTRIGGER.
 
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
 
@@ -109,9 +151,22 @@ verifyEqual(testCase,indsOnline,indsOffline);
 end
 
 function testParityWithOfflineHelperLeftLeg(testCase)
-%TESTPARITYWITHOFFLINEHELPERLEFTLEG Same parity guarantee as
-%TESTPARITYWITHOFFLINEHELPERRIGHTLEG, exercised on the left-leg cell
-%slot to confirm the detector's leg-agnostic behavior.
+%TESTPARITYWITHOFFLINEHELPERLEFTLEG Offline parity.
+%
+%   Same parity guarantee as TESTPARITYWITHOFFLINEHELPERRIGHTLEG, on the
+% left-leg cell slot to confirm the detector is leg-agnostic.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies:
+%   None (external: labTools +Hreflex namespace)
+%
+% See also DETECTSTIMARTIFACTONLINE,
+%   HREFLEX.EXTRACTSTIMARTIFACTINDSFROMTRIGGER.
 
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
 
@@ -128,13 +183,25 @@ verifyEqual(testCase,indsOnline,indsOffline);
 end
 
 function testLocalizesNegativeDominantArtifact(testCase)
-%TESTLOCALIZESNEGATIVEDOMINANTARTIFACT Both the online detector and the
-%offline helper must land on the artifact's initial NEGATIVE deflection
-%when it dominates a smaller positive rebound, and must do so even
-%though neither lobe clears the old 1 mV peak-height threshold. This is
-%the regression test for the SpinalAdapt 2026-08-21 calibration trial,
-%where the signed-positive search found no peak at all and silently
-%fell back to the raw maximum over the whole 200 ms search window.
+%TESTLOCALIZESNEGATIVEDOMINANTARTIFACT Negative lobe wins.
+%
+%   The online detector and the offline helper must both land on the
+% artifact's initial NEGATIVE deflection when it dominates a smaller
+% positive rebound, even though neither lobe reaches 1 mV. Regression case:
+% a signed-positive peak search with a 1 mV gate finds nothing here and
+% falls back to the raw window maximum.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies:
+%   None (external: labTools +Hreflex namespace)
+%
+% See also BUILDNEGATIVEDOMINANTTRIAL,
+%   HREFLEX.EXTRACTSTIMARTIFACTINDSFROMTRIGGER.
 
 trial = buildNegativeDominantTrial();
 
@@ -154,11 +221,24 @@ verifyEqual(testCase,sort(indsOffline{1}),trial.indsArtifact);
 end
 
 function testFlagsWeakArtifactBelowQualityFloor(testCase)
-%TESTFLAGSWEAKARTIFACTBELOWQUALITYFLOOR The offline helper's
-%minArtifactPeak is a quality control floor, not a detection gate: a
-%stimulus below it is still localized, but is reported in the
-%isWeakArtifact output so a disabled stimulator or detached electrode
-%is visible rather than silently analyzed.
+%TESTFLAGSWEAKARTIFACTBELOWQUALITYFLOOR QC floor.
+%
+%   The offline helper's minArtifactPeak is a quality control floor, not a
+% detection gate: a stimulus below it is still localized but reported in
+% isWeakArtifact, so a disabled stimulator or detached electrode is visible
+% rather than silently analyzed.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies:
+%   None (external: labTools +Hreflex namespace)
+%
+% See also BUILDNEGATIVEDOMINANTTRIAL,
+%   HREFLEX.EXTRACTSTIMARTIFACTINDSFROMTRIGGER.
 
 trial = buildNegativeDominantTrial();
 numStim = numel(trial.indsArtifact);
@@ -182,8 +262,7 @@ end
 %% Local Functions
 
 function trial = buildNegativeDominantTrial()
-%BUILDNEGATIVEDOMINANTTRIAL Synthesize one leg whose stim artifact is
-%negative-dominant and below the 1 mV quality control floor.
+%BUILDNEGATIVEDOMINANTTRIAL Synthetic weak artifact.
 %
 %   Each stimulus produces a downward deflection followed 1.5 ms later
 % by a smaller positive rebound -- the shape measured on real
@@ -200,6 +279,8 @@ function trial = buildNegativeDominantTrial()
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also TESTLOCALIZESNEGATIVEDOMINANTARTIFACT.
 
 period  = 0.0005;   % 2 kHz, matches labTools' +Hreflex assumption
 times   = (0:period:3.0)';
@@ -237,9 +318,10 @@ trial.indsArtifact = indsArtifact;
 end
 
 function finalized = runOnlineDetectorChunked(times,trig,tap,chunkSize)
-%RUNONLINEDETECTORCHUNKED Replay a full signal through
-%DETECTSTIMARTIFACTONLINE in fixed-size chunks and collect every
-%finalized detection.
+%RUNONLINEDETECTORCHUNKED Replay in fixed chunks.
+%
+%   Replays a full signal through DETECTSTIMARTIFACTONLINE and collects
+% every finalized detection.
 %
 % Inputs:
 %   times, trig, tap - numSamples x 1 arrays (see
@@ -252,6 +334,8 @@ function finalized = runOnlineDetectorChunked(times,trig,tap,chunkSize)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also DETECTSTIMARTIFACTONLINE.
 
 state = [];
 finalized = zeros(0,2);

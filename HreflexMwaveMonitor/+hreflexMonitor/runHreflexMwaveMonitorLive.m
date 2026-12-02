@@ -223,6 +223,8 @@ function flushTimingLog(runData, readNew, behindNew)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also RUNHREFLEXMWAVEMONITORLIVE.
 
 maxLogFrames = 360000;   % frames; 1 hour at 100 Hz, then logging stops
 
@@ -247,6 +249,8 @@ function setStatus(handles, numInvalid, sourceState, behindS)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also CREATEMONITORFIGURE, ASSEMBLELIVECHUNK.
 
 set(handles.status, 'String', sprintf( ...
     'Invalid stims: %d | Lost frames: %d | Behind: %.2f s', ...
@@ -267,6 +271,8 @@ function warnIfFlat(state, tapSensor, hSensor)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also STEPHREFLEXMONITOR.
 
 if ~(std(state.detect.tap, 'omitnan') > 0)
     warning('runHreflexMwaveMonitorLive:flatTA', ...
@@ -293,6 +299,8 @@ function finishRun(source, runData, meta)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also RUNHREFLEXMWAVEMONITORLIVE.
 
 source.close();
 

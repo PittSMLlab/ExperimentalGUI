@@ -1,24 +1,19 @@
 function tests = testHreflexMwaveMonitorReplay()
-%TESTHREFLEXMWAVEMONITORREPLAY Integration parity between the online
-%H-reflex M-wave pipeline and the offline +Hreflex batch pipeline.
+%TESTHREFLEXMWAVEMONITORREPLAY Online vs offline parity.
 %
-%   Replays a trial through STEPHREFLEXMONITOR (chunked, simulating
-%   live/streaming cadence) and compares the resulting M-/H-wave/noise
-%   amplitudes against the offline pipeline
-%   (HREFLEX.EXTRACTSTIMARTIFACTINDSFROMTRIGGER + HREFLEX.EXTRACTSNIPPETS
-%   + HREFLEX.COMPUTEAMPLITUDES) run once over the whole trial. This is
-%   the primary correctness guarantee for the monitor: COMPUTEAMPLITUDES'
-%   outlier-duration correction is a population statistic (see
-%   GENERATESYNTHETICHREFLEXTRIAL's deliberately wide 3rd stimulus), so
-%   this test would fail if STEPHREFLEXMONITOR evaluated amplitudes
-%   per-stimulus instead of over the full growing snippet set.
+%   Replays a trial through STEPHREFLEXMONITOR in chunks, as streamed
+% live, and compares the M-/H-wave/noise amplitudes with the offline
+% pipeline (HREFLEX.EXTRACTSTIMARTIFACTINDSFROMTRIGGER,
+% HREFLEX.EXTRACTSNIPPETS, HREFLEX.COMPUTEAMPLITUDES) run once over the
+% whole trial. This is the monitor's primary correctness guarantee:
+% COMPUTEAMPLITUDES' outlier-duration correction is a population
+% statistic, so evaluating amplitudes per stimulus instead of over the
+% growing snippet set would break parity (see BUILDOUTLIERTRIAL).
 %
-%   Runs hardware-free against a synthetic fixture by default. A
-%   companion lab-only test additionally replays a real prior
-%   SpinalAdapt calibration C3D when one is configured (see
-%   TESTREPLAYAGAINSTREALCALIBRATIONC3D); it is skipped, not failed,
-%   when unconfigured, so CI is unaffected. Run with:
-%   runtests('testHreflexMwaveMonitorReplay').
+%   Runs hardware-free against a synthetic fixture. A lab-only test also
+% replays a real calibration C3D when one is configured
+% (TESTREPLAYAGAINSTREALCALIBRATIONC3D) and is skipped, not failed,
+% otherwise. Run with: runtests('testHreflexMwaveMonitorReplay').
 %
 % Inputs:
 %   None
@@ -27,8 +22,8 @@ function tests = testHreflexMwaveMonitorReplay()
 %   tests - test array produced by FUNCTIONTESTS
 %
 % Toolbox Dependencies:
-%   None (the lab-only test additionally requires BTK; see
-%   HREFLEXSOURCEREPLAYC3D)
+%   None (external: labTools +Hreflex namespace; the lab-only test also
+%   needs BTK, see HREFLEXSOURCEREPLAYC3D)
 %
 % See also STEPHREFLEXMONITOR, DETECTSTIMARTIFACTONLINE,
 %   HREFLEXSOURCEREPLAYC3D, GENERATESYNTHETICHREFLEXTRIAL,
@@ -39,8 +34,21 @@ tests = functiontests(localfunctions);
 end
 
 function testAmplitudeParityWithOfflinePipelineRightLeg(testCase)
-%TESTAMPLITUDEPARITYWITHOFFLINEPIPELINERIGHTLEG See file header;
-%exercised on the right-leg cell slot.
+%TESTAMPLITUDEPARITYWITHOFFLINEPIPELINERIGHTLEG Parity.
+%
+%   Chunked online amplitudes match the offline pipeline on the right-leg
+% cell slot.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies:
+%   None (external: labTools +Hreflex namespace)
+%
+% See also STEPHREFLEXMONITOR, COMPUTEOFFLINEAMPS.
 
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
 [amps,numStim] = replayTrialLeg(trial,1,17);
@@ -52,15 +60,25 @@ verifyEqual(testCase,amps,ampsOffline,'AbsTol',1e-9);
 end
 
 function testGrowingSetOutlierCorrectionMattersRightLeg(testCase)
-%TESTGROWINGSETOUTLIERCORRECTIONMATTERSRIGHTLEG Demonstrates that
-%STEPHREFLEXMONITOR's growing-set recompute is load-bearing, not just
-%equivalent by luck to a simpler per-stimulus approach. Uses a hand-
-%crafted H-muscle signal (see BUILDOUTLIERTRIAL) where one stimulus's
-%duration is confirmed below to actually trigger HREFLEX.
-%COMPUTEAMPLITUDES' population-level outlier-duration correction. The
-%growing-set (STEPHREFLEXMONITOR) result must then match the true
-%offline batch result, while a (wrong) per-stimulus, N=1 computation --
-%where ISOUTLIER can never fire -- must NOT.
+%TESTGROWINGSETOUTLIERCORRECTIONMATTERSRIGHTLEG Recompute.
+%
+%   Shows that STEPHREFLEXMONITOR's growing-set recompute is load-bearing.
+% BUILDOUTLIERTRIAL makes one stimulus actually trigger
+% HREFLEX.COMPUTEAMPLITUDES' population-level outlier-duration correction:
+% the growing-set result must match the offline batch result, while a
+% per-stimulus (N = 1) computation, where ISOUTLIER can never fire, must
+% not.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies:
+%   None (external: labTools +Hreflex namespace)
+%
+% See also STEPHREFLEXMONITOR, BUILDOUTLIERTRIAL, HREFLEX.COMPUTEAMPLITUDES.
 
 trial = buildOutlierTrial();
 
@@ -90,12 +108,22 @@ verifyNotEqual(testCase,ampsGrowing(5,1),ampsPerStim5);
 end
 
 function testMwaveMarkerIndsMatchDisplayedAmplitude(testCase)
-%TESTMWAVEMARKERINDSMATCHDISPLAYEDAMPLITUDE STEPHREFLEXMONITOR's
-%mWaveInds must index the same peak/trough RUNHREFLEXMWAVEMONITOR's
-%marker plots as the displayed (possibly outlier-corrected) M-wave
-%amplitude in state.amps -- otherwise the marker would visually
-%disagree with the number next to it. Checked for every stimulus,
-%including stim 5's outlier-corrected one, in BUILDOUTLIERTRIAL.
+%TESTMWAVEMARKERINDSMATCHDISPLAYEDAMPLITUDE Markers.
+%
+%   STEPHREFLEXMONITOR's mWaveInds, which UPDATEMONITORFIGURE plots, must
+% index the peak and trough of the displayed (possibly outlier-corrected)
+% M-wave amplitude, for every stimulus of BUILDOUTLIERTRIAL.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies:
+%   None (external: labTools +Hreflex namespace)
+%
+% See also STEPHREFLEXMONITOR, UPDATEMONITORFIGURE.
 
 trial = buildOutlierTrial();
 [amps,numStim,mWaveInds,snippets] = replayTrialLeg(trial,1,17);
@@ -110,9 +138,21 @@ end
 end
 
 function testAmplitudeParityWithOfflinePipelineLeftLeg(testCase)
-%TESTAMPLITUDEPARITYWITHOFFLINEPIPELINELEFTLEG Same parity guarantee
-%as TESTAMPLITUDEPARITYWITHOFFLINEPIPELINERIGHTLEG, on the left-leg
-%cell slot, confirming STEPHREFLEXMONITOR's leg-agnostic wiring.
+%TESTAMPLITUDEPARITYWITHOFFLINEPIPELINELEFTLEG Parity.
+%
+%   Same parity guarantee as TESTAMPLITUDEPARITYWITHOFFLINEPIPELINERIGHTLEG,
+% on the left-leg cell slot.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies:
+%   None (external: labTools +Hreflex namespace)
+%
+% See also STEPHREFLEXMONITOR, COMPUTEOFFLINEAMPS.
 
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
 [amps,numStim] = replayTrialLeg(trial,2,17);
@@ -124,9 +164,21 @@ verifyEqual(testCase,amps,ampsOffline,'AbsTol',1e-9);
 end
 
 function testPeriodicTrimDoesNotChangeAmplitudes(testCase)
-%TESTPERIODICTRIMDOESNOTCHANGEAMPLITUDES Trimming raw buffers during a
-%run, as the live loop does, must not change any result, and must actually
-%shrink the buffers.
+%TESTPERIODICTRIMDOESNOTCHANGEAMPLITUDES Trimming.
+%
+%   Trimming raw buffers during a run, as the live loop does, must not
+% change any result, and must actually shrink the buffers.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies:
+%   None (external: labTools +Hreflex namespace)
+%
+% See also TRIMMONITORBUFFERS, STEPHREFLEXMONITOR.
 
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
 [amps,numStim] = replayTrialLeg(trial,1,20);
@@ -157,9 +209,21 @@ verifyEqual(testCase,numel(state.hBuf),numel(state.detect.tap));
 end
 
 function testLostSnippetSamplesInvalidateOnlyThatStimulus(testCase)
-%TESTLOSTSNIPPETSAMPLESINVALIDATEONLYTHATSTIMULUS NaN inside one
-%stimulus's H-muscle snippet excludes that stimulus, keeps the other four,
-%and leaves no NaN amplitudes.
+%TESTLOSTSNIPPETSAMPLESINVALIDATEONLYTHATSTIMULUS Lost data.
+%
+%   NaN inside one stimulus's H-muscle snippet excludes that stimulus, keeps
+% the other four, and leaves no NaN amplitudes.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies:
+%   None (external: labTools +Hreflex namespace)
+%
+% See also STEPHREFLEXMONITOR.
 
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
 onset = trial.onsetTimesR(2);
@@ -175,9 +239,21 @@ verifyFalse(testCase,any(isnan(amps(:))));
 end
 
 function testLostTaWindowSamplesInvalidateTheStimulus(testCase)
-%TESTLOSTTAWINDOWSAMPLESINVALIDATETHESTIMULUS NaN in the TA search window
-%excludes the stimulus even when its H-muscle snippet is complete, since
-%the true artifact could be what was lost.
+%TESTLOSTTAWINDOWSAMPLESINVALIDATETHESTIMULUS Lost TA data.
+%
+%   NaN in the TA search window excludes the stimulus even when its H-muscle
+% snippet is complete, since the true artifact could be what was lost.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies:
+%   None (external: labTools +Hreflex namespace)
+%
+% See also STEPHREFLEXMONITOR, DETECTSTIMARTIFACTONLINE.
 
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
 onset = trial.onsetTimesR(3);
@@ -191,12 +267,23 @@ verifyEqual(testCase,invalidOnsets,onset,'AbsTol',0.002);
 end
 
 function testReplayAgainstRealCalibrationC3D(testCase)
-%TESTREPLAYAGAINSTREALCALIBRATIONC3D Lab-only: replay a real prior
-%SpinalAdapt H-reflex calibration C3D and confirm the online pipeline's
-%stim count and M-wave amplitudes match the offline pipeline. Skipped
-%(not failed) when no real trial is configured, so CI is unaffected;
-%set the HREFLEX_REPLAY_TEST_C3D environment variable to a prior
-%calibration trial's C3D path to run this in the lab.
+%TESTREPLAYAGAINSTREALCALIBRATIONC3D Real lab trial.
+%
+%   Replays a real prior SpinalAdapt H-reflex calibration C3D and confirms
+% the online pipeline's stimulus count and M-wave amplitudes match the
+% offline pipeline. Skipped (not failed) unless the HREFLEX_REPLAY_TEST_C3D
+% environment variable names a calibration trial's C3D file.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies:
+%   None (external: labTools +Hreflex namespace; BTK)
+%
+% See also HREFLEXSOURCEREPLAYC3D, STEPHREFLEXMONITOR.
 
 c3dPath = getenv('HREFLEX_REPLAY_TEST_C3D');
 testCase.assumeTrue(~isempty(c3dPath) && isfile(c3dPath), ...
@@ -217,13 +304,13 @@ end
 %% Local Functions
 
 function trial = buildOutlierTrial()
-%BUILDOUTLIERTRIAL Synthetic 5-stim trial with a hand-crafted H-muscle
-%signal (unambiguous rectangular peak/trough pairs, not a continuous
-%bump shape, so each stimulus's M-wave peak-to-trough duration in
-%samples is known exactly and not left to window-truncation or noise
-%interaction) where the last stimulus's duration is deliberately an
-%outlier, engaging HREFLEX.COMPUTEAMPLITUDES' population-level
-%outlier-duration correction.
+%BUILDOUTLIERTRIAL Trial with one outlier duration.
+%
+%   A synthetic 5-stimulus trial whose H-muscle signal is hand-crafted from
+% single-sample peak/trough pairs, so each M-wave peak-to-trough duration is
+% known exactly rather than left to window truncation or noise. The last
+% duration is deliberately an outlier, engaging HREFLEX.COMPUTEAMPLITUDES'
+% population-level outlier-duration correction.
 %
 % Inputs:
 %   None
@@ -233,6 +320,8 @@ function trial = buildOutlierTrial()
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also GENERATESYNTHETICHREFLEXTRIAL, HREFLEX.COMPUTEAMPLITUDES.
 
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
 
@@ -258,9 +347,10 @@ end
 function [amps,numStim,mWaveInds,snippets,invalidOnsets] = ...
     replayTrialLeg( ...
     trial,legSlot,chunkSize)
-%REPLAYTRIALLEG Replay one leg of TRIAL through STEPHREFLEXMONITOR in
-%fixed-size chunks (simulating streaming cadence) and return the final
-%accumulated amplitudes.
+%REPLAYTRIALLEG Replay one leg in fixed-size chunks.
+%
+%   Runs one leg of TRIAL through STEPHREFLEXMONITOR, simulating streaming
+% cadence, and returns the final accumulated results.
 %
 % Inputs:
 %   trial     - struct from HREFLEXSOURCEREPLAYC3D or
@@ -279,7 +369,9 @@ function [amps,numStim,mWaveInds,snippets,invalidOnsets] = ...
 %               state.invalidOnsetTimes
 %
 % Toolbox Dependencies:
-%   None
+%   None (external: labTools +Hreflex namespace)
+%
+% See also STEPHREFLEXMONITOR.
 
 if legSlot == 1
     trigAll = trial.trigR;  tapAll = trial.tapR;  hAll = trial.hR;
@@ -308,16 +400,17 @@ invalidOnsets = state.invalidOnsetTimes;
 end
 
 function [ampsOffline,usedMedMinMaxInds] = computeOfflineAmps(trial,legSlot)
-%COMPUTEOFFLINEAMPS Run the whole-trial offline +Hreflex pipeline for
-%one leg: HREFLEX.EXTRACTSTIMARTIFACTINDSFROMTRIGGER +
-%HREFLEX.EXTRACTSNIPPETS + HREFLEX.COMPUTEAMPLITUDES.
+%COMPUTEOFFLINEAMPS Whole-trial offline amplitudes.
+%
+%   Runs one leg through HREFLEX.EXTRACTSTIMARTIFACTINDSFROMTRIGGER,
+% HREFLEX.EXTRACTSNIPPETS, and HREFLEX.COMPUTEAMPLITUDES.
 %
 %   NOTE: unlike GENERATEHREFLEXRECRUITMENTCURVES, this does not route
-%   EMG through labTimeSeries (which zero-value-substitutes NaN); this
-%   monitor's online pipeline does not do that substitution either, so
-%   the two sides stay consistent with each other for this parity
-%   check (a possible source of a small discrepancy if ever diffed
-%   against that script's own saved output on real data).
+% EMG through labTimeSeries (which zero-value-substitutes NaN); this
+% monitor's online pipeline does not do that substitution either, so
+% the two sides stay consistent with each other for this parity
+% check (a possible source of a small discrepancy if ever diffed
+% against that script's own saved output on real data).
 %
 % Inputs:
 %   trial   - struct from HREFLEXSOURCEREPLAYC3D or
@@ -332,7 +425,9 @@ function [ampsOffline,usedMedMinMaxInds] = computeOfflineAmps(trial,legSlot)
 %                       confirm the correction actually engaged
 %
 % Toolbox Dependencies:
-%   None
+%   None (external: labTools +Hreflex namespace)
+%
+% See also HREFLEX.COMPUTEAMPLITUDES.
 
 emptyCell = {[]; []};
 trigCell = emptyCell;  tapCell = emptyCell;  hCell = emptyCell;

@@ -2,19 +2,19 @@ function runHreflexMwaveMonitor(trial,leg,options)
 %RUNHREFLEXMWAVEMONITOR Replay a trial through the M-wave monitor.
 %
 %   Replays a previously collected trial (TRIAL, from
-%   HREFLEXSOURCEREPLAYC3D) through the online pipeline
-%   (DETECTSTIMARTIFACTONLINE, STEPHREFLEXMONITOR), updating the same
-%   figure the live monitor uses (CREATEMONITORFIGURE,
-%   UPDATEMONITORFIGURE) on each newly detected stimulus: the latest
-%   snippet, M- and H-wave trends with the baseline and +-10% tolerance
-%   bounds (COMPUTEMWAVETOLERANCE), and the consecutive out-of-window
-%   alert (COMPUTEMWAVEALERT). For live use, see
-%   RUNHREFLEXMWAVEMONITORLIVE.
+% HREFLEXSOURCEREPLAYC3D) through the online pipeline
+% (DETECTSTIMARTIFACTONLINE, STEPHREFLEXMONITOR), updating the same
+% figure the live monitor uses (CREATEMONITORFIGURE,
+% UPDATEMONITORFIGURE) on each newly detected stimulus: the latest
+% snippet, M- and H-wave trends with the baseline and +-10% tolerance
+% bounds (COMPUTEMWAVETOLERANCE), and the consecutive out-of-window
+% alert (COMPUTEMWAVEALERT). For live use, see
+% RUNHREFLEXMWAVEMONITORLIVE.
 %
 %   Chunking TRIAL's full arrays into CHUNKSIZE-sample blocks simulates
-%   the cadence the live Vicon DataStream delivers analog subsamples
-%   (20 samples per Vicon frame at 2 kHz EMG / 100 Hz frames); it is NOT
-%   wall-clock-paced, so replay runs as fast as the figure can redraw.
+% the cadence the live Vicon DataStream delivers analog subsamples
+% (20 samples per Vicon frame at 2 kHz EMG / 100 Hz frames); it is NOT
+% wall-clock-paced, so replay runs as fast as the figure can redraw.
 %
 % Inputs:
 %   trial - struct from HREFLEXSOURCEREPLAYC3D
@@ -22,8 +22,7 @@ function runHreflexMwaveMonitor(trial,leg,options)
 %
 % Optional Name-Value Inputs:
 %   chunkSize       - samples per simulated acquisition pull (default:
-%                     10, matches a typical Vicon analog-subsample
-%                     block)
+%                     10, half of one live Vicon frame at 2 kHz)
 %   baselineMwaveMv - scalar; per-leg baseline M-wave amplitude (mV)
 %                     for the tolerance band. Default NaN prompts the
 %                     experimenter (PROMPTHREFLEXBASELINE); pass an
@@ -36,8 +35,7 @@ function runHreflexMwaveMonitor(trial,leg,options)
 %   None
 %
 % Toolbox Dependencies:
-%   None (external: BTK via HREFLEXSOURCEREPLAYC3D; labTools +Hreflex
-%   namespace via STEPHREFLEXMONITOR)
+%   None (external: labTools +Hreflex namespace, via STEPHREFLEXMONITOR)
 %
 % See also HREFLEXSOURCEREPLAYC3D, STEPHREFLEXMONITOR,
 %   RUNHREFLEXMWAVEMONITORLIVE, CREATEMONITORFIGURE, UPDATEMONITORFIGURE,

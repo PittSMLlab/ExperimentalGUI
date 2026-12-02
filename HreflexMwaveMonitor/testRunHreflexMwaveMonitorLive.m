@@ -25,9 +25,22 @@ tests = functiontests(localfunctions);
 end
 
 function testAbortSavesLogAndClosesSource(testCase)
-%TESTABORTSAVESLOGANDCLOSESSOURCE An interrupted run still disconnects
-%and saves its log. This failed when the cleanup used nested-function
-%variables, which MATLAB had already destroyed when onCleanup fired.
+%TESTABORTSAVESLOGANDCLOSESSOURCE Cleanup runs on abort.
+%
+%   An interrupted run still disconnects and saves its log. Regression case:
+% cleanup data held in nested-function variables is destroyed before
+% onCleanup fires.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies:
+%   None (external: labTools +Hreflex namespace)
+%
+% See also RUNHREFLEXMWAVEMONITORLIVE.
 
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
 [source,control] = buildFakeSource(trial,[]);
@@ -43,9 +56,22 @@ verifyEqual(testCase,monitorLog.sourceState.numLostFrames,0);
 end
 
 function testLiveAmplitudesMatchChunkedReplay(testCase)
-%TESTLIVEAMPLITUDESMATCHCHUNKEDREPLAY With no lost frames, and the trigger
-%read once per frame as it is live, the loop logs the same amplitudes as
-%running the full trigger through STEPHREFLEXMONITOR.
+%TESTLIVEAMPLITUDESMATCHCHUNKEDREPLAY Parity.
+%
+%   With no lost frames, and the trigger read once per frame as it is live,
+% the loop logs the same amplitudes as running the full trigger through
+% STEPHREFLEXMONITOR.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies:
+%   None (external: labTools +Hreflex namespace)
+%
+% See also RUNHREFLEXMWAVEMONITORLIVE, STEPHREFLEXMONITOR.
 
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
 [source,~] = buildFakeSource(trial,[]);
@@ -70,8 +96,21 @@ verifyEqual(testCase,numel(monitorLog.stimDelayS),5);
 end
 
 function testLostFramesMarkOnlyTheAffectedStimulusInvalid(testCase)
-%TESTLOSTFRAMESMARKONLYTHEAFFECTEDSTIMULUSINVALID A frame lost during one
-%stimulus's snippet leaves that stimulus invalid, and the rest logged.
+%TESTLOSTFRAMESMARKONLYTHEAFFECTEDSTIMULUSINVALID Frame loss.
+%
+%   A frame lost during one stimulus's snippet leaves that stimulus invalid,
+% and the rest logged.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies:
+%   None (external: labTools +Hreflex namespace)
+%
+% See also RUNHREFLEXMWAVEMONITORLIVE, ASSEMBLELIVECHUNK.
 
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
 onset = trial.onsetTimesR(2);
@@ -101,6 +140,8 @@ function outDir = setUpRun(testCase)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also RUNUNTILSOURCEENDS.
 
 outDir = tempname;
 mkdir(outDir);
@@ -122,7 +163,9 @@ function runUntilSourceEnds(testCase,source,outDir)
 %   None
 %
 % Toolbox Dependencies:
-%   None
+%   None (external: labTools +Hreflex namespace)
+%
+% See also RUNHREFLEXMWAVEMONITORLIVE.
 
 verifyError(testCase,@() hreflexMonitor.runHreflexMwaveMonitorLive( ...
     'R',1,2,'baselineMwaveMv',1,'outputDir',outDir,'source',source), ...
@@ -142,6 +185,8 @@ function monitorLog = loadOnlyLog(testCase,outDir)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also RUNHREFLEXMWAVEMONITORLIVE.
 
 logFiles = dir(fullfile(outDir,'HreflexMonitorLive_R_*.mat'));
 assertEqual(testCase,numel(logFiles),1);
@@ -163,6 +208,8 @@ function [source,control] = buildFakeSource(trial,framesToLose)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also READFAKEFRAME, MARKCLOSED.
 
 control = containers.Map();
 control('nextFrame') = 1;
@@ -175,8 +222,10 @@ source.close     = @() markClosed(control);
 end
 
 function [hasFrame,frame] = readFakeFrame(trial,framesToLose,control)
-%READFAKEFRAME Return the next frame, reading the trigger once per frame
-%as HREFLEXSOURCEDATASTREAM does, then error when the trial runs out.
+%READFAKEFRAME Return the next fake frame.
+%
+%   Reads the trigger once per frame, as HREFLEXSOURCEDATASTREAM does, and
+% errors when the trial runs out.
 %
 % Inputs:
 %   trial        - struct from GENERATESYNTHETICHREFLEXTRIAL
@@ -189,6 +238,8 @@ function [hasFrame,frame] = readFakeFrame(trial,framesToLose,control)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also BUILDFAKESOURCE.
 
 numPerFrame = 20;
 frameNum = control('nextFrame');
@@ -222,6 +273,8 @@ function markClosed(control)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also BUILDFAKESOURCE.
 
 control('isClosed') = true;
 

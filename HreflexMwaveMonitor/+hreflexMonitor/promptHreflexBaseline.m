@@ -2,12 +2,12 @@ function baselineMwaveMv = promptHreflexBaseline(leg)
 %PROMPTHREFLEXBASELINE Prompt for a leg's baseline M-wave amplitude.
 %
 %   Asks the experimenter to type in the per-leg baseline M-wave
-%   amplitude (mV) from that leg's walking calibration recruitment
-%   curve (HREFLEX.FITCAL / GENERATEHREFLEXRECRUITMENTCURVES), since no
-%   baseline is currently persisted by that pipeline for this tool to
-%   load automatically (see the study README's flagged upstream
-%   labTools item). RUNHREFLEXMWAVEMONITOR uses this value as the
-%   center of the +-10% tolerance band (COMPUTEMWAVETOLERANCE).
+% amplitude (mV) from that leg's walking calibration recruitment curve
+% (HREFLEX.FITCAL / GENERATEHREFLEXRECRUITMENTCURVES), since that
+% pipeline does not save a baseline this tool could load (see Flagged
+% Upstream Item in the HreflexMwaveMonitor README). Both monitor entry
+% points use it as the center of the tolerance band
+% (COMPUTEMWAVETOLERANCE).
 %
 % Inputs:
 %   leg - char; 'R' or 'L' -- which leg the prompt is for (display only)
@@ -19,7 +19,8 @@ function baselineMwaveMv = promptHreflexBaseline(leg)
 % Toolbox Dependencies:
 %   None
 %
-% See also COMPUTEMWAVETOLERANCE, RUNHREFLEXMWAVEMONITOR.
+% See also COMPUTEMWAVETOLERANCE, RUNHREFLEXMWAVEMONITOR,
+%   RUNHREFLEXMWAVEMONITORLIVE.
 
 arguments
     leg (1,1) char {mustBeMember(leg,{'R','L'})}
