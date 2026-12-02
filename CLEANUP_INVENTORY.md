@@ -3431,8 +3431,8 @@ Per batch: each L file changed, and what to dry-run.
   `hreflexSourceDataStream` › `readFrame` (live Vicon SDK, no automated
   test) is whitespace alignment around `=` outside brackets, so it needs
   no Vicon check. The later comma pass added only whitespace to
-  `hreflexSourceReplayC3D` (BTK path) and the two prompts. The monitor's own pre-existing lab gaps are FUTURE
-  M-2 and M-11.
+  `hreflexSourceReplayC3D` (BTK path) and the two prompts. The monitor's
+  own pre-existing lab gaps are FUTURE M-2 and M-11.
 
 ## FUTURE candidates
 
