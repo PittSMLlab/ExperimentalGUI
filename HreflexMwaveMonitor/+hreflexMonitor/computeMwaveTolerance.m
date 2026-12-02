@@ -36,7 +36,7 @@ arguments
         {mustBePositive,mustBeLessThan(options.toleranceFraction,1)} = 0.10
 end
 
-bounds = baselineMwaveMv * [1 - options.toleranceFraction, ...
+bounds      = baselineMwaveMv * [1 - options.toleranceFraction, ...
     1 + options.toleranceFraction];
 isWithinTol = mwaveMv >= bounds(1) & mwaveMv <= bounds(2);
 

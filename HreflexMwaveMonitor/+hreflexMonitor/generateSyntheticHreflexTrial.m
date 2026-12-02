@@ -102,15 +102,21 @@ hWaveDelay = 0.035;        % s; onset -> H-wave bump center (within the
 % 25-45 ms H-wave window)
 hWaveWidth = 0.002;        % s; H-wave bump half-width
 
+trigHighV    = 5;      % V; trigger pulse level, above the 2.5 V threshold
+noiseStdV    = 1e-4;   % V; background EMG noise
+artifactAmpV = 0.01;   % V; TAP artifact bump amplitude scale
+mWaveAmpV    = 5e-4;   % V; M-wave bump amplitude scale
+hWaveAmpV    = 3e-4;   % V; H-wave bump amplitude scale
+
 trig    = zeros(size(times));
-tap     = 1e-4 * randn(size(times));
-hMuscle = 1e-4 * randn(size(times));
+tap     = noiseStdV * randn(size(times));
+hMuscle = noiseStdV * randn(size(times));
 
 for st = 1:numStim
     onset = onsetTimes(st);
-    trig(times >= onset & times < onset + pulseDur) = 5;
+    trig(times >= onset & times < onset + pulseDur) = trigHighV;
     tap = tap + dGaussBump(times,onset + artifactDelay, ...
-        artifactWidth,0.01);
+        artifactWidth,artifactAmpV);
 
     if st == 3   % deliberately wide M-wave; see header note
         mWaveWidth = mWaveWidthWide;
@@ -118,9 +124,9 @@ for st = 1:numStim
         mWaveWidth = mWaveWidthNormal;
     end
     hMuscle = hMuscle + dGaussBump(times,onset + mWaveDelay, ...
-        mWaveWidth,5e-4);
+        mWaveWidth,mWaveAmpV);
     hMuscle = hMuscle + dGaussBump(times,onset + hWaveDelay, ...
-        hWaveWidth,3e-4);
+        hWaveWidth,hWaveAmpV);
 end
 
 end

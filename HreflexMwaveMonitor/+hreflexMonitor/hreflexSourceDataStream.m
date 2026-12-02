@@ -195,8 +195,8 @@ source.close     = @closeClient;
     end
 
     frame.frameNum = double(client.GetFrameNumber().FrameNumber);
-    frame.tap = nan(numEmg, 1);
-    frame.h   = nan(numEmg, 1);
+    frame.tap      = nan(numEmg, 1);
+    frame.h        = nan(numEmg, 1);
     for sub = 0:numEmg - 1      % subsample index is zero-based
         frame.tap(sub + 1) = double(client.GetDeviceOutputValue( ...
             emgDevice, tapOutput, tapComp, uint32(sub)).Value);

@@ -41,6 +41,7 @@ end
 function testAmplitudeParityWithOfflinePipelineRightLeg(testCase)
 %TESTAMPLITUDEPARITYWITHOFFLINEPIPELINERIGHTLEG See file header;
 %exercised on the right-leg cell slot.
+
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
 [amps,numStim] = replayTrialLeg(trial,1,17);
 verifyEqual(testCase,numStim,5);
@@ -60,6 +61,7 @@ function testGrowingSetOutlierCorrectionMattersRightLeg(testCase)
 %growing-set (STEPHREFLEXMONITOR) result must then match the true
 %offline batch result, while a (wrong) per-stimulus, N=1 computation --
 %where ISOUTLIER can never fire -- must NOT.
+
 trial = buildOutlierTrial();
 
 % confirm the crafted signal actually engages the outlier correction --
@@ -94,6 +96,7 @@ function testMwaveMarkerIndsMatchDisplayedAmplitude(testCase)
 %amplitude in state.amps -- otherwise the marker would visually
 %disagree with the number next to it. Checked for every stimulus,
 %including stim 5's outlier-corrected one, in BUILDOUTLIERTRIAL.
+
 trial = buildOutlierTrial();
 [amps,numStim,mWaveInds,snippets] = replayTrialLeg(trial,1,17);
 verifyEqual(testCase,numStim,5);
@@ -110,6 +113,7 @@ function testAmplitudeParityWithOfflinePipelineLeftLeg(testCase)
 %TESTAMPLITUDEPARITYWITHOFFLINEPIPELINELEFTLEG Same parity guarantee
 %as TESTAMPLITUDEPARITYWITHOFFLINEPIPELINERIGHTLEG, on the left-leg
 %cell slot, confirming STEPHREFLEXMONITOR's leg-agnostic wiring.
+
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
 [amps,numStim] = replayTrialLeg(trial,2,17);
 verifyEqual(testCase,numStim,5);
@@ -123,6 +127,7 @@ function testPeriodicTrimDoesNotChangeAmplitudes(testCase)
 %TESTPERIODICTRIMDOESNOTCHANGEAMPLITUDES Trimming raw buffers during a
 %run, as the live loop does, must not change any result, and must actually
 %shrink the buffers.
+
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
 [amps,numStim] = replayTrialLeg(trial,1,20);
 
@@ -155,6 +160,7 @@ function testLostSnippetSamplesInvalidateOnlyThatStimulus(testCase)
 %TESTLOSTSNIPPETSAMPLESINVALIDATEONLYTHATSTIMULUS NaN inside one
 %stimulus's H-muscle snippet excludes that stimulus, keeps the other four,
 %and leaves no NaN amplitudes.
+
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
 onset = trial.onsetTimesR(2);
 isLost = trial.times >= onset + 0.010 & trial.times < onset + 0.020;
@@ -172,6 +178,7 @@ function testLostTaWindowSamplesInvalidateTheStimulus(testCase)
 %TESTLOSTTAWINDOWSAMPLESINVALIDATETHESTIMULUS NaN in the TA search window
 %excludes the stimulus even when its H-muscle snippet is complete, since
 %the true artifact could be what was lost.
+
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
 onset = trial.onsetTimesR(3);
 isLost = trial.times >= onset - 0.060 & trial.times < onset - 0.050;
@@ -190,6 +197,7 @@ function testReplayAgainstRealCalibrationC3D(testCase)
 %(not failed) when no real trial is configured, so CI is unaffected;
 %set the HREFLEX_REPLAY_TEST_C3D environment variable to a prior
 %calibration trial's C3D path to run this in the lab.
+
 c3dPath = getenv('HREFLEX_REPLAY_TEST_C3D');
 testCase.assumeTrue(~isempty(c3dPath) && isfile(c3dPath), ...
     ['Set the HREFLEX_REPLAY_TEST_C3D environment variable to a ' ...

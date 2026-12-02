@@ -32,6 +32,7 @@ function testResolvesDefaultSensorMapChannelsBySensorNumber(testCase)
 %channels are resolved via the sensor-number map, NOT by matching the
 %muscle label as a literal field name (which they never are in a real
 %C3D -- fields are named 'EMG<n>').
+
 analogs = buildFakeAnalogs();
 emgSensorMap = defaultEmgSensorMap();
 
@@ -52,6 +53,7 @@ end
 function testMuscleSelectionChangesWhichSensorIsUsed(testCase)
 %TESTMUSCLESELECTIONCHANGESWHICHSENSORISUSED Selecting 'MG' resolves
 %to the gastrocnemius sensors (5, 11) instead of soleus (7, 13).
+
 analogs = buildFakeAnalogs();
 emgSensorMap = defaultEmgSensorMap();
 
@@ -68,6 +70,7 @@ function testMissingChannelReturnsEmpty(testCase)
 %field is absent (here, the RSOL sensor's field is dropped) resolves
 %to [] rather than erroring, so the caller (HREFLEXSOURCEREPLAYC3D)
 %can raise one clear missing-channel error.
+
 analogs = buildFakeAnalogs();
 analogs = rmfield(analogs,'EMG7');   % drop the RSOL sensor
 emgSensorMap = defaultEmgSensorMap();

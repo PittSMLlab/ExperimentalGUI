@@ -36,6 +36,7 @@ end
 function testFinalizesExpectedNumberOfStimuli(testCase)
 %TESTFINALIZESEXPECTEDNUMBEROFSTIMULI Every synthesized stim is
 %eventually finalized exactly once, none dropped or duplicated.
+
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
 finalized = runOnlineDetectorChunked( ...
     trial.times,trial.trigR,trial.tapR,17);
@@ -48,6 +49,7 @@ function testChunkSizeInvarianceOfFinalizedIndices(testCase)
 %artifact indices must not depend on how the same signal is chunked
 %(a correctness property streaming code must have to be a faithful
 %re-implementation of a whole-trial algorithm).
+
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
 finalizedSmallChunks = runOnlineDetectorChunked( ...
     trial.times,trial.trigR,trial.tapR,1);
@@ -63,6 +65,7 @@ function testNoFinalizationBeforeFullSearchWindowArrives(testCase)
 %stay pending (not finalized) until winDurStim (default 100 ms) of
 %future samples have arrived -- the bounded, non-blocking delay
 %DETECTSTIMARTIFACTONLINE documents.
+
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',1);
 period = trial.period;
 onsetSamp = find(trial.trigR > 2.5,1,'first');
@@ -90,6 +93,7 @@ function testParityWithOfflineHelperRightLeg(testCase)
 %EXTRACTSTIMARTIFACTINDSFROMTRIGGER finds when run over the whole
 %trial at once -- this is the core parity guarantee for the
 %re-implementation.
+
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
 
 finalizedOnline = runOnlineDetectorChunked( ...
@@ -108,6 +112,7 @@ function testParityWithOfflineHelperLeftLeg(testCase)
 %TESTPARITYWITHOFFLINEHELPERLEFTLEG Same parity guarantee as
 %TESTPARITYWITHOFFLINEHELPERRIGHTLEG, exercised on the left-leg cell
 %slot to confirm the detector's leg-agnostic behavior.
+
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
 
 finalizedOnline = runOnlineDetectorChunked( ...
@@ -130,6 +135,7 @@ function testLocalizesNegativeDominantArtifact(testCase)
 %the regression test for the SpinalAdapt 2026-08-21 calibration trial,
 %where the signed-positive search found no peak at all and silently
 %fell back to the raw maximum over the whole 200 ms search window.
+
 trial = buildNegativeDominantTrial();
 
 finalizedOnline = runOnlineDetectorChunked( ...
@@ -153,6 +159,7 @@ function testFlagsWeakArtifactBelowQualityFloor(testCase)
 %stimulus below it is still localized, but is reported in the
 %isWeakArtifact output so a disabled stimulator or detached electrode
 %is visible rather than silently analyzed.
+
 trial = buildNegativeDominantTrial();
 numStim = numel(trial.indsArtifact);
 

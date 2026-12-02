@@ -82,13 +82,15 @@ arguments
     legSlot (1,1) double {mustBeMember(legSlot,[1 2])}
 end
 
-snipEndS = 0.055;   % s; matches HREFLEX.EXTRACTSNIPPETS' snipEnd
+snipEndS     = 0.055;   % s; matches HREFLEX.EXTRACTSNIPPETS' snipEnd
+numSnipSamps = 121;     % -5:0.5:55 ms @ 2 kHz, as HREFLEX.EXTRACTSNIPPETS
+snipZeroInd  = 11;      % snippet index of the artifact peak (t = 0)
 
 if isempty(state)
     state = struct( ...
         'detect',[], ...
         'hBuf',zeros(0,1), ...
-        'snippets',zeros(0,121), ... % -5:0.5:55 ms @ 2 kHz = 121 samples
+        'snippets',zeros(0,numSnipSamps), ...
         'onsetTimes',zeros(0,1), ...
         'amps',zeros(0,3), ...
         'mWaveInds',zeros(0,2), ...  % [indMin indMax] into a snippet
@@ -171,8 +173,8 @@ newAmps = state.amps(end-numValidNew+1:end,:);
 % the displayed (possibly corrected) M-wave amplitude instead of
 % always showing each stimulus's own raw in-window max/min.
 mWaveWinDef  = [4.5e-3 20e-3];   % s; matches HREFLEX.COMPUTEAMPLITUDES
-mWaveWinInds = round(mWaveWinDef ./ period) + 11;
-winMwave = state.snippets(:,mWaveWinInds(1):mWaveWinInds(2));
+mWaveWinInds = round(mWaveWinDef ./ period) + snipZeroInd;
+winMwave     = state.snippets(:,mWaveWinInds(1):mWaveWinInds(2));
 [~,indsMinRaw] = min(winMwave,[],2);
 [~,indsMaxRaw] = max(winMwave,[],2);
 indMinMed = round(median(indsMinRaw));

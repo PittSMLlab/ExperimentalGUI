@@ -28,6 +28,7 @@ function testAbortSavesLogAndClosesSource(testCase)
 %TESTABORTSAVESLOGANDCLOSESSOURCE An interrupted run still disconnects
 %and saves its log. This failed when the cleanup used nested-function
 %variables, which MATLAB had already destroyed when onCleanup fired.
+
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
 [source,control] = buildFakeSource(trial,[]);
 outDir = setUpRun(testCase);
@@ -45,6 +46,7 @@ function testLiveAmplitudesMatchChunkedReplay(testCase)
 %TESTLIVEAMPLITUDESMATCHCHUNKEDREPLAY With no lost frames, and the trigger
 %read once per frame as it is live, the loop logs the same amplitudes as
 %running the full trigger through STEPHREFLEXMONITOR.
+
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
 [source,~] = buildFakeSource(trial,[]);
 outDir = setUpRun(testCase);
@@ -70,6 +72,7 @@ end
 function testLostFramesMarkOnlyTheAffectedStimulusInvalid(testCase)
 %TESTLOSTFRAMESMARKONLYTHEAFFECTEDSTIMULUSINVALID A frame lost during one
 %stimulus's snippet leaves that stimulus invalid, and the rest logged.
+
 trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
 onset = trial.onsetTimesR(2);
 frameToLose = floor((onset + 0.020) / 0.01) + 1;
