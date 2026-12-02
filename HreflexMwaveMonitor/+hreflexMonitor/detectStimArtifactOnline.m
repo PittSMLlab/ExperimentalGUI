@@ -1,6 +1,6 @@
-function [state,finalized,hasGapInWindow] = detectStimArtifactOnline( ...
+function [state, finalized, hasGapInWindow] = detectStimArtifactOnline( ...
     state, ...
-    chunkTimes,chunkTrig,chunkTAP,options)
+    chunkTimes, chunkTrig, chunkTAP, options)
 %DETECTSTIMARTIFACTONLINE Causal H-reflex stim artifact detector.
 %
 %   Causal re-implementation of the two private subfunctions of labTools'
@@ -66,16 +66,16 @@ end
 
 if isempty(state)  % first call: initialize the running detector state
     state = struct( ...
-        'times',zeros(0,1), ...
-        'trig',zeros(0,1), ...
-        'tap',zeros(0,1), ...
-        'wasAboveThresh',false, ...
-        'pendingOnsetTimes',zeros(0,1), ...
-        'period',NaN);
+        'times', zeros(0, 1), ...
+        'trig', zeros(0, 1), ...
+        'tap', zeros(0, 1), ...
+        'wasAboveThresh', false, ...
+        'pendingOnsetTimes', zeros(0, 1), ...
+        'period', NaN);
 end
 
-finalized = zeros(0,2);   % [onsetTime artifactInd]; none yet this call
-hasGapInWindow = false(0,1);
+finalized = zeros(0, 2);   % [onsetTime artifactInd]; none yet this call
+hasGapInWindow = false(0, 1);
 if isempty(chunkTimes)
     return;
 end
@@ -104,24 +104,24 @@ if isempty(state.pendingOnsetTimes) || isnan(state.period)
 end
 
 winSamples = round(options.winDurStim / state.period);
-isResolved = false(numel(state.pendingOnsetTimes),1);
+isResolved = false(numel(state.pendingOnsetTimes), 1);
 for pp = 1:numel(state.pendingOnsetTimes)
     onsetTime = state.pendingOnsetTimes(pp);
-    [~,indStim] = min(abs(state.times - onsetTime));
+    [~, indStim] = min(abs(state.times - onsetTime));
     if numel(state.times) < indStim + winSamples
         continue;   % not enough future samples yet; retry next call
     end
     isResolved(pp) = true;
 
-    winSearch = max(1,indStim - winSamples): ...
-        min(numel(state.tap),indStim + winSamples);
+    winSearch = max(1, indStim - winSamples): ...
+        min(numel(state.tap), indStim + winSamples);
     % same rule as the offline findStimArtifactInds; no peak-height
     % threshold, since the trigger pulse already anchors the window
     segment = state.tap(winSearch);
-    deflection = abs(segment - median(segment,'omitnan'));
-    [~,indPeak] = max(deflection,[],'omitnan');
-    finalized(end+1,:) = [onsetTime winSearch(indPeak)]; %#ok<AGROW>
-    hasGapInWindow(end+1,1) = any(isnan(segment)); %#ok<AGROW>
+    deflection = abs(segment - median(segment, 'omitnan'));
+    [~, indPeak] = max(deflection, [], 'omitnan');
+    finalized(end+1, :) = [onsetTime winSearch(indPeak)]; %#ok<AGROW>
+    hasGapInWindow(end+1, 1) = any(isnan(segment)); %#ok<AGROW>
 end
 state.pendingOnsetTimes(isResolved) = [];
 

@@ -1,4 +1,4 @@
-function trial = hreflexSourceReplayC3D(c3dPath,options)
+function trial = hreflexSourceReplayC3D(c3dPath, options)
 %HREFLEXSOURCEREPLAYC3D Load a prior H-reflex trial C3D for monitor replay.
 %
 %   Loads the stimulator trigger, proximal TA, and H-reflex muscle EMG
@@ -56,7 +56,7 @@ end
 
 if isempty(options.muscle)
     muscle = hreflexMonitor.promptHreflexMuscle();
-elseif ismember(options.muscle,{'SOL','MG','LG'})
+elseif ismember(options.muscle, {'SOL','MG','LG'})
     muscle = options.muscle;
 else
     error('hreflexSourceReplayC3D:invalidMuscle', ...
@@ -65,16 +65,16 @@ else
 end
 
 H = btkReadAcquisition(c3dPath);
-[analogs,analogsInfo] = btkGetAnalogs(H);
+[analogs, analogsInfo] = btkGetAnalogs(H);
 period = 1 / analogsInfo.frequency;
 
-[tapR,tapL,hR,hL,trigR,trigL] = ...
+[tapR, tapL, hR, hL, trigR, trigL] = ...
     hreflexMonitor.mapHreflexAnalogChannels( ...
-    analogs,options.emgSensorMap,muscle);
+    analogs, options.emgSensorMap, muscle);
 
-if any(cellfun(@isempty,{tapR,tapL,hR,hL,trigR,trigL}))
+if any(cellfun(@isempty, {tapR, tapL, hR, hL, trigR, trigL}))
     error('hreflexSourceReplayC3D:missingChannel', ...
-        'Missing one or more required analog channels in %s.',c3dPath);
+        'Missing one or more required analog channels in %s.', c3dPath);
 end
 
 numSamps = numel(tapR);

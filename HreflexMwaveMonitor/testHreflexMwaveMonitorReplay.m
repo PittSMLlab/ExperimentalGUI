@@ -50,12 +50,15 @@ function testAmplitudeParityWithOfflinePipelineRightLeg(testCase)
 %
 % See also STEPHREFLEXMONITOR, COMPUTEOFFLINEAMPS.
 
-trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
-[amps,numStim] = replayTrialLeg(trial,1,17);
-verifyEqual(testCase,numStim,5);
+chunkSize = 17;     % samples per replayed chunk
+absTol    = 1e-9;   % mV; online vs offline round-off allowance
 
-ampsOffline = computeOfflineAmps(trial,1);
-verifyEqual(testCase,amps,ampsOffline,'AbsTol',1e-9);
+trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim', 5);
+[amps, numStim] = replayTrialLeg(trial, 1, chunkSize);
+verifyEqual(testCase, numStim, 5);
+
+ampsOffline = computeOfflineAmps(trial, 1);
+verifyEqual(testCase, amps, ampsOffline, 'AbsTol', absTol);
 
 end
 
@@ -80,30 +83,34 @@ function testGrowingSetOutlierCorrectionMattersRightLeg(testCase)
 %
 % See also STEPHREFLEXMONITOR, BUILDOUTLIERTRIAL, HREFLEX.COMPUTEAMPLITUDES.
 
+chunkSize = 17;     % samples per replayed chunk
+absTol    = 1e-9;   % mV; online vs offline round-off allowance
+mvPerV    = 1000;   % V to mV
+
 trial = buildOutlierTrial();
 
 % confirm the crafted signal actually engages the outlier correction --
 % otherwise this test would not exercise the regression it targets
-[ampsOffline,usedMedMinMaxInds] = computeOfflineAmps(trial,1);
-verifyTrue(testCase,usedMedMinMaxInds{1,1}(5));
+[ampsOffline, usedMedMinMaxInds] = computeOfflineAmps(trial, 1);
+verifyTrue(testCase, usedMedMinMaxInds{1, 1}(5));
 
 % growing-set (correct) computation, via STEPHREFLEXMONITOR
-[ampsGrowing,~] = replayTrialLeg(trial,1,17);
-verifyEqual(testCase,ampsGrowing,ampsOffline,'AbsTol',1e-9);
+[ampsGrowing, ~] = replayTrialLeg(trial, 1, chunkSize);
+verifyEqual(testCase, ampsGrowing, ampsOffline, 'AbsTol', absTol);
 
 % a (wrong) per-stimulus computation: HREFLEX.COMPUTEAMPLITUDES called
 % on each snippet alone (N=1), where the outlier correction can never
 % engage -- must disagree with the growing-set result for stim 5
 indsOffline = Hreflex.extractStimArtifactIndsFromTrigger( ...
-    trial.times,{trial.tapR,[]},{trial.trigR,[]});
+    trial.times, {trial.tapR, []}, {trial.trigR, []});
 snippetsAll = Hreflex.extractSnippets({indsOffline{1};[]}, ...
     {trial.hR;[]});
-snippetsAll = snippetsAll{1,1};
+snippetsAll = snippetsAll{1, 1};
 ampsPerStim5Cell = Hreflex.computeAmplitudes( ...
-    {snippetsAll(5,:);[]});
-ampsPerStim5 = 1000 * ampsPerStim5Cell{1,1};
+    {snippetsAll(5, :);[]});
+ampsPerStim5 = mvPerV * ampsPerStim5Cell{1, 1};
 
-verifyNotEqual(testCase,ampsGrowing(5,1),ampsPerStim5);
+verifyNotEqual(testCase, ampsGrowing(5, 1), ampsPerStim5);
 
 end
 
@@ -125,14 +132,18 @@ function testMwaveMarkerIndsMatchDisplayedAmplitude(testCase)
 %
 % See also STEPHREFLEXMONITOR, UPDATEMONITORFIGURE.
 
+chunkSize = 17;     % samples per replayed chunk
+absTol    = 1e-9;   % mV; online vs offline round-off allowance
+mvPerV    = 1000;   % V to mV
+
 trial = buildOutlierTrial();
-[amps,numStim,mWaveInds,snippets] = replayTrialLeg(trial,1,17);
-verifyEqual(testCase,numStim,5);
+[amps, numStim, mWaveInds, snippets] = replayTrialLeg(trial, 1, chunkSize);
+verifyEqual(testCase, numStim, 5);
 
 for st = 1:numStim
-    markerAmpMv = 1000 * abs(snippets(st,mWaveInds(st,2)) - ...
-        snippets(st,mWaveInds(st,1)));
-    verifyEqual(testCase,markerAmpMv,amps(st,1),'AbsTol',1e-9);
+    markerAmpMv = mvPerV * abs(snippets(st, mWaveInds(st, 2)) - ...
+        snippets(st, mWaveInds(st, 1)));
+    verifyEqual(testCase, markerAmpMv, amps(st, 1), 'AbsTol', absTol);
 end
 
 end
@@ -154,12 +165,15 @@ function testAmplitudeParityWithOfflinePipelineLeftLeg(testCase)
 %
 % See also STEPHREFLEXMONITOR, COMPUTEOFFLINEAMPS.
 
-trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
-[amps,numStim] = replayTrialLeg(trial,2,17);
-verifyEqual(testCase,numStim,5);
+chunkSize = 17;     % samples per replayed chunk
+absTol    = 1e-9;   % mV; online vs offline round-off allowance
 
-ampsOffline = computeOfflineAmps(trial,2);
-verifyEqual(testCase,amps,ampsOffline,'AbsTol',1e-9);
+trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim', 5);
+[amps, numStim] = replayTrialLeg(trial, 2, chunkSize);
+verifyEqual(testCase, numStim, 5);
+
+ampsOffline = computeOfflineAmps(trial, 2);
+verifyEqual(testCase, amps, ampsOffline, 'AbsTol', absTol);
 
 end
 
@@ -180,31 +194,33 @@ function testPeriodicTrimDoesNotChangeAmplitudes(testCase)
 %
 % See also TRIMMONITORBUFFERS, STEPHREFLEXMONITOR.
 
-trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
-[amps,numStim] = replayTrialLeg(trial,1,20);
+chunkSize = 20;   % samples; one 100 Hz frame at 2 kHz
+
+trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim', 5);
+[amps, numStim] = replayTrialLeg(trial, 1, chunkSize);
 
 keepS = 0.3;    % s; far shorter than the trial, so trims really happen
 state = [];
 numSamps = numel(trial.trigR);
 numChunks = 0;
-for startInd = 1:20:numSamps
-    endInd = min(startInd + 19,numSamps);
+for startInd = 1:chunkSize:numSamps
+    endInd = min(startInd + chunkSize - 1, numSamps);
     chunk.times = trial.times(startInd:endInd);
     chunk.trig  = trial.trigR(startInd:endInd);
     chunk.tap   = trial.tapR(startInd:endInd);
     chunk.h     = trial.hR(startInd:endInd);
     state = hreflexMonitor.stepHreflexMonitor( ...
-        state,chunk,trial.muscle,1);
+        state, chunk, trial.muscle, 1);
     numChunks = numChunks + 1;
-    if mod(numChunks,5) == 0
-        state = hreflexMonitor.trimMonitorBuffers(state,'keepS',keepS);
+    if mod(numChunks, 5) == 0
+        state = hreflexMonitor.trimMonitorBuffers(state, 'keepS', keepS);
     end
 end
 
-verifyEqual(testCase,size(state.amps,1),numStim);
-verifyEqual(testCase,state.amps,amps,'AbsTol',1e-12);
-verifyLessThan(testCase,numel(state.hBuf),numSamps / 2);
-verifyEqual(testCase,numel(state.hBuf),numel(state.detect.tap));
+verifyEqual(testCase, size(state.amps, 1), numStim);
+verifyEqual(testCase, state.amps, amps, 'AbsTol', 1e-12);
+verifyLessThan(testCase, numel(state.hBuf), numSamps / 2);
+verifyEqual(testCase, numel(state.hBuf), numel(state.detect.tap));
 
 end
 
@@ -225,16 +241,19 @@ function testLostSnippetSamplesInvalidateOnlyThatStimulus(testCase)
 %
 % See also STEPHREFLEXMONITOR.
 
-trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
+chunkSize    = 20;      % samples; one 100 Hz frame at 2 kHz
+onsetAbsTolS = 0.002;   % s; allowed onset time difference
+
+trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim', 5);
 onset = trial.onsetTimesR(2);
 isLost = trial.times >= onset + 0.010 & trial.times < onset + 0.020;
 trial.hR(isLost) = NaN;
-[amps,numStim,~,~,invalidOnsets] = replayTrialLeg(trial,1,20);
+[amps, numStim, ~, ~, invalidOnsets] = replayTrialLeg(trial, 1, chunkSize);
 
-verifyEqual(testCase,numStim,4);
-verifyEqual(testCase,numel(invalidOnsets),1);
-verifyEqual(testCase,invalidOnsets,onset,'AbsTol',0.002);
-verifyFalse(testCase,any(isnan(amps(:))));
+verifyEqual(testCase, numStim, 4);
+verifyEqual(testCase, numel(invalidOnsets), 1);
+verifyEqual(testCase, invalidOnsets, onset, 'AbsTol', onsetAbsTolS);
+verifyFalse(testCase, any(isnan(amps(:))));
 
 end
 
@@ -255,14 +274,17 @@ function testLostTaWindowSamplesInvalidateTheStimulus(testCase)
 %
 % See also STEPHREFLEXMONITOR, DETECTSTIMARTIFACTONLINE.
 
-trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
+chunkSize    = 20;      % samples; one 100 Hz frame at 2 kHz
+onsetAbsTolS = 0.002;   % s; allowed onset time difference
+
+trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim', 5);
 onset = trial.onsetTimesR(3);
 isLost = trial.times >= onset - 0.060 & trial.times < onset - 0.050;
 trial.tapR(isLost) = NaN;
-[~,numStim,~,~,invalidOnsets] = replayTrialLeg(trial,1,20);
+[~, numStim, ~, ~, invalidOnsets] = replayTrialLeg(trial, 1, chunkSize);
 
-verifyEqual(testCase,numStim,4);
-verifyEqual(testCase,invalidOnsets,onset,'AbsTol',0.002);
+verifyEqual(testCase, numStim, 4);
+verifyEqual(testCase, invalidOnsets, onset, 'AbsTol', onsetAbsTolS);
 
 end
 
@@ -285,19 +307,21 @@ function testReplayAgainstRealCalibrationC3D(testCase)
 %
 % See also HREFLEXSOURCEREPLAYC3D, STEPHREFLEXMONITOR.
 
+chunkSize = 20;   % samples; one 100 Hz frame at 2 kHz
+
 c3dPath = getenv('HREFLEX_REPLAY_TEST_C3D');
 testCase.assumeTrue(~isempty(c3dPath) && isfile(c3dPath), ...
     ['Set the HREFLEX_REPLAY_TEST_C3D environment variable to a ' ...
     'real calibration trial C3D path to run this lab-only test; ' ...
     'skipping (not failing) since none is configured.']);
 
-trial = hreflexMonitor.hreflexSourceReplayC3D(c3dPath,'muscle','SOL');
+trial = hreflexMonitor.hreflexSourceReplayC3D(c3dPath, 'muscle', 'SOL');
 % chunk size matches the ~20 subsamples/frame the probe checks for
-[amps,~] = replayTrialLeg(trial,1,20);
-ampsOffline = computeOfflineAmps(trial,1);
+[amps, ~] = replayTrialLeg(trial, 1, chunkSize);
+ampsOffline = computeOfflineAmps(trial, 1);
 
-verifyEqual(testCase,size(amps,1),size(ampsOffline,1));
-verifyEqual(testCase,amps,ampsOffline,'AbsTol',1e-6);
+verifyEqual(testCase, size(amps, 1), size(ampsOffline, 1));
+verifyEqual(testCase, amps, ampsOffline, 'AbsTol', 1e-6);
 
 end
 
@@ -323,15 +347,16 @@ function trial = buildOutlierTrial()
 %
 % See also GENERATESYNTHETICHREFLEXTRIAL, HREFLEX.COMPUTEAMPLITUDES.
 
-trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
+trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim', 5);
 
 period = trial.period;
 troughOffsetS = 0.010;   % s after onset; lands inside the M-wave
 % window once aligned to the (onset + 3 ms TAP artifact delay) snippet
 % t=0, for every duration below
 durationsSamples = [6 6 6 6 24];   % last stim deliberately an outlier
-peakAmp = 0.01;   % V; far above the 1e-4 V background noise floor
-hR = 1e-4 * randn(size(trial.times));
+peakAmp   = 0.01;   % V; far above the background noise
+noiseStdV = 1e-4;   % V; background EMG noise
+hR = noiseStdV * randn(size(trial.times));
 for st = 1:5
     troughTime = trial.onsetTimesR(st) + troughOffsetS;
     peakTime   = troughTime + durationsSamples(st) * period;
@@ -344,9 +369,9 @@ trial.hR = hR;
 
 end
 
-function [amps,numStim,mWaveInds,snippets,invalidOnsets] = ...
+function [amps, numStim, mWaveInds, snippets, invalidOnsets] = ...
     replayTrialLeg( ...
-    trial,legSlot,chunkSize)
+    trial, legSlot, chunkSize)
 %REPLAYTRIALLEG Replay one leg in fixed-size chunks.
 %
 %   Runs one leg of TRIAL through STEPHREFLEXMONITOR, simulating streaming
@@ -382,24 +407,25 @@ end
 state = [];
 numSamps = numel(trigAll);
 for startInd = 1:chunkSize:numSamps
-    endInd = min(startInd + chunkSize - 1,numSamps);
+    endInd = min(startInd + chunkSize - 1, numSamps);
     chunk.times = trial.times(startInd:endInd);
     chunk.trig  = trigAll(startInd:endInd);
     chunk.tap   = tapAll(startInd:endInd);
     chunk.h     = hAll(startInd:endInd);
     state = hreflexMonitor.stepHreflexMonitor( ...
-        state,chunk,trial.muscle,legSlot);
+        state, chunk, trial.muscle, legSlot);
 end
 
 amps = state.amps;
-numStim = size(amps,1);
+numStim = size(amps, 1);
 mWaveInds = state.mWaveInds;
 snippets = state.snippets;
 invalidOnsets = state.invalidOnsetTimes;
 
 end
 
-function [ampsOffline,usedMedMinMaxInds] = computeOfflineAmps(trial,legSlot)
+function [ampsOffline, usedMedMinMaxInds] = computeOfflineAmps( ...
+    trial, legSlot)
 %COMPUTEOFFLINEAMPS Whole-trial offline amplitudes.
 %
 %   Runs one leg through HREFLEX.EXTRACTSTIMARTIFACTINDSFROMTRIGGER,
@@ -429,6 +455,8 @@ function [ampsOffline,usedMedMinMaxInds] = computeOfflineAmps(trial,legSlot)
 %
 % See also HREFLEX.COMPUTEAMPLITUDES.
 
+mvPerV = 1000;   % V to mV
+
 emptyCell = {[]; []};
 trigCell = emptyCell;  tapCell = emptyCell;  hCell = emptyCell;
 if legSlot == 1
@@ -440,14 +468,14 @@ else
 end
 
 indsOffline = Hreflex.extractStimArtifactIndsFromTrigger( ...
-    trial.times,tapCell,trigCell);
+    trial.times, tapCell, trigCell);
 indsPeaks = emptyCell;
 indsPeaks{legSlot} = indsOffline{legSlot};
 
-snippets = Hreflex.extractSnippets(indsPeaks,hCell);
+snippets = Hreflex.extractSnippets(indsPeaks, hCell);
 ampsCell = emptyCell;
-ampsCell{legSlot} = snippets{legSlot,1};
-[amps,~,usedMedMinMaxInds] = Hreflex.computeAmplitudes(ampsCell);
-ampsOffline = 1000 * [amps{legSlot,1} amps{legSlot,2} amps{legSlot,3}];
+ampsCell{legSlot} = snippets{legSlot, 1};
+[amps, ~, usedMedMinMaxInds] = Hreflex.computeAmplitudes(ampsCell);
+ampsOffline = mvPerV * [amps{legSlot, 1} amps{legSlot, 2} amps{legSlot, 3}];
 
 end

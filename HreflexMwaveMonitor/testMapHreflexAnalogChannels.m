@@ -45,17 +45,17 @@ function testResolvesDefaultSensorMapChannelsBySensorNumber(testCase)
 analogs = buildFakeAnalogs();
 emgSensorMap = defaultEmgSensorMap();
 
-[tapR,tapL,hR,hL,trigR,trigL] = ...
-    hreflexMonitor.mapHreflexAnalogChannels(analogs,emgSensorMap,'SOL');
+[tapR, tapL, hR, hL, trigR, trigL] = ...
+    hreflexMonitor.mapHreflexAnalogChannels(analogs, emgSensorMap, 'SOL');
 
 % sensor 1 = RTAP -> EMG1; sensor 7 = RSOL -> EMG7; etc. (see
 % BUILDFAKEANALOGS: EMG<k> is filled with the constant value k)
-verifyEqual(testCase,tapR,ones(5,1) * 1);
-verifyEqual(testCase,tapL,ones(5,1) * 8);
-verifyEqual(testCase,hR,ones(5,1) * 7);
-verifyEqual(testCase,hL,ones(5,1) * 13);
-verifyEqual(testCase,trigR,ones(5,1) * 101);
-verifyEqual(testCase,trigL,ones(5,1) * 102);
+verifyEqual(testCase, tapR, ones(5, 1) * 1);
+verifyEqual(testCase, tapL, ones(5, 1) * 8);
+verifyEqual(testCase, hR, ones(5, 1) * 7);
+verifyEqual(testCase, hL, ones(5, 1) * 13);
+verifyEqual(testCase, trigR, ones(5, 1) * 101);
+verifyEqual(testCase, trigL, ones(5, 1) * 102);
 
 end
 
@@ -79,11 +79,11 @@ function testMuscleSelectionChangesWhichSensorIsUsed(testCase)
 analogs = buildFakeAnalogs();
 emgSensorMap = defaultEmgSensorMap();
 
-[~,~,hR,hL,~,~] = ...
-    hreflexMonitor.mapHreflexAnalogChannels(analogs,emgSensorMap,'MG');
+[~, ~, hR, hL, ~, ~] = ...
+    hreflexMonitor.mapHreflexAnalogChannels(analogs, emgSensorMap, 'MG');
 
-verifyEqual(testCase,hR,ones(5,1) * 5);
-verifyEqual(testCase,hL,ones(5,1) * 11);
+verifyEqual(testCase, hR, ones(5, 1) * 5);
+verifyEqual(testCase, hL, ones(5, 1) * 11);
 
 end
 
@@ -106,13 +106,13 @@ function testMissingChannelReturnsEmpty(testCase)
 % See also MAPHREFLEXANALOGCHANNELS, HREFLEXSOURCEREPLAYC3D.
 
 analogs = buildFakeAnalogs();
-analogs = rmfield(analogs,'EMG7');   % drop the RSOL sensor
+analogs = rmfield(analogs, 'EMG7');   % drop the RSOL sensor
 emgSensorMap = defaultEmgSensorMap();
 
-[~,~,hR,~,~,~] = ...
-    hreflexMonitor.mapHreflexAnalogChannels(analogs,emgSensorMap,'SOL');
+[~, ~, hR, ~, ~, ~] = ...
+    hreflexMonitor.mapHreflexAnalogChannels(analogs, emgSensorMap, 'SOL');
 
-verifyEqual(testCase,hR,zeros(0,0));
+verifyEqual(testCase, hR, zeros(0, 0));
 
 end
 
@@ -139,10 +139,10 @@ function analogs = buildFakeAnalogs()
 
 analogs = struct();
 for sensorNum = 1:16
-    analogs.(['EMG' num2str(sensorNum)]) = ones(5,1) * sensorNum;
+    analogs.(['EMG' num2str(sensorNum)]) = ones(5, 1) * sensorNum;
 end
-analogs.Stimulator_Trigger_Sync_Right_Stimulator = ones(5,1) * 101;
-analogs.Stimulator_Trigger_Sync_Left__Stimulator = ones(5,1) * 102;
+analogs.Stimulator_Trigger_Sync_Right_Stimulator = ones(5, 1) * 101;
+analogs.Stimulator_Trigger_Sync_Left__Stimulator = ones(5, 1) * 102;
 
 end
 

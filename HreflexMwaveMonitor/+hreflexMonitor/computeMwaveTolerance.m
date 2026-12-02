@@ -1,5 +1,5 @@
-function [bounds,isWithinTol] = computeMwaveTolerance( ...
-    baselineMwaveMv,mwaveMv,options)
+function [bounds, isWithinTol] = computeMwaveTolerance( ...
+    baselineMwaveMv, mwaveMv, options)
 %COMPUTEMWAVETOLERANCE M-wave tolerance bounds around a baseline value.
 %
 %   Computes the +-10% (default) tolerance bounds around a per-leg
@@ -33,7 +33,7 @@ arguments
     baselineMwaveMv (1,1) double {mustBePositive}
     mwaveMv double = []
     options.toleranceFraction (1,1) double ...
-        {mustBePositive,mustBeLessThan(options.toleranceFraction,1)} = 0.10
+    {mustBePositive, mustBeLessThan(options.toleranceFraction, 1)} = 0.10
 end
 
 bounds      = baselineMwaveMv * [1 - options.toleranceFraction, ...

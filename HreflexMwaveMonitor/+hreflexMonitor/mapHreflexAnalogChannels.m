@@ -1,5 +1,5 @@
-function [tapR,tapL,hR,hL,trigR,trigL] = mapHreflexAnalogChannels( ...
-    analogs,emgSensorMap,muscle)
+function [tapR, tapL, hR, hL, trigR, trigL] = mapHreflexAnalogChannels( ...
+    analogs, emgSensorMap, muscle)
 %MAPHREFLEXANALOGCHANNELS Map BTK analog channels to H-reflex signals.
 %
 %   Resolves EMG channels by SENSOR NUMBER (fields named 'EMG<n>' in the
@@ -33,14 +33,14 @@ function [tapR,tapL,hR,hL,trigR,trigL] = mapHreflexAnalogChannels( ...
 arguments
     analogs      (1,1) struct
     emgSensorMap (1,:) char
-    muscle       (1,:) char {mustBeMember(muscle,{'SOL','MG','LG'})}
+    muscle       (1,:) char {mustBeMember(muscle, {'SOL','MG','LG'})}
 end
 
 %% Map EMG Sensor Numbers to Analog Field Names
 fieldNames = fields(analogs);
-emgFieldBySensor = containers.Map('KeyType','double','ValueType','char');
+emgFieldBySensor = containers.Map('KeyType', 'double', 'ValueType', 'char');
 for ii = 1:numel(fieldNames)
-    idx = strfind(fieldNames{ii},'EMG');
+    idx = strfind(fieldNames{ii}, 'EMG');
     if isempty(idx)
         continue;
     end
@@ -49,29 +49,29 @@ for ii = 1:numel(fieldNames)
         emgFieldBySensor(sensorNum) = fieldNames{ii};
     end
 end
-sensorLabels = strsplit(emgSensorMap,' ');
+sensorLabels = strsplit(emgSensorMap, ' ');
 
 %% Locate the EMG and Trigger Channels by Muscle Label
-tapR = lookupEmgChannel(analogs,emgFieldBySensor,sensorLabels,'RTAP');
-tapL = lookupEmgChannel(analogs,emgFieldBySensor,sensorLabels,'LTAP');
-hR   = lookupEmgChannel(analogs,emgFieldBySensor,sensorLabels, ...
+tapR = lookupEmgChannel(analogs, emgFieldBySensor, sensorLabels, 'RTAP');
+tapL = lookupEmgChannel(analogs, emgFieldBySensor, sensorLabels, 'LTAP');
+hR   = lookupEmgChannel(analogs, emgFieldBySensor, sensorLabels, ...
     ['R' muscle]);
-hL   = lookupEmgChannel(analogs,emgFieldBySensor,sensorLabels, ...
+hL   = lookupEmgChannel(analogs, emgFieldBySensor, sensorLabels, ...
     ['L' muscle]);
-trigR = getAnalogChannel(analogs,fieldNames, ...
+trigR = getAnalogChannel(analogs, fieldNames, ...
     'Stimulator_Trigger_Sync_Right_Stimulator');
 % NOTE: double underscore before "Stimulator" matches the C3D export's
 % actual field name (same quirk GENERATEHREFLEXRECRUITMENTCURVES
 % relies on for the left channel)
-trigL = getAnalogChannel(analogs,fieldNames, ...
+trigL = getAnalogChannel(analogs, fieldNames, ...
     'Stimulator_Trigger_Sync_Left__Stimulator');
 
 end
 
 %% Local Functions
 
-function data = lookupEmgChannel(analogs,emgFieldBySensor, ...
-    sensorLabels,label)
+function data = lookupEmgChannel(analogs, emgFieldBySensor, ...
+    sensorLabels, label)
 %LOOKUPEMGCHANNEL Retrieve one EMG channel by muscle label.
 %
 %   Resolves the label through the sensor-number-to-muscle mapping.
@@ -93,8 +93,8 @@ function data = lookupEmgChannel(analogs,emgFieldBySensor, ...
 %
 % See also MAPHREFLEXANALOGCHANNELS.
 
-sensorNum = find(strcmpi(sensorLabels,label),1,'first');
-if isempty(sensorNum) || ~isKey(emgFieldBySensor,sensorNum)
+sensorNum = find(strcmpi(sensorLabels, label), 1, 'first');
+if isempty(sensorNum) || ~isKey(emgFieldBySensor, sensorNum)
     data = [];
     return;
 end
@@ -102,7 +102,7 @@ data = analogs.(emgFieldBySensor(sensorNum));
 
 end
 
-function data = getAnalogChannel(analogs,fieldNames,name)
+function data = getAnalogChannel(analogs, fieldNames, name)
 %GETANALOGCHANNEL Retrieve one analog channel by exact field name.
 %
 % Inputs:
@@ -118,7 +118,7 @@ function data = getAnalogChannel(analogs,fieldNames,name)
 %
 % See also MAPHREFLEXANALOGCHANNELS.
 
-if any(strcmp(fieldNames,name))
+if any(strcmp(fieldNames, name))
     data = analogs.(name);
 else
     data = [];

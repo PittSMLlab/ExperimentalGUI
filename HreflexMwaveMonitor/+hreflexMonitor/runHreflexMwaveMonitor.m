@@ -1,4 +1,4 @@
-function runHreflexMwaveMonitor(trial,leg,options)
+function runHreflexMwaveMonitor(trial, leg, options)
 %RUNHREFLEXMWAVEMONITOR Replay a trial through the M-wave monitor.
 %
 %   Replays a previously collected trial (TRIAL, from
@@ -43,15 +43,15 @@ function runHreflexMwaveMonitor(trial,leg,options)
 
 arguments
     trial (1,1) struct
-    leg   (1,1) char {mustBeMember(leg,{'R','L'})}
+    leg   (1,1) char {mustBeMember(leg, {'R','L'})}
     options.chunkSize (1,1) double ...
-        {mustBePositive,mustBeInteger} = 10
+        {mustBePositive, mustBeInteger} = 10
     options.baselineMwaveMv (1,1) double = NaN
     options.numConsecutiveForAlert (1,1) double ...
-        {mustBePositive,mustBeInteger} = 3
+        {mustBePositive, mustBeInteger} = 3
 end
 
-legSlot = 1 + strcmpi(leg,'L');  % 1 = right, 2 = left (+Hreflex convention)
+legSlot = 1 + strcmpi(leg, 'L'); % 1 = right, 2 = left (+Hreflex convention)
 if legSlot == 1
     trigAll = trial.trigR;  tapAll = trial.tapR;  hAll = trial.hR;
 else
@@ -66,27 +66,27 @@ end
 bounds = hreflexMonitor.computeMwaveTolerance(baselineMwaveMv);
 
 %% Set Up the Persistent Figure (Created Once; Updated In Place)
-handles = hreflexMonitor.createMonitorFigure(leg,trial.muscle, ...
-    baselineMwaveMv,bounds);
+handles = hreflexMonitor.createMonitorFigure(leg, trial.muscle, ...
+    baselineMwaveMv, bounds);
 
 %% Replay the Trial Through the Online Pipeline
 state = [];
 numSamps = numel(trigAll);
 for startInd = 1:options.chunkSize:numSamps
-    endInd = min(startInd + options.chunkSize - 1,numSamps);
+    endInd = min(startInd + options.chunkSize - 1, numSamps);
     chunk.times = trial.times(startInd:endInd);
     chunk.trig  = trigAll(startInd:endInd);
     chunk.tap   = tapAll(startInd:endInd);
     chunk.h     = hAll(startInd:endInd);
 
-    [state,newAmps] = hreflexMonitor.stepHreflexMonitor( ...
-        state,chunk,trial.muscle,legSlot);
+    [state, newAmps] = hreflexMonitor.stepHreflexMonitor( ...
+        state, chunk, trial.muscle, legSlot);
 
     if isempty(newAmps)
         continue;
     end
 
-    hreflexMonitor.updateMonitorFigure(handles,state,bounds, ...
+    hreflexMonitor.updateMonitorFigure(handles, state, bounds, ...
         options.numConsecutiveForAlert);
     drawnow limitrate;
 end

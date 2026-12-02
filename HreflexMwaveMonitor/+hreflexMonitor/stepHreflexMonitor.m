@@ -1,4 +1,5 @@
-function [state,newAmps] = stepHreflexMonitor(state,chunk,muscle,legSlot)
+function [state, newAmps] = stepHreflexMonitor( ...
+    state, chunk, muscle, legSlot)
 %STEPHREFLEXMONITOR Advance the online M-wave pipeline by one chunk.
 %
 %   Feeds a new chunk of trigger/TAP/H-muscle samples through
@@ -75,35 +76,36 @@ arguments
     state
     chunk   (1,1) struct
     muscle  (1,:) char
-    legSlot (1,1) double {mustBeMember(legSlot,[1 2])}
+    legSlot (1,1) double {mustBeMember(legSlot, [1 2])}
 end
 
 snipEndS     = 0.055;   % s; matches HREFLEX.EXTRACTSNIPPETS' snipEnd
 numSnipSamps = 121;     % -5:0.5:55 ms @ 2 kHz, as HREFLEX.EXTRACTSNIPPETS
 snipZeroInd  = 11;      % snippet index of the artifact peak (t = 0)
+mvPerV       = 1000;    % V to mV
 
 if isempty(state)
     state = struct( ...
-        'detect',[], ...
-        'hBuf',zeros(0,1), ...
-        'snippets',zeros(0,numSnipSamps), ...
-        'onsetTimes',zeros(0,1), ...
-        'amps',zeros(0,3), ...
-        'mWaveInds',zeros(0,2), ...  % [indMin indMax] into a snippet
-        'pending',zeros(0,3), ...    % [onset artifactInd hasGap]
-        'invalidOnsetTimes',zeros(0,1), ...
-        'muscle',muscle, ...
-        'legSlot',legSlot);
+        'detect', [], ...
+        'hBuf', zeros(0, 1), ...
+        'snippets', zeros(0, numSnipSamps), ...
+        'onsetTimes', zeros(0, 1), ...
+        'amps', zeros(0, 3), ...
+        'mWaveInds', zeros(0, 2), ...  % [indMin indMax] into a snippet
+        'pending', zeros(0, 3), ...    % [onset artifactInd hasGap]
+        'invalidOnsetTimes', zeros(0, 1), ...
+        'muscle', muscle, ...
+        'legSlot', legSlot);
 end
 
 state.hBuf = [state.hBuf; chunk.h];
 
-[state.detect,finalized,hasGap] = ...
+[state.detect, finalized, hasGap] = ...
     hreflexMonitor.detectStimArtifactOnline( ...
-    state.detect,chunk.times,chunk.trig,chunk.tap);
+    state.detect, chunk.times, chunk.trig, chunk.tap);
 state.pending = [state.pending; finalized double(hasGap)];
 
-newAmps = zeros(0,3);
+newAmps = zeros(0, 3);
 period = state.detect.period;
 if isnan(period) || isempty(state.pending)
     return;
@@ -111,11 +113,11 @@ end
 
 %% Resolve Any Pending Detections Whose Snippet Tail Has Now Arrived
 snipEndSamps = round(snipEndS / period);
-isReady = state.pending(:,2) + snipEndSamps <= numel(state.hBuf);
-ready = state.pending(isReady,:);
-state.pending(isReady,:) = [];
+isReady = state.pending(:, 2) + snipEndSamps <= numel(state.hBuf);
+ready = state.pending(isReady, :);
+state.pending(isReady, :) = [];
 
-numNew = size(ready,1);
+numNew = size(ready, 1);
 if numNew == 0
     return;
 end
@@ -128,16 +130,16 @@ emptyCell = {[]; []};
 numValidNew = 0;
 for ss = 1:numNew
     indsPeaks = emptyCell;
-    indsPeaks{legSlot} = ready(ss,2);
+    indsPeaks{legSlot} = ready(ss, 2);
     rawEMG = emptyCell;
     rawEMG{legSlot} = state.hBuf;
-    snip = Hreflex.extractSnippets(indsPeaks,rawEMG);
-    if ready(ss,3) || any(isnan(snip{legSlot,1}))
-        state.invalidOnsetTimes(end+1,1) = ready(ss,1);
+    snip = Hreflex.extractSnippets(indsPeaks, rawEMG);
+    if ready(ss, 3) || any(isnan(snip{legSlot, 1}))
+        state.invalidOnsetTimes(end+1, 1) = ready(ss, 1);
         continue;
     end
-    state.snippets(end+1,:) = snip{legSlot,1};
-    state.onsetTimes(end+1,1) = ready(ss,1);
+    state.snippets(end+1, :) = snip{legSlot, 1};
+    state.onsetTimes(end+1, 1) = ready(ss, 1);
     numValidNew = numValidNew + 1;
 end
 if numValidNew == 0
@@ -148,15 +150,15 @@ ampsCell = emptyCell;
 ampsCell{legSlot} = state.snippets;
 % suppress COMPUTEAMPLITUDES' expected "no snippets for leg %d" warning
 % for the unmonitored leg slot, which is always empty
-[lastMsg,lastId] = lastwarn();
-warnState = warning('off','all');
-[amps,~,usedMedMinMaxInds] = Hreflex.computeAmplitudes(ampsCell);
+[lastMsg, lastId] = lastwarn();
+warnState = warning('off', 'all');
+[amps, ~, usedMedMinMaxInds] = Hreflex.computeAmplitudes(ampsCell);
 warning(warnState);
-lastwarn(lastMsg,lastId);
+lastwarn(lastMsg, lastId);
 
 % V -> mV, matches GENERATEHREFLEXRECRUITMENTCURVES' convention
-state.amps = 1000 * [amps{legSlot,1} amps{legSlot,2} amps{legSlot,3}];
-newAmps = state.amps(end-numValidNew+1:end,:);
+state.amps = mvPerV * [amps{legSlot, 1} amps{legSlot, 2} amps{legSlot, 3}];
+newAmps = state.amps(end-numValidNew+1:end, :);
 
 %% Re-Derive the M-Wave Peak/Trough Indices COMPUTEAMPLITUDES Used
 % COMPUTEAMPLITUDES returns only the per-stimulus outlier flag, not the
@@ -165,13 +167,13 @@ newAmps = state.amps(end-numValidNew+1:end,:);
 % the displayed (possibly corrected) M-wave amplitude was measured
 mWaveWinDef  = [4.5e-3 20e-3];   % s; matches HREFLEX.COMPUTEAMPLITUDES
 mWaveWinInds = round(mWaveWinDef ./ period) + snipZeroInd;
-winMwave     = state.snippets(:,mWaveWinInds(1):mWaveWinInds(2));
-[~,indsMinRaw] = min(winMwave,[],2);
-[~,indsMaxRaw] = max(winMwave,[],2);
+winMwave     = state.snippets(:, mWaveWinInds(1):mWaveWinInds(2));
+[~, indsMinRaw] = min(winMwave, [], 2);
+[~, indsMaxRaw] = max(winMwave, [], 2);
 indMinMed = round(median(indsMinRaw));
 indMaxMed = round(median(indsMaxRaw));
 
-isOutlierDur = usedMedMinMaxInds{legSlot,1};   % M-wave column
+isOutlierDur = usedMedMinMaxInds{legSlot, 1};   % M-wave column
 indsMinFinal = indsMinRaw;
 indsMaxFinal = indsMaxRaw;
 indsMinFinal(isOutlierDur) = indMinMed;

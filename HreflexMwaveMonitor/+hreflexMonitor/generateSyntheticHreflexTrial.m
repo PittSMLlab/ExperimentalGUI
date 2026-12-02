@@ -30,18 +30,21 @@ function trial = generateSyntheticHreflexTrial(options)
 %   TESTHREFLEXMWAVEMONITORREPLAY.
 
 arguments
-    options.numStim  (1,1) double {mustBePositive,mustBeInteger} = 5
+    options.numStim  (1,1) double {mustBePositive, mustBeInteger} = 5
     options.duration (1,1) double {mustBePositive} = 3.0
 end
 
 period = 0.0005;   % 2 kHz, matches labTools' +Hreflex assumption
 times  = (0:period:options.duration)';
 
+firstOnsetR = 0.5;   % s; first right-leg stimulus
+firstOnsetL = 0.6;   % s; first left-leg, offset from the right
+
 rng(42);   % reproducible synthetic noise across test runs
-[trigR,tapR,hR,onsetTimesR] = buildLegSignal( ...
-    times,options.numStim,0.5);
-[trigL,tapL,hL,onsetTimesL] = buildLegSignal( ...
-    times,options.numStim,0.6);
+[trigR, tapR, hR, onsetTimesR] = buildLegSignal( ...
+    times, options.numStim, firstOnsetR);
+[trigL, tapL, hL, onsetTimesL] = buildLegSignal( ...
+    times, options.numStim, firstOnsetL);
 
 trial.period      = period;
 trial.times       = times;
@@ -59,8 +62,8 @@ end
 
 %% Local Functions
 
-function [trig,tap,hMuscle,onsetTimes] = buildLegSignal( ...
-    times,numStim,firstOnset)
+function [trig, tap, hMuscle, onsetTimes] = buildLegSignal( ...
+    times, numStim, firstOnset)
 %BUILDLEGSIGNAL Synthesize one leg's trigger, TAP, and H-muscle signal.
 %
 % Inputs:
@@ -98,6 +101,7 @@ noiseStdV    = 1e-4;   % V; background EMG noise
 artifactAmpV = 0.01;   % V; TAP artifact bump amplitude scale
 mWaveAmpV    = 5e-4;   % V; M-wave bump amplitude scale
 hWaveAmpV    = 3e-4;   % V; H-wave bump amplitude scale
+wideStimNum  = 3;      % stimulus given the wide M-wave
 
 trig    = zeros(size(times));
 tap     = noiseStdV * randn(size(times));
@@ -106,23 +110,23 @@ hMuscle = noiseStdV * randn(size(times));
 for st = 1:numStim
     onset = onsetTimes(st);
     trig(times >= onset & times < onset + pulseDur) = trigHighV;
-    tap = tap + dGaussBump(times,onset + artifactDelay, ...
-        artifactWidth,artifactAmpV);
+    tap = tap + dGaussBump(times, onset + artifactDelay, ...
+        artifactWidth, artifactAmpV);
 
-    if st == 3   % deliberately wide M-wave; see header note
+    if st == wideStimNum   % deliberately wide M-wave; see header note
         mWaveWidth = mWaveWidthWide;
     else
         mWaveWidth = mWaveWidthNormal;
     end
-    hMuscle = hMuscle + dGaussBump(times,onset + mWaveDelay, ...
-        mWaveWidth,mWaveAmpV);
-    hMuscle = hMuscle + dGaussBump(times,onset + hWaveDelay, ...
-        hWaveWidth,hWaveAmpV);
+    hMuscle = hMuscle + dGaussBump(times, onset + mWaveDelay, ...
+        mWaveWidth, mWaveAmpV);
+    hMuscle = hMuscle + dGaussBump(times, onset + hWaveDelay, ...
+        hWaveWidth, hWaveAmpV);
 end
 
 end
 
-function bump = dGaussBump(times,center,halfWidth,amp)
+function bump = dGaussBump(times, center, halfWidth, amp)
 %DGAUSSBUMP Biphasic (derivative-of-Gaussian) synthetic EMG bump.
 %
 %   A smooth, deterministic peak-then-trough (or vice versa) shape

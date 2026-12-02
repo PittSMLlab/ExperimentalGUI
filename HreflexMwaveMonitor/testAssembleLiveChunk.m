@@ -35,14 +35,19 @@ function testConsecutiveFramesAreContiguous(testCase)
 %
 % See also ASSEMBLELIVECHUNK.
 
-[srcState, chunk1] = hreflexMonitor.assembleLiveChunk([], 100, ...
-    ones(20, 1), 2 * ones(20, 1), 3 * ones(10, 1), 0.0005);
-[srcState, chunk2] = hreflexMonitor.assembleLiveChunk(srcState, 101, ...
-    ones(20, 1), 2 * ones(20, 1), 3 * ones(10, 1), 0.0005);
+period  = 0.0005;   % s; 2 kHz EMG sample period
+numEmg  = 20;       % EMG subsamples per 100 Hz frame
+numTrig = 10;       % trigger subsamples per frame
+absTol  = 1e-12;    % s; round-off allowance on sample times
 
-verifyEqual(testCase, numel(chunk1.times), 20);
-verifyEqual(testCase, chunk1.times(1), 0, 'AbsTol', 1e-12);
-verifyEqual(testCase, chunk2.times(1), 20 * 0.0005, 'AbsTol', 1e-12);
+[srcState, chunk1] = hreflexMonitor.assembleLiveChunk([], 100, ...
+    ones(numEmg, 1), 2 * ones(numEmg, 1), 3 * ones(numTrig, 1), period);
+[srcState, chunk2] = hreflexMonitor.assembleLiveChunk(srcState, 101, ...
+    ones(numEmg, 1), 2 * ones(numEmg, 1), 3 * ones(numTrig, 1), period);
+
+verifyEqual(testCase, numel(chunk1.times), numEmg);
+verifyEqual(testCase, chunk1.times(1), 0, 'AbsTol', absTol);
+verifyEqual(testCase, chunk2.times(1), numEmg * period, 'AbsTol', absTol);
 verifyEqual(testCase, srcState.numLostFrames, 0);
 verifyFalse(testCase, any(isnan(chunk2.tap)));
 
@@ -65,19 +70,27 @@ function testLostFramesArePaddedWithNaN(testCase)
 %
 % See also ASSEMBLELIVECHUNK.
 
-[srcState, ~] = hreflexMonitor.assembleLiveChunk([], 100, ones(20, 1), ...
-    ones(20, 1), ones(10, 1), 0.0005);
+period  = 0.0005;   % s; 2 kHz EMG sample period
+numEmg  = 20;       % EMG subsamples per 100 Hz frame
+numTrig = 10;       % trigger subsamples per frame
+absTol  = 1e-12;    % s; round-off allowance on sample times
+
+[srcState, ~] = hreflexMonitor.assembleLiveChunk([], 100, ...
+    ones(numEmg, 1), ones(numEmg, 1), ones(numTrig, 1), period);
 [srcState, chunk] = hreflexMonitor.assembleLiveChunk(srcState, 103, ...
-    5 * ones(20, 1), 6 * ones(20, 1), 7 * ones(10, 1), 0.0005);
+    5 * ones(numEmg, 1), 6 * ones(numEmg, 1), 7 * ones(numTrig, 1), period);
 
 verifyEqual(testCase, srcState.numLostFrames, 2);
-verifyEqual(testCase, numel(chunk.tap), 60);
-verifyTrue(testCase, all(isnan(chunk.tap(1:40))));
-verifyTrue(testCase, all(isnan(chunk.h(1:40))));
-verifyTrue(testCase, all(isnan(chunk.trig(1:40))));
-verifyEqual(testCase, chunk.tap(41:60), 5 * ones(20, 1));
-verifyEqual(testCase, chunk.h(41:60), 6 * ones(20, 1));
-verifyEqual(testCase, chunk.times(41), 60 * 0.0005, 'AbsTol', 1e-12);
+verifyEqual(testCase, numel(chunk.tap), 3 * numEmg);
+verifyTrue(testCase, all(isnan(chunk.tap(1:2 * numEmg))));
+verifyTrue(testCase, all(isnan(chunk.h(1:2 * numEmg))));
+verifyTrue(testCase, all(isnan(chunk.trig(1:2 * numEmg))));
+verifyEqual(testCase, chunk.tap(2 * numEmg + 1:3 * numEmg), ...
+    5 * ones(numEmg, 1));
+verifyEqual(testCase, chunk.h(2 * numEmg + 1:3 * numEmg), ...
+    6 * ones(numEmg, 1));
+verifyEqual(testCase, chunk.times(2 * numEmg + 1), ...
+    3 * numEmg * period, 'AbsTol', absTol);
 
 end
 
@@ -98,13 +111,18 @@ function testTriggerIsRepeatedToEmgLength(testCase)
 %
 % See also ASSEMBLELIVECHUNK.
 
-[~, chunkOne] = hreflexMonitor.assembleLiveChunk([], 1, ones(20, 1), ...
-    ones(20, 1), 4.3, 0.0005);
-verifyEqual(testCase, chunkOne.trig, 4.3 * ones(20, 1));
+period  = 0.0005;   % s; 2 kHz EMG sample period
+numEmg  = 20;       % EMG subsamples per 100 Hz frame
+numTrig = 10;       % trigger subsamples per frame
 
-[~, chunkTen] = hreflexMonitor.assembleLiveChunk([], 1, ones(20, 1), ...
-    ones(20, 1), (1:10)', 0.0005);
-verifyEqual(testCase, chunkTen.trig, repelem((1:10)', 2));
+[~, chunkOne] = hreflexMonitor.assembleLiveChunk([], 1, ...
+    ones(numEmg, 1), ones(numEmg, 1), 4.3, period);
+verifyEqual(testCase, chunkOne.trig, 4.3 * ones(numEmg, 1));
+
+[~, chunkTen] = hreflexMonitor.assembleLiveChunk([], 1, ...
+    ones(numEmg, 1), ones(numEmg, 1), (1:numTrig)', period);
+verifyEqual(testCase, chunkTen.trig, ...
+    repelem((1:numTrig)', numEmg / numTrig));
 
 end
 
@@ -125,14 +143,17 @@ function testRepeatedFrameAddsNothing(testCase)
 %
 % See also ASSEMBLELIVECHUNK.
 
-[srcState, ~] = hreflexMonitor.assembleLiveChunk([], 7, ones(20, 1), ...
-    ones(20, 1), 1, 0.0005);
+period  = 0.0005;   % s; 2 kHz EMG sample period
+numEmg  = 20;       % EMG subsamples per 100 Hz frame
+
+[srcState, ~] = hreflexMonitor.assembleLiveChunk([], 7, ...
+    ones(numEmg, 1), ones(numEmg, 1), 1, period);
 [srcState, chunk] = hreflexMonitor.assembleLiveChunk(srcState, 7, ...
-    ones(20, 1), ones(20, 1), 1, 0.0005);
+    ones(numEmg, 1), ones(numEmg, 1), 1, period);
 
 verifyEmpty(testCase, chunk.times);
 verifyEqual(testCase, srcState.numRepeatedFrames, 1);
-verifyEqual(testCase, srcState.numSamples, 20);
+verifyEqual(testCase, srcState.numSamples, numEmg);
 
 end
 
@@ -153,13 +174,16 @@ function testBackwardFrameNumberIsARestart(testCase)
 %
 % See also ASSEMBLELIVECHUNK.
 
-[srcState, ~] = hreflexMonitor.assembleLiveChunk([], 5000, ones(20, 1), ...
-    ones(20, 1), 1, 0.0005);
+period  = 0.0005;   % s; 2 kHz EMG sample period
+numEmg  = 20;       % EMG subsamples per 100 Hz frame
+
+[srcState, ~] = hreflexMonitor.assembleLiveChunk([], 5000, ...
+    ones(numEmg, 1), ones(numEmg, 1), 1, period);
 [srcState, chunk] = hreflexMonitor.assembleLiveChunk(srcState, 10, ...
-    ones(20, 1), ones(20, 1), 1, 0.0005);
+    ones(numEmg, 1), ones(numEmg, 1), 1, period);
 
 verifyEqual(testCase, srcState.numRestarts, 1);
-verifyEqual(testCase, numel(chunk.tap), 20);
+verifyEqual(testCase, numel(chunk.tap), numEmg);
 verifyEqual(testCase, srcState.numLostFrames, 0);
 
 end
@@ -181,12 +205,16 @@ function testLongStallPaddingIsCapped(testCase)
 %
 % See also ASSEMBLELIVECHUNK.
 
-[srcState, ~] = hreflexMonitor.assembleLiveChunk([], 1, ones(20, 1), ...
-    ones(20, 1), 1, 0.0005);
+period       = 0.0005;   % s; 2 kHz EMG sample period
+numEmg       = 20;       % EMG subsamples per 100 Hz frame
+maxPadFrames = 1000;     % mirrors ASSEMBLELIVECHUNK's cap
+
+[srcState, ~] = hreflexMonitor.assembleLiveChunk([], 1, ...
+    ones(numEmg, 1), ones(numEmg, 1), 1, period);
 [srcState, chunk] = hreflexMonitor.assembleLiveChunk(srcState, 100002, ...
-    ones(20, 1), ones(20, 1), 1, 0.0005);
+    ones(numEmg, 1), ones(numEmg, 1), 1, period);
 
 verifyEqual(testCase, srcState.numLostFrames, 100000);
-verifyEqual(testCase, numel(chunk.tap), (1000 + 1) * 20);
+verifyEqual(testCase, numel(chunk.tap), (maxPadFrames + 1) * numEmg);
 
 end

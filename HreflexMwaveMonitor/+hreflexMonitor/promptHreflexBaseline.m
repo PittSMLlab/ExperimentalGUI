@@ -23,13 +23,13 @@ function baselineMwaveMv = promptHreflexBaseline(leg)
 %   RUNHREFLEXMWAVEMONITORLIVE.
 
 arguments
-    leg (1,1) char {mustBeMember(leg,{'R','L'})}
+    leg (1,1) char {mustBeMember(leg, {'R','L'})}
 end
 
 promptStr = sprintf(['Enter the %s leg''s baseline M-wave ' ...
     'amplitude (mV), from that leg''s walking calibration ' ...
-    'recruitment curve:'],leg);
-answer = inputdlg(promptStr,'H-Reflex Baseline M-Wave',[1 60]);
+    'recruitment curve:'], leg);
+answer = inputdlg(promptStr, 'H-Reflex Baseline M-Wave', [1 60]);
 if isempty(answer)
     error('promptHreflexBaseline:noSelection', ...
         'A baseline M-wave amplitude is required.');
