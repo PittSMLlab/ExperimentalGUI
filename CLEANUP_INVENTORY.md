@@ -3376,42 +3376,39 @@ milestone; style and documentation changes in separate commits.
 | 9 | After the spinaladapt merge: `controllers/NirsHreflexArduinoOpenLoopWithAudio.m` + V3/V4 scripts | D → L | 4 | re-tier at the merge, then L rules |
 | 10 | **F batch (last):** the 22 F files | F | 22 | full-line comments, leading indentation, trailing whitespace, blank lines only |
 
-**M1 batch 1 results.** Two commits,
-`style(M1-HreflexMwaveMonitor)` then `doc(M1-HreflexMwaveMonitor)` (the
-`style(...)`/`doc(...)` labels replace the `cleanup(<milestone>)` prefix
-in [Rules](#rules) for style batches, by user instruction). The style
-commit holds every code-line change; the doc commit's non-comment `.m`
-lines are identical to it. After both: the 7 monitor suites gave 38
-passed, 0 failed, 1 incomplete (the lab-only C3D test), checkcode
-message IDs match the per-file baseline (3 `NASGU` in 2 files), and line
-endings are unchanged.
+**M1 batch 1 results.** Four commits, in two style/doc pairs:
+`style(M1-HreflexMwaveMonitor)` then `doc(M1-HreflexMwaveMonitor)`
+twice, the second pair adding comma spacing and more named constants at
+the user's request (the `style(...)`/`doc(...)` labels replace the
+`cleanup(<milestone>)` prefix in [Rules](#rules) for style batches, by
+user instruction). Code-line changes are only in the style commits.
+After the second style commit: the 7 monitor suites gave 38 passed, 0
+failed, 1 incomplete (the lab-only C3D test), checkcode message IDs
+match the per-file baseline (3 `NASGU` in 2 files), no `.m` line exceeds
+76 characters, and line endings are unchanged.
+
+**Before batch 2.**
+
+- Comma spacing is not on the W list. The user approved it for batch 1
+  (all tier O) only. Batch 2 has L files
+  (`+utils/extractSpeedsNMWT.m`, `parseEventsFromSpeeds.m` among them),
+  so raise it at that batch's plan gate.
+- Convention used in batch 1: `arguments`-block size specs stay tight
+  (`(1,1)`, `(:,1)`), as in CONTRIBUTING's example; other commas take a
+  space, except before `+`, `-` or a quote inside `[]` or `{}`
+  ([Rules](#rules), hazards).
 
 ## Style residue
 
-Known style items left in place. M1 batch 1 has no F files, and no
-W-list item was skipped as unsafe.
+Known style items left in place. M1 batch 1 has no F files.
 
 | Batch | Where | Item | Size | Why left |
 |---|---|---|---|---|
-| 1 | 22 of 24 monitor `.m` files | No space after commas | 340 code lines (per file below) | The rule is stated only in the CLAUDE.md GUIDE section and is not in the W list; user accepted leaving it (M1 plan gate) |
+| 1 | `hreflexSourceReplayC3D.m`, `mapHreflexAnalogChannels.m`, `promptHreflexBaseline.m`, `promptHreflexMuscle.m`, `runHreflexMwaveMonitor.m` | No space after commas in `{'SOL','MG','LG'}` and `{'R','L'}` | 8 commas skipped | Hazard rule: no whitespace added next to a quote inside `{}` |
 | 1 | `HreflexMwaveMonitor/README.md` | Lines over 76 characters | 22 table rows, 1 link line | Markdown table rows and the link cannot wrap |
-| 1 | `createMonitorFigure.m` | Inline plot colors; snippet time vector `-0.005:0.0005:0.055` written out beside `numSnippetSamps` (also `numSnipSamps` in `stepHreflexMonitor.m`) | 1 file | Plot styling; sharing the snippet length across files is a refactor (FUTURE M-7) |
-| 1 | `generateSyntheticHreflexTrial.m`, monitor tests | `st == 3`, `rng` seeds, test signal levels and expected values | — | Fixture and expected values, explained in place or by the test |
-
-Comma-spacing lines per file (`+hreflexMonitor/` unless `test*`):
-`assembleLiveChunk` 5, `computeMwaveAlert` 3, `computeMwaveTolerance` 5,
-`createMonitorFigure` 4, `detectStimArtifactOnline` 23,
-`generateSyntheticHreflexTrial` 15, `hreflexSourceDataStream` 5,
-`hreflexSourceReplayC3D` 10, `mapHreflexAnalogChannels` 20,
-`probeViconDataStreamDevices` 2, `promptHreflexBaseline` 3,
-`promptHreflexMuscle` 4, `runHreflexMwaveMonitor` 15,
-`runHreflexMwaveMonitorLive` 9, `stepHreflexMonitor` 37,
-`trimMonitorBuffers` 1, `updateMonitorFigure` 4,
-`testComputeMwaveTolerance` 10, `testDetectStimArtifactOnline` 49,
-`testHreflexMwaveMonitorReplay` 61, `testMapHreflexAnalogChannels` 19,
-`testRunHreflexMwaveMonitorLive` 36. Count: non-comment lines with a
-comma followed by a non-space outside strings (includes commas inside
-`[]`).
+| 1 | `createMonitorFigure.m`, `stepHreflexMonitor.m` | Snippet window constants defined in both files | 2 files | Sharing them is a refactor (FUTURE M-7) |
+| 1 | `createMonitorFigure.m`, `updateMonitorFigure.m` | Line widths, text position, reference-line styles | 2 files | Plot layout, self-explanatory at the call |
+| 1 | Monitor tests, `generateSyntheticHreflexTrial.m` | Test vectors and expected outputs, `rng` seeds, one-off fixture values | — | Test data; names would make the tests harder to read |
 
 ## Removed history
 
@@ -3433,7 +3430,8 @@ Per batch: each L file changed, and what to dry-run.
 - **M1 batch 1:** none; every file is tier O. The only code change in
   `hreflexSourceDataStream` › `readFrame` (live Vicon SDK, no automated
   test) is whitespace alignment around `=` outside brackets, so it needs
-  no Vicon check. The monitor's own pre-existing lab gaps are FUTURE
+  no Vicon check. The later comma pass added only whitespace to
+  `hreflexSourceReplayC3D` (BTK path) and the two prompts. The monitor's own pre-existing lab gaps are FUTURE
   M-2 and M-11.
 
 ## FUTURE candidates
