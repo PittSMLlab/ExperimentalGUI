@@ -28,7 +28,8 @@ are evidence at `7d38294` only and will drift.
 14. [Removed history](#removed-history)
 15. [Lab verification](#lab-verification)
 16. [FUTURE candidates](#future-candidates)
-17. [Open questions](#open-questions)
+17. [M3 Documentation Consolidation](#m3-documentation-consolidation-2026-12-03)
+18. [Open questions](#open-questions)
 
 ## Rules
 
@@ -2828,7 +2829,7 @@ example H1 line; "Artenis" (Artinis).
 | **Vicon polling.** CLAUDE.md: `NexusGetFrame`. EXPERIMENT_SETUP: `NexusGetFrame` presumed dead. **Code: `MyClient.GetFrame()` (DataStream .NET SDK) in every active controller.** | `GetFrame()` in `HreflexOGWithAudio`, `NirsAutomaticityAssessment`, `OGNBackTask`, `controlSpeedWithSteps_edit1(_AudioCountDown)`, `_selfSelect`, `_selfSelect_OneClick`, `_PercAdap`, `_WeberPerceptionFaster`, `NirsHreflexArduinoOpenLoopWithAudio`. Live `NexusGetFrame`/`openNexusIface` only in `SelfSelectedSpeed` (slot 5), `SelfSelectedSpeed_NumPad` (slot 6), `Dulce_grad_betarev2` (slot 12) and 6 Deprecated files; neither function exists in this repo or labTools, so slots 5/6/12 cannot run | `CLAUDE.md` Processing Pipeline (Initialize, Main loop). `EXPERIMENT_SETUP.md` Vicon note: list omits slot 6 (`SelfSelectedSpeed_NumPad`) |
 | **CLAUDE.md Processing Pipeline, other steps.** "heel strike via `FindKinHS`"; teardown "call `utils.transferData`". | No active controller calls `FindKinHS`/`FindKinTO` (only `archive/ghjkgjhh.m`, `controllers/Deprecated/SL_BF_findtargets_OG.m`). No controller calls `utils.transferData`; study transfer scripts call `utils.transferDataSess` after the trial | `CLAUDE.md` Processing Pipeline; `README.md`/`CLAUDE.md` mentions of FindKinHS/TO as active helpers |
 | **Where `nirsEvent` and `generate*EventString` live.** **Code: `controllers/`.** | `controllers/nirsEvent.m`, `controllers/generateNirsRestEventString.m`, `controllers/generateNbackRestEventString.m`; `nirsEvent` called by `NirsAutomaticityAssessment`, `OGNBackTask`, `NirsHreflexArduinoOpenLoopWithAudio` | `EXPERIMENT_SETUP.md` Code Style Compliance section calls them, `NBackHelper` and `ISIRandMethod` "top-level helpers" (the last two are in `studies/BrainWalk/`). `EXPERIMENT_SETUP.md` controller reference and `controllers/README.md` helper table omit `parseStimEcho.m` (called by slot 14) and `testParseStimEcho.m`. `CONTRIBUTING.md` says `+utils/` holds "Packet formatting, gait detection, archival"; it holds `buildDatlogFrameTable`, `extractSpeedsNMWT`, `transferData`, `transferDataSess` |
-| **Line-number references in docs.** | `EXPERIMENT_SETUP.md`: "`Execute_button_Callback` (AdaptationGUI.m lines 374–544)" — stale; the `switch(selection)` now spans 401–658 (slots 12–16 fall outside the quoted range). `HreflexStimArduino/README.md`: `logForceData()` "currently line 297" of the SpeedIndependent `.ino` — correct at `7d38294`, **stale since M1 batch 5** (the call is still inside `updateGaitEventStateMachine`, now at line 299); fix in batch 8. (`LogForcesArduinoSerial.m`'s `.ino` line numbers became function names in batch 5.) `studies/SpinalAdapt/README.md`: "`.ino:31-33`'s own TODO" — still correct. `studies/SpinalAdapt/README.md`: "`loadTrials.m:196`" — labTools file (U). `studies/BrainWalk/DataSheetPageToPrint.m` comment: "NirsAutomaticityAssessment.m line 10 randomization_order" — correct | Replace every line number with a function or section anchor: `EXPERIMENT_SETUP.md`, `HreflexStimArduino/README.md` (`updateGaitEventStateMachine`), `studies/SpinalAdapt/README.md` (2), `DataSheetPageToPrint.m` comment (F, comment edit allowed) |
+| **Line-number references in docs.** | Line numbers quoted in `EXPERIMENT_SETUP.md` (the `Execute_button_Callback` switch), `HreflexStimArduino/README.md` (`logForceData()`), `studies/SpinalAdapt/README.md` (a `.ino` TODO and a labTools `loadTrials` line) and the `DataSheetPageToPrint.m` comment; several had drifted. Exact quotes at `7d38294` | Replace every line number with a function or section anchor (docs done by M3; the `DataSheetPageToPrint.m` comment is F, batch 10) |
 | **Links/references to things that don't exist.** | All markdown `[..](path#anchor)` links resolve (V). Prose references that don't: `EXPERIMENT_SETUP.md` "see the H-reflex timing contract in [README.md](README.md)" — the contract is only in `CLAUDE.md`; `CLAUDE.md` "(see `GetInfoGUI.m`)" — the exemplar is `labTools/gui/importc3d/GetInfoGUI.m`, not in this repo; `EXPERIMENT_SETUP.md` "set `handles.popupmenu1` (profile)" — no `popupmenu1` exists (scripts set global `profilename` and call `manualLoadProfile`); `EXPERIMENT_SETUP.md` "no file-based loading at runtime" — `Execute_button_Callback` runs `load(profilename)` | `EXPERIMENT_SETUP.md` (3 items), `CLAUDE.md` (say "labTools' `GetInfoGUI.m`") |
 | **Datlog folder location.** README: `datlogs/` "relative to the working directory". **Code: relative to `controllers/..` (repo root).** | Controllers build the path from `which(mfilename)`: `[d '\..\datlogs\']` or `fullfile(d,'..','datlogs',…)` | `README.md` |
 | **Controller table claims.** | EXPERIMENT_SETUP slot 8 "with H-reflex triggers": slot 8 passes `hreflex_present = false` (triggers are slot 16). EXPERIMENT_SETUP says slot 14 is used by NirsAutomaticityProtocol: those scripts only set slots 8 and 11; slot 14 is SpinalAdapt (current, calibrations, pilots) | `EXPERIMENT_SETUP.md` controller reference table |
@@ -2838,322 +2839,25 @@ example H1 line; "Artenis" (Artinis).
 
 ## Save sites
 
-Every disk write outside `archive/`, `controllers/Deprecated/` and
-`PyAdaptationGUI/` (V). Arduino firmware writes nothing to disk.
-
-**Controller datlog family.** Each controller below builds one `savename`
-at start-up and saves `datlog` to it four times (initial, pause-loop
-"quick save", closing routine before trimming, final). Rerun: unique file
-(timestamp to the second); within a run the same file is overwritten.
-No existence check and **no `mkdir`**; every save is in a `try/catch` that
-only displays the error, so a missing `datlogs/` folder silently loses the
-trial's datlog.
-
-| File | Function | Destination / filename | Other writes |
-|---|---|---|---|
-| `controllers/HreflexOGWithAudio.m` | `HreflexOGWithAudio` | `<controllers>\..\datlogs\` `datestr(buildtime,30)` `_<profile>` | `..\calibrations\lastCalibration.mat` (overwritten only when `paramCalibFunc` is passed, else loaded); `..\datlogs\lastDatlog.mat` (overwritten every run) |
-| `controllers/NirsAutomaticityAssessment.m` | `NirsAutomaticityAssessment` | same pattern | same two; `audiowrite([savename '_Recording.wav'])` only if `recordData` (hard-coded false) |
-| `controllers/OGNBackTask.m` | `OGNBackTask` | same pattern | same as above |
-| `controllers/controlSpeedWithSteps_PercAdap.m` | `controlSpeedWithSteps_PercAdap` | same pattern | lastCalibration, lastDatlog |
-| `controllers/controlSpeedWithSteps_WeberPerceptionFaster.m` | same name | same pattern | lastCalibration, lastDatlog |
-| `controllers/controlSpeedWithSteps_selfSelect.m` | same name | same pattern | lastCalibration, lastDatlog |
-| `controllers/controlSpeedWithSteps_selfSelect_OneClick.m` | same name | same pattern | lastCalibration, lastDatlog |
-| `controllers/controlSpeedWithSteps_edit1.m` | `controlSpeedWithSteps_edit1` | `<controllers>\..\datlogs\` `dd_MMM_yyyy_HH_mm_ss_<profile>` | `fullfile(tempdir,'SYNCH.dat')` opened `'wb'` (truncate), deleted in closing routine |
-| `controllers/controlSpeedWithSteps_edit1_AudioCountDown.m` | declared `controlSpeedWithSteps_edit1` | `datestr(buildtime)` default format with `-`, `:`, spaces → `_` | SYNCH.dat create/delete |
-| `controllers/NirsHreflexArduinoOpenLoopWithAudio.m` | `NirsHreflexArduinoOpenLoopWithAudio` | `fullfile(d,'..','datlogs',[char(buildTime,'yyyy_MM_dd_HH_mm_ss') '_' profilename])` | SYNCH.dat create/delete; no lastDatlog/lastCalibration |
-
-**All other write sites.**
-
-| File | Function / section | Destination and filename | Rerun |
-|---|---|---|---|
-| `controllers/SelfSelectedSpeed.m` | `SelfSelectedSpeed` (end) | `save('SelfSelectedSpeedsRecord','SSrecord')`, current folder | overwrite |
-| `AdaptationGUI.m` | `SaveAs_button_Callback` | `save(<SaveAs_textbox text or 'HEY_YOU_FORGOT_TO_NAME_THIS_FIX_IT'>,'listbox')`, current folder | overwrite; unreachable (no such button in the `.fig`) |
-| `+utils/transferData.m` | `transferData` | `mkdir(dest)` if missing; recursive `copyfile` filtered by `threshTime` | skip if destination file exists (`~isfile`), so a changed file is never refreshed (`areFilesIdentical` check commented out) |
-| `HreflexMappingTool/HreflexMappingTool.m` | `ensureNLFolder` | `mkdir <uigetdir parent>\<Leg>NerveLocalization` | reuses existing folder |
-| same | `saveCenterFigure` | `Center_<yyyyMMdd_HHmmss>_<I>mA.fig` / `.png` (`savefig`, `print -dpng`) | unique (timestamp) |
-| same | `logTrial` | `<Leg>NerveLocalization_log_<sessionTag>.csv` (`writetable`) and `.mat` (`save`) | rewritten every trial; unique per session |
-| `HreflexMwaveMonitor/+hreflexMonitor/runHreflexMwaveMonitorLive.m` | `finishRun` | `fullfile(meta.outputDir or pwd,'HreflexMonitorLive_<leg>_<yyyyMMdd_HHmmss>.mat')` | unique (timestamp) |
-| `HreflexMwaveMonitor/testRunHreflexMwaveMonitorLive.m` | `setUpRun` | `mkdir(tempname)`; removed at teardown | unique temp |
-| `HreflexStimArduino/LogForcesArduinoSerial.m` | `%% OUTPUT PATHS`; `%% ACQUIRE, LOG, AND PLOT` | `mkdir <script folder>\forceChecks` (git-ignored); `fopen 'w'` `forces_<subjectID>_<yyyyMMddHHmmss>.csv` (rows appended during the run); `saveas` `.png`, same stem | unique (timestamp) |
-| `diagnostics/TroubleshootBertecTreadmillForcePlateDrift.m` | `%% Extract Quality Metrics from CSV Files` | `saveas` png/fig to hard-coded `Z:\Nathan\…\20250517_BertecTreadmillForcePlatesTest\Results\Histograms\20250517_TM_{L,R}Fz_<cond>_Histogram` | overwrite |
-| `studies/BrainWalk/GenerateAlphabetDTOrder_BrainWalk.m` | script start; `%% save it` | `[scriptDir filesep 'BrainWalk_AlphabetDT_A_TaskOrders']`, `…ParticipantOrders`; same names under `W:\BrainWalk\Data\` (`scriptDir` from the active editor file) | overwrite (fixed `rng` seeds) |
-| `studies/BrainWalk/GenerateNBackCondOrders.m` | `%% Option1/2/3/4.2/4.3` | relative `BrainGait-n-back-stimulus\n-back-condOrder-*.mat` | overwrite; that folder does not exist in the repo (it is `BrainWalk-…`), so these fail unless the current folder has it |
-| same | `%% Option4` | relative `BrainWalk-n-back-stimulus\…Rep3_OrderedAcrossTrial210012.mat` | overwrite |
-| same | `%% Option 5` | absolute `C:\Users\Public\…\BrainWalk-n-back-stimulus\n-back-condOrder-sameWithinAllRep2_OrderedAcrossTrial32100123.mat` | **overwrites the order file `OGNBackTask` loads** |
-| `studies/BrainWalk/GenerateNBackSequence.m` | `%% 2. Generate the sequence…`; `%% 3. Test the generated sequences…` | `<scriptDir>\BrainWalk-n-back-stimulus\<randMtd>-<cond>-backSequences.mat`; `saveas` `<randMtd>Expected_fullInterStimIntervals{,2Clicker,2Buttons}.{png,fig}` | overwrite |
-| `studies/BrainWalk/GenerateNBackSequence_3back.m` | same two sections | same patterns in `…\BrainWalk-n-back-stimulus\3-back\` | overwrite; un-suffixed names collide with the root-level files `OGNBackTask` loads by bare name (which loads depends on path order) |
-| `studies/C3/generateProfiles_C3.m` | `generateProfiles_C3` | `mkdir` if missing; `fullfile('C:\…\profiles\Stroke_CCC', ID, [Leg '_Slow'])`, 11 fixed names | overwrite; guarded by caller's "Regenerate profiles?" (default No) |
-| `studies/C3/RunProtocol_C3.m` | `%% Start C3 Experimental Protocol` (session-1 leg choice) | `rmdir(<unused leg profile dir>,'s')` | **destructive**, after a Right/Left question |
-| `studies/C3/transferData_PC1_C3.m` | `transferData_PC1_C3` | `utils.transferDataSess` → `W:\Nathan\C3\{Data,RawBackupData}\…`; `mkdir …\Figures` | skip-if-exists |
-| `studies/C3/transferDataAndSaveC3D_PC2_C3.m`, `studies/BrainWalk/transferDataAndSaveC3D_BrainWalk.m`, `studies/NirsAutomaticityProtocol/transferDataAndSaveC3D_AutoStudy.m` | same-named functions | `utils.transferDataSess` → `W:\…`; labTools `dataMotion.*` write C3Ds on the server | copies skip-if-exists; C3D steps behind "batch process?" dialogs |
-| `studies/SpinalAdapt/generateProfiles_SpinalAdaptBouts.m` | `generateProfiles_SpinalAdaptBouts` | `mkdir` if missing; `…\profiles\SpinalAdaptNirsStudy\<ID>\` `Calibration{Fast,Slow}`, `TiedFastest`, `PreAdapt{Fast,Slow}`, `PostAdaptSlow`, `AdaptSplitFast{R,L}.mat` | overwrite; guarded ("Regenerate the speed profiles for %s?", Visit 1 only) |
-| `studies/SpinalAdapt/generateProfile_SixMinuteWalk.m` | `generateProfile_SixMinuteWalk` | `mkdir`; `SixMinuteWalk.mat` in the same folder | overwrite; guarded ("Run the overground 6-minute walk test now?") |
-| `studies/SpinalAdapt/transferData_SpinalAdaptBouts.m` | `%% Transfer Files…`; `%% Create Analysis Directories` | `utils.transferDataSess` → `W:\Chase\SpinalAdapt\{Data,RawBackupData}\<ID>\…`; `mkdir` Results, WatchData | skip-if-exists |
-| `studies/SpinalAdapt/History-PilotStudy2/generateProfiles_SpinalAdaptBouts.m` | same name | same `SpinalAdaptNirsStudy\<ID>` folder; `TMBase*`, `OGBase*`, `Calibration*`, sprintf-named trains, `Post1WtNegShort`, `Post2` | overwrite (names overlap the current generator's `Calibration*`); two dialogs |
-| `studies/SpinalAdapt/History-PilotStudy1/GenerateProfileSpinalStudy.m` | `GenerateProfileSpinalStudy` | `…\SpinalAdaptNirsStudy\<subjectID>\` 20 fixed names | overwrite; "Regenerate profile?" |
-| `studies/NirsAutomaticityProtocol/testHeadphoneVolume.m` | `%% Stop playing sample audio and check…` | `audiowrite('C:\Users\Public\…\datlogs\TestSound1.wav')` | overwrite |
-| `studies/{Weber Perception,Perceptual Adaptation}/GeneratePartialProfile.m` | `%% Run if the Wii controller stopped working` | `[newFolder '\' listCond{indx} num2str(j) '.mat']` (`newFolder` from a dialog) | first-time branch `j = 1` can overwrite; else count + 1 |
-| `studies/Weber Perception/participantEligibility{,Faster,Slowest,V2_Backup…,_Backup…}.m` | `%% Select the file and summarize the information on the datalog.` | `writetable` → `C:\Users\Public\…\datlogs\<subID>_interimResults.csv` | overwrite |
-
-### Final behavior after M2 (2026-12-03)
-
-The tables above are evidence at `7d38294`. This table gives each site's
-behavior after M2 against the five defect classes. "By design" means the
-overwrite is intended: deterministic output, or a fixed "last run" file.
-Only tier O sites were changed; the rest are recorded, with FUTURE IDs.
-
-| Site | Tier | Rerun overwrite | Name collision | Absolute path | Folder created | Figure format | M2 |
-|---|---|---|---|---|---|---|---|
-| Controller datlogs (the 10 controllers above) | F, L, D | No (timestamp to the second); same file within a run | Only if two trials start in the same second | No (relative to the repo) | **No**; a missing `datlogs/` loses the trial silently (Open question 3) | n/a | unchanged; proposal K-1 |
-| `lastDatlog.mat`, `lastCalibration.mat` | F, L | Yes, by design | n/a | No | No (`calibrations/` is git-ignored; see K-5) | n/a | unchanged |
-| `SYNCH.dat` (edit1 family, slot 14) | F, L, D | Truncated and deleted each run | n/a | `tempdir` | n/a | n/a | unchanged; K-17 |
-| `SelfSelectedSpeed` record | L | Yes (current folder) | n/a | No | n/a | n/a | unchanged; slot cannot run |
-| `AdaptationGUI` › `SaveAs_button_Callback` | L | Yes (current folder) | n/a | No | n/a | n/a | unchanged; unreachable |
-| `+utils/transferData` | F | No (skip-if-exists; a changed file is never refreshed) | n/a | Destinations are absolute server paths (from callers) | Yes | n/a | unchanged |
-| `HreflexMappingTool` (folder, Center figures, log) | L | No; log rewritten per trial by design | Only within the same second | No (`uigetdir`) | Yes | `.fig` + `.png` (150 dpi) | unchanged; sound |
-| `runHreflexMwaveMonitorLive` › `finishRun` | O | No | Same leg, same folder, same second only (K-16) | No | **Yes, from M2** (before the source connects) | n/a (`.mat`) | **fixed** (`f23712d`) |
-| `testRunHreflexMwaveMonitorLive` | O | No (temp folder) | No | No | Yes | n/a | new test case |
-| `LogForcesArduinoSerial` | O | No | Only within the same second | No | Yes | `.png` (+ `.csv`) | unchanged; sound (empty CSV on a no-data run: K-12) |
-| `TroubleshootBertecTreadmillForcePlateDrift` | O | Yes, by design (deterministic one-off analysis) | No | Yes, but built once from `dirBertec` (the data are on `Z:`) | **Yes, from M2** | `.png` + `.fig` histograms; the 6 summary figures are not saved (K-15) | **fixed** (`91fe2c2`) |
-| BrainWalk generators | F | Yes (fixed seeds); Option 5 overwrites `OGNBackTask`'s input | `_3back` names shadow root files | Some (`C:\Users\Public\…`, `W:\`) | No | `.png` + `.fig` | unchanged (F) |
-| C3 generator, `rmdir`, transfers | C | Generator overwrites behind a dialog; transfers skip-if-exists | n/a | Yes (`C:\…\profiles`, `W:\Nathan\C3`) | Yes | n/a | unchanged (C) |
-| SpinalAdapt generators and transfer | L | Generators overwrite behind dialogs, by design; transfer skip-if-exists | n/a | Yes (`C:\Users\Public\…`, `W:\Chase\SpinalAdapt`); the transfer reads a different `datlogs` path than the controllers write (K-6) | Yes | n/a | unchanged |
-| SpinalAdapt `History-PilotStudy1/2` | C (frozen) | Yes, behind dialogs | Names overlap the current generator's `Calibration*` | Yes | Some | n/a | unchanged |
-| NirsAuto `testHeadphoneVolume`, Weber/PercAdap `GeneratePartialProfile`, `participantEligibility*` | C | Yes | First-time branch can overwrite | Yes (`C:\Users\Public\…`) | No | n/a | unchanged (C) |
+Moved in M3 to [DATA_OUTPUTS.md](DATA_OUTPUTS.md) (every write, with
+M2's final behavior) and [DATLOG.md](DATLOG.md#file) (the datlog). The
+survey table is at `446fac4`.
 
 ## labTools touchpoints
 
-Checked against the labTools working tree at
-`C:\Users\nwb18\Documents\Src\labTools` (HEAD `ef114b27`, 2026-10-25,
-"Merge integrate/ezc3d"; **235 uncommitted paths**, including deletion of
-`fun/ext/BTK/` and edits to `FUTURE.md`, `DEAD_FILES.md`, `README.md`,
-`CONTRIBUTING.md`, `DATA_OUTPUTS.md`). Read-only.
-
-### labTools functions that read a datlog
-
-| labTools file › function | What it reads |
-|---|---|
-| `gui/importc3d/SyncDatalog.m` › `SyncDatalog` | `forces.data` col 3 (Rfz), 4 (Lfz), 5 (Relative Time), TM trials; writes `dataLogTimeOffsetL/R/Best` back |
-| `gui/importc3d/getTrialMetaData.m` | `load(<datlog folder>/<basename>NN.mat)`; folder named datalog/datalogs/datlog/datlogs (any case) |
-| `gui/importc3d/autoRenameDatlog.m` | file names and modification times only (matches `Trial##.x1d` within 60 s; copies to `datlog-original/` first; does not skip `lastDatlog.mat`) |
-| `gui/importc3d/loadSubject.m` | collects per-trial datlogs, calls `SyncDatalog`; dispatches `expDescription == 'SpinalAdapt'` → `splitSpinalAdaptBoutConds`, contains `'SpinalAdaptation'` → `SepCondsInExpByAudioCue` |
-| `gui/importc3d/getSpinalAdaptBoutSegments.m` | `audioCues.audio_instruction_message`, `audioCues.startInRelativeTime` |
-| `gui/importc3d/splitSpinalAdaptBoutConds.m` (+ local `getTrialDatlog`) | segments from the above, shifted by `dataLogTimeOffsetBest` |
-| `gui/importc3d/SepCondsInExpByAudioCue.m` | `audioCues.audio_instruction_message`, `startInRelativeTime`, `dataLogTimeOffsetBest` |
-| `classes/dataStructs/@labData/getEvents.m` (perceptual branch) | `audioCues.start`, `audioCues.stop`, `dataLogTimeOffsetBest` |
-| `fun/eventExtraction/getPerceptualEventsFromCues.m` | same (its call in `getEvents` is commented out) |
-| `fun/parameterCalculation/computePercParameters.m` | `speedprofile.velR - speedprofile.velL` |
-| `classes/dataStructs/metaData/trialMetaData.m`, `metaData/@experimentMetaData`, `metaData/derivedMetaData.m`, `@adaptationData/adaptationData.m` › `createGroupAdaptData` | store/copy/clear the struct (unwraps `datlog.datlog`) |
-| `testing/ValidateSpinalAdaptBoutSplitOnServer.m` | `audioCues`, `speedprofile.velL/velR`, `stepdata.([slowLeg 'HSdata'])` cols 2 and 4, `dataLogTimeOffsetBest`; skips `lastDatlog.mat`; expects `<ID>\Visit01\DataLogs` |
-| `testing/TestSpinalAdaptBoutSegments.m` › `makeDatlog` | builds synthetic `audioCues` |
-
-**Datlog fields never read by labTools:** `buildtime`, `session_name`,
-`errormsgs`, `messages`, `framenumbers`, `inclineang`, `firstSent`,
-`TreadmillCommands` (doc comment only), `stepdata.RTOdata/LTOdata`,
-`stim.*`, `stim.deviceEcho`, `stim.deviceDrop`, `diagnostics`,
-`protocolVersion`. Read but not in CLAUDE.md's field list:
-`audioCues.audio_instruction_message`, `audioCues.startInRelativeTime`,
-`audioCues.stop` (perceptual controllers only).
-
-### Strings this repo emits that labTools parses
-
-`NirsHreflexArduinoOpenLoopWithAudio` (via `nirsEvent` and its
-`nirsEventName` local) writes `<profile>_<Event><NN>` rows: `Mid`,
-`AccRamp`, `DccRamp2Split`, `Split`, `PostTied`, `ChangeSpeedToSlow`
-(event names from `parseEventsFromSpeeds.m`), `Rest`, `Rest##_CountForward`,
-`TMStopAudioCountDown_Train##`, `TrialEnd`. `ChangeSpeedToSplit` exists only
-on the spinaladapt branch. The "stop" cue has no row.
-
-| labTools function | Accepts | Rejects / errors |
-|---|---|---|
-| `getSpinalAdaptBoutSegments` | regex `^(?<prefix>[A-Za-z0-9]+)_(?<event>[A-Za-z0-9]+?)(?<bout>\d{2})(?<suffix>_CountForward)?$`; ramp = `AccRamp`/`DccRamp2Split`; steady = `Mid`/`Split`; rest = `Rest`; bout end = `_CountForward`, then `Rest`, then `TrialEnd` (last bout), then end of trial | ignores non-matching rows (un-prefixed `AccRamp1`, `TMStopAudioCountDown_Train01`) and other events (`PostTied`, `ChangeSpeedToSlow`); errors `:cueTimes`, `:malformedBout` (duplicate ramp bout number, missing SS/end, out-of-order rows) |
-| `splitSpinalAdaptBoutConds` | segments + `dataLogTimeOffsetBest` | errors `:alreadySplit`; errors if cues exist but no offset; flags segments under 2 strides |
-| `SepCondsInExpByAudioCue` (legacy `SpinalAdaptation`, `SpinalAdaptBoutStudy`) | `contains` Mid/DccRamp2Split/Split/Rest | exact-match excludes (`Rest4`, `Mid1`, `AccRamp1`, `Mid5`) no longer match prefixed names; requires 9 conditions |
-
-**Contract consequences:** the profile name (prefix) must be letters and
-digits only; bout numbers must be exactly two digits (`%02d`); do not
-rename, reorder or duplicate ramp/`Mid`/`Split`/`Rest##_CountForward` rows
-(CLAUDE.md). `forces.data` column 5 (Relative Time) must keep its value
-(`SyncDatalog`). Saved file: `<repo>/datlogs/<timestamp>_<profile>.mat`
-holding one variable `datlog`.
-
-### labTools functions this repo calls
-
-| Caller (file › function) | labTools target |
-|---|---|
-| `HreflexMwaveMonitor/+hreflexMonitor/stepHreflexMonitor.m` › `stepHreflexMonitor` | `fun/+Hreflex/extractSnippets.m`, `fun/+Hreflex/computeAmplitudes.m` |
-| `HreflexMwaveMonitor/testDetectStimArtifactOnline.m` (4 tests) | `fun/+Hreflex/extractStimArtifactIndsFromTrigger.m` |
-| `HreflexMwaveMonitor/testHreflexMwaveMonitorReplay.m` | `+Hreflex/extractStimArtifactIndsFromTrigger`, `extractSnippets`, `computeAmplitudes` |
-| `HreflexMwaveMonitor/+hreflexMonitor/hreflexSourceReplayC3D.m` | `btkReadAcquisition`, `btkGetAnalogs` — BTK deleted in labTools' working tree (kept at labTools tag `pre-ezc3d`); README points to `Z:\Nathan\btk` |
-| `diagnostics/auditHreflexStimTiming.m` › `checkGroundTruth` | `btkReadAcquisition`, `btkGetAnalogs`, `btkGetAnalogFrequency`, `btkDeleteAcquisition` (guarded by `exist`) |
-| `studies/BrainWalk/transferDataAndSaveC3D_BrainWalk.m`, `studies/NirsAutomaticityProtocol/transferDataAndSaveC3D_AutoStudy.m` | `fun/+dataMotion/processAndFillMarkerGapsSession.m`, `fun/+dataMotion/exportSessionToC3D.m` |
-| `studies/C3/transferDataAndSaveC3D_PC2_C3.m` | `+dataMotion/exportSessionToC3D.m` |
-| `studies/C3/RunProtocol_C3.m`, `RunProtocol_C3_Session2Bouts.m`, `studies/SpinalAdapt/RunProtocol_SpinalAdaptBouts.m`, `History-PilotStudy2/RunProtocol_SpinalAdaptBouts.m` | `+dataMotion/processAndFillMarkerGapsSession.m` |
-| `studies/SpinalAdapt/History-PilotStudy1/SpinalAdaptProtocol.m` (commented out) | `dataMotion.processAndFillSmallMarkerGapsSession`, `reconstructAndLabelSession` — exist only in `+dataMotion/deprecated/`, not resolvable |
-| X files: `controllers/Deprecated/SL_BF_findtargets_OG.m`, `archive/ghjkgjhh.m` | `fun/misc/calcangle.m`, `fun/eventExtraction/deleteShortPhases.m` |
-
-labTools calls **no** function in this repo by name (its `FindKinHS`/
-`FindKinTO` are local functions in `fun/eventExtraction/getEventsFromAngles.m`).
-labTools' `+utils` (`normalityTestWithFig`) merges with this repo's
-`+utils` without name clashes. No non-package `.m` name exists in both.
-
-### labTools planning-doc formats
-
-All three are at the labTools root (working-tree line counts).
-
-- **`FUTURE.md`** (192 lines; uncommitted edits). `# Future Work`,
-  intro, legend ("**Effort:** S = under a day, M = a few days, L = a week
-  or more. **Value:** what the lab gains. **Risk:** chance that the change
-  alters existing results or breaks callers…"), `## Contents`, a
-  `## Top 9` table `| # | Item | Section | Effort | Value | Risk |`, then
-  `## 1.`–`## 10.`. Section 1 table `| ID | Item | Effort | Value | Risk |`
-  (IDs `O-1`…), sections 2–9 `| Item | Effort | Value | Risk |`.
-  "Each section is sorted by value, then by effort." Example:
-  `| O-1 | `loadSubject` and `reviseExperimentInfo` overwrite `<ID>RAW.mat` silently. … | S | High | Low |`.
-- **`COMMENTED_CODE.md`** (343 lines). `# Commented-Out Code`; intro
-  ("**Nothing has been deleted.**"; search for the block rather than
-  trusting line numbers; sections grouped by clean-up milestone S1–S23,
-  i.e. by folder); `## S<n>` sections with bullets
-  ``- `<path>`: N line(s) in M block(s): <ranges>``; some sections add a
-  `Total lines flagged: N` line or "Specific blocks worth a decision:".
-- **`DEAD_FILES.md`** (356 lines; uncommitted edits). `# Dead-File
-  Candidates`, intro and labels (fill `action` with keep/archive/delete/
-  merge; before deleting grep `.m/.fig/.mlx/.md/.txt` and check feval,
-  str2func, GUIDE callbacks), sections A–D: A `| file | lines | verified | action |`;
-  B `| file | kind | lines | verified | action |`; C `| file | referenced from |`;
-  D `| file | evidence | note |` with `### <milestone> (added <date>)`
-  subsections and an "Evidence: `git grep -w` … at <hash>" sentence.
+Moved in M3 to [DATLOG.md](DATLOG.md): consumers, event strings and the
+`dataMotion.*`/`Hreflex.*` calls. The survey is at `446fac4`.
 
 ## Commented-code seeds
 
-Blocks of 3+ commented-out code lines (and notable toggles), outside X.
-Nothing is deleted; this is a starting list. Size = lines.
-
-| path | anchor | size | evidence | confidence |
-|---|---|---|---|---|
-| `AdaptationGUI.m` | `%{ … %}` between `SaveAs_textbox_CreateFcn` and `SelectProfile_menu_CreateFcn` | 38 | `function SelectProfile_menu_Callback(...)`; control no longer in `.fig` | high |
-| `AdaptationGUI.m` | `AdaptationGUI_OpeningFcn` | 7 | `% function flashbutton(handles)` | high |
-| `AdaptationGUI.m` | `AdaptationGUI_OutputFcn` | 8 + 4 | `% global flasher`, `% global TrialNum` | high |
-| `AdaptationGUI.m` | `Execute_button_Callback`, EMG/Nexus start | 6, 12, 20 | `XServer.AppActivate(...)`, robot clicks, UDP `dsp.UDPSender`; superseded by serial-port pulse | high |
-| `AdaptationGUI.m` | `Execute_button_Callback`, case 8 | 5 | `Speed_audioFeedback(...)`; "Previous controller code below (obsolete)" | high |
-| `AdaptationGUI.m` | `Execute_button_Callback`, stop capture | 3, 7 | `XServer.SendKeys('^s')` | high |
-| `AdaptationGUI.m` | `Stop_button_Callback` | 7 | `% if STOP` | high |
-| `AdaptationGUI.m` | `SaveAs_button_Callback` | 7 | `% global profilename` | med |
-| `AdaptationGUI.m` | `Incline_Callback` (whole body) | 4 | `% uiwait(msgbox(['Warning!...` | high |
-| `AdaptationGUI.m` | `figure1_WindowKeyPressFcn`, "Update the feedback figure" | 11, 6, 7 | `RFBClicker=1;`; "Uncomment to go back to previous perception study" | high |
-| `AdaptationGUI.m` | `figure1_WindowButtonDownFcn` (whole body) | 32 | `% global enableMemory` … `switch keypress` | high |
-| `controllers/Dulce_grad_betarev2.m` | body, `%% Main loop` | 3, 3, 4, 4, 5 | `disp(warning)`, `% catch ME`; stray `%}` at end of file | high |
-| `controllers/HreflexOGWithAudio.m` (F) | header area | 3 | `canStimR = true;` — "FIXME: If getting stimulated too much, turn this block on." | high |
-| `controllers/HreflexOGWithAudio.m` (F) | `%% Open the port to talk to Arduino`; data-structure init | 5, 3, 4, 5 | `% tic;`, `% histL=nan(1,50);` | high |
-| `controllers/HreflexOGWithAudio.m` (F) | `%% added by Yashar to count steps OG…` | 124 | `body_y_pos(frameind.Value) = ...` (old marker-based OG feedback) | high |
-| `controllers/HreflexOGWithAudio.m` (F) | `%% Implementation of H-Reflex Stimulation During OG Walking` | 4 | `if (mod(RstepCount,stimInterval) == 7)` (FIXME) | high |
-| `controllers/NirsAutomaticityAssessment.m` (F) | `%% Set up task sequence…`; `%% added by Yashar…` | 7, 8, 4, 5, 5 | `Client.LoadViconDataStreamSDK();`, TCP `% try` | high/med |
-| `controllers/OGNBackTask.m` (F) | randomization-order section | 7, 5, 6, 6 | `% condOption = 1; condOrder = load(...)` (Options 1–4; 5 active) | high |
-| `controllers/OGNBackTask.m` (F) | `%% Set up task sequence…` | 14 | `% if contains(trialType,'Standing Familarization')` | high |
-| `controllers/OGNBackTask.m` (F) | `%% set up from previous code` | 11 blocks, 4–30 each (~118) | `% paramLHS=0;`; "Consider delete", "-- not used" | high |
-| `controllers/OGNBackTask.m` (F) | `%% Main loop` | 9, 41 | `md_LANK=MyClient.GetMarkerGlobalTranslation(...)`; "Maybe delete??" | high |
-| `controllers/OGNBackTask.m` (F) | `%% Check if can remove, we don't need this for speed feedback.` | 72 | `set(ghandle.text25,...)` | high |
-| `controllers/OGNBackTask.m` (F) | advancing-logic section; `%% Closing routine` | 3, 3, 3, 10 | `currentIndex = 1; %reset`; "Consider delete" | med/high |
-| `controllers/SelfSelectedSpeed.m` | `%% Main loop` | 3, 4, 10, 6 | `HANDRAIL_X = MyClient.GetDeviceOutputValue(...)`; stray `%}` | high |
-| `controllers/SelfSelectedSpeed_NumPad.m` | `%% Main loop`, `%{ … %}` | 72 + 6 | `new_stanceL=Fz_L.Value<-FzThreshold;` | high |
-| `controllers/controlSpeedWithSteps_PercAdap.m` | preamble | 13, 49 | `ff=figure(...)`, patch shading; "OLD-MAYBE DELETE" | high |
-| `controllers/controlSpeedWithSteps_PercAdap.m` | Nexus init `try` | 11, 5 | `% [MyClient] = openNexusIface();` (replaced by DataStream SDK) | high |
-| `controllers/controlSpeedWithSteps_PercAdap.m` | `%% Main loop` | 131; 13, 10, 4, 26, 7 | `%Read markers: sn=MyClient.GetSubjectName(0)`; "NO LONGER ALLOWING SINGLE L…" | high |
-| `controllers/controlSpeedWithSteps_PercAdap.m` | `%% HURRY UP, Slow Poke!`; `%% New Stuff from Carly and Marcela` | 4, 8, 47 | `if (RstepCount<N-1 ...`; "OLD-MIGHT DELETE LATER" | high |
-| `controllers/controlSpeedWithSteps_PercAdap.m` | end of file, after the function's closing code | 192 | `% %% Closing routine` (duplicate closing incl. `save`) | high |
-| `controllers/controlSpeedWithSteps_WeberPerceptionFaster.m` | Nexus init; `%% Main loop`; `%% HURRY UP…`; time-window check; `%% New Stuff…`; `%% Closing routine` | 15 blocks, 3–27 each (~100) | `openNexusIface`, `display('bob')` | high |
-| `controllers/controlSpeedWithSteps_edit1.m`, `controlSpeedWithSteps_edit1_AudioCountDown.m` (F) | Nexus init; preamble; `%% Main loop` | 10, 3, 4, 3, 5 (each file) | `% [MyClient] = openNexusIface();` | high |
-| same two files | "This section was on", `%{ … %}` | 29 (each) | periodic `sendTreadmillPacket` keep-alive | high |
-| `controllers/controlSpeedWithSteps_selfSelect.m` | Nexus init; `%% Main loop`; `%% Closing routine` | 8 blocks, 3–14 each (~63) | `eval(['aux=datlog.Markers.' mn{l} ';'])` | high |
-| `controllers/controlSpeedWithSteps_selfSelect_OneClick.m` | Nexus init; `%% Main loop`; `%% New Stuff…`; `%% Closing routine` | 15 blocks, 3–21 each (~120) | `if velL(Index) < velR(Index) & LFBClicker==1` | high |
-| `+utils/transferData.m` (F) | end of file | 9 | `% function areIdentical = areFilesIdentical(file1,file2)` (call also commented out) | high |
-| `manualLoadProfile.m` (F) | `manualLoadProfile` | 7 | `% ylim([0 2.0]);` | high |
-| `studies/BrainWalk/BrainWalkProtocol.m` (F) | `%% Logic to auto advance for alphabet task` (end) | 28 | `% if currCond == -1` | high |
-| `studies/BrainWalk/GenerateNBackSequence.m`, `GenerateNBackSequence_3back.m` (F) | `%% 3. Test…`; `%% OLD - Brute force, try untill I satisfy req` | 3; 168 (each) | `% rng(2000)` | high |
-| `studies/BrainWalk/transferDataAndSaveC3D_BrainWalk.m` (F) | `%% Gather user input on session info…` | 4, 12 | `% if PCNum == 1`; "this is obsolete now" | high |
-| `studies/C3/generateProfiles_C3.m` | `generateProfiles_C3` | 4 | `% save(...'TM_Baseline_Slow'...)` — "NOT USED DURING C3 EXPERIMENT" | high |
-| `studies/NirsAutomaticityProtocol/testHeadphoneVolume.m` | `%% Stop playing sample audio…` | 4 | `% replay = audioplayer(...)` | high |
-| `studies/SpinalAdapt/History-PilotStudy1/GenerateProfileSpinalStudy.m` | `GenerateProfileSpinalStudy` | 4 | `%generate profile for the split trains, POST` | med |
-| `studies/SpinalAdapt/History-PilotStudy1/SpinalAdaptProtocol.m` | `%% EXPERIMENTER: Before each experiment…` | 3 | `%for healthy controls, fast = dominant` | med |
-| `studies/Weber Perception/datlogSummarizeTemp.m` | `%% Parse datlog…`; `%% Find reaction times…` | 4, 5 | `% vDtemp = vD;` | med |
-| `studies/Weber Perception/participantEligibility*.m` (5 variants) | `%% Select the file…`; `%% Define quantities of interest`; `%% Logistic fit for slow session` | 6, 4, 3, 45 (each) | `% writetable(trialData,…)`, `% f1=figure(1);` | high |
-| `studies/Weber Perception/participantEligibilityFaster.m` | `%% load datlog`; `%% Define quantities…`; `%% Figure 2…` | 7, 11, 8 | `% if fast == 'y'` | high |
-| `HreflexStimArduino/triggerStimWithGaitStateMachine_SpeedIndependent/…SpeedIndependent.ino` (L) | `updateGaitEventStateMachine`, cases 1 and 2 | 7, 7 | `// if (LTO) { phase = 2; numStepsL++;` — "TODO: consider reimplementing if beneficial" | high |
-| same | file-scope globals | 3 | `// int freqStim = 1; // bool canStimL = false;` | high |
-| same | `loop` | 1 | `// logForceCSV();` — **no `logForceCSV` exists; uncommenting breaks the build** | high |
-| same | `updateGaitEventStateMachine` | 2 + 1 | `// filtL += alphaLPF*…`, `// logForceData(leftForce,rightForce);` (the `logForceData` header says "in loop()"; it is in `updateGaitEventStateMachine`) | high |
-| same | `updateGaitEventStateMachine`, `triggerStimulation` | 1 each | `// canStimL = true;` — "Use following conditions if troubleshooting" | high |
-
-**Toggles (1–2 lines) in controllers:** `% acc=400;` (`controlSpeedWithSteps_edit1`,
-`_edit1_AudioCountDown`; "Changed by Dulce to test patients with stroke in
-the cerebellum"); `%smoothStop(t)` (`_edit1_AudioCountDown` closing retry
-loop); `% closeTreadmillComm(t);` (`NirsAutomaticityAssessment` closing);
-`% fopen(ss);fclose(ss);` and `% disp(eventDisplayString)` (`nirsEvent`;
-"commenting out to limit print statement and speed up runtime");
-`% keyboard` (`HreflexOGWithAudio`, `_edit1_AudioCountDown`); `% drawnow;`
-(`HreflexOGWithAudio` main loop).
+Moved in M3 to [COMMENTED_CODE.md](COMMENTED_CODE.md), re-checked at
+`446fac4`.
 
 ## Dead-file seeds
 
-Starting list. Dynamic references checked: `feval`, `str2func`, `eval`,
-GUIDE callbacks, `popupmenu2` strings (decoded from `AdaptationGUI.fig`),
-protocol scripts' slot selections, docs naming manual tools, tests, and
-labTools (labTools calls nothing here by name). A controller with a GUI
-slot is not dead by reference alone; slot use by protocol scripts:
-
-| Slot | Controller | Set by protocol scripts |
-|---|---|---|
-| 1 | `controlSpeedWithSteps_edit1` | none |
-| 2/3/4 | `controlSpeedWithSteps_selfSelect` | none |
-| 5 | `SelfSelectedSpeed` | none (cannot run) |
-| 6 | `SelfSelectedSpeed_NumPad` | none (cannot run) |
-| 7 | `controlSpeedWithSteps_selfSelect_OneClick` | none |
-| 8 | `HreflexOGWithAudio` (no H-reflex) | BrainWalk, both C3, 3 NirsAutomaticity TM protocols, SpinalAdapt current |
-| 9 | `controlSpeedWithSteps_PercAdap` | none |
-| 10 | `NirsAutomaticityAssessment` | BrainWalk, `testNirsAutomaticityAssessmentProtocol` |
-| 11 | `controlSpeedWithSteps_edit1_AudioCountDown` | BrainWalk, both C3, 3 NirsAutomaticity TM protocols, SpinalAdapt current, PilotStudy1 |
-| 12 | `Dulce_grad_betarev2` | none (cannot run) |
-| 13 | `OGNBackTask` | BrainWalk |
-| 14 | `NirsHreflexArduinoOpenLoopWithAudio` | SpinalAdapt current, `runWalkingCalibrations`, PilotStudy1, PilotStudy2 |
-| 15 | `controlSpeedWithSteps_WeberPerceptionFaster` | none |
-| 16 | `HreflexOGWithAudio` (H-reflex) | SpinalAdapt History pilots only |
-
-| path | anchor | size | evidence | confidence |
-|---|---|---|---|---|
-| `FindKinHS.m`, `FindKinTO.m` | whole file | 2 files | only callers are X files (`archive/ghjkgjhh.m`, `controllers/Deprecated/SL_BF_findtargets_OG.m`); labTools has its own local copies; docs still call them active | high |
-| `controllers/Dulce_grad_betarev2.m` | whole file (slot 12) | 1 | no protocol; calls undefined `openNexusIface`/`NexusGetFrame`; last change 2023 | high |
-| `controllers/SelfSelectedSpeed.m` | whole file (slot 5) | 1 | same undefined Nexus calls; last change 2018 | high |
-| `controllers/SelfSelectedSpeed_NumPad.m` | whole file (slot 6) | 1 | same; unchanged since 2016 | high |
-| `controllers/SelfSelectedSpeedsRecord.mat` | whole file | 1 | output of `SelfSelectedSpeed`'s `save` into the current folder; never loaded; committed 2018 | high |
-| `controllers/controlSpeedWithSteps_selfSelect.m`, `_selfSelect_OneClick.m`, `_PercAdap.m`, `_WeberPerceptionFaster.m` | whole file (slots 2–4, 7, 9, 15) | 4 | no protocol script; studies completed | med (dormant) |
-| `controllers/controlSpeedWithSteps_edit1.m` | whole file (slot 1) | 1 | no protocol script; documented as general/standalone; edited 2026-07 | low |
-| `AdaptationGUI.m` | `SaveAs_textbox_Callback`, `SaveAs_textbox_CreateFcn`, `SaveAs_button_Callback`, `SelectProfile_menu_CreateFcn`, `AudioFeedback_checkbox_Callback` | 5 callbacks | controls absent from `AdaptationGUI.fig` (GUIDE callback names; removal needs a `.fig` change) | high |
-| `studies/Weber Perception/participantEligibility_Backup02-23-2022.m`, `participantEligibilityV2_Backup02-23-2022.m` | whole file | 2 | no references | high |
-| `studies/Weber Perception/participantEligibilityFaster.m`, `participantEligibilitySlowest.m` | whole file | 2 | no references; README lists only `participantEligibility.m` | med (manual variants) |
-| `studies/Weber Perception/participantEligibility.m` | whole file | 1 | in README; refers to a nonexistent `processDatlogs.m` | low (manual) |
-| `studies/NirsAutomaticityProtocol/TestUDP.m`, `UDPPythonExample.txt` | whole file | 2 | no references; `TestUDP` uses undefined variables (copy of commented-out AdaptationGUI code) | high |
-| `studies/NirsAutomaticityProtocol/HistoryV1_MAU_TMProtocol_LongBrk.m` | whole file | 1 | no references; historical | high |
-| `studies/NirsAutomaticityProtocol/MAU_TMProtocol_ShortBrk.m` | whole file | 1 | no references; README lists only `NirsAutomaticityStudyTMProtocol` | med |
-| `studies/NirsAutomaticityProtocol/testHeadphoneVolume.m`, `testNirsAutomaticityAssessmentProtocol.m` | whole file | 2 | manual hardware scripts, not unit tests; study completed | med |
-| `studies/BrainWalk/History/computeThroughput.m` (F) | whole file | 1 | no references | high |
-| `studies/BrainWalk/History/GenerateNBackSpeedProfileFromPreferred.m` (F) | whole file | 1 | no references; unfinished stub (never saves; mismatched concatenation) | high |
-| `studies/BrainWalk/GenerateAlphabetDTOrder_BrainWalk.m`, `GenerateNBackSequence_3back.m` (F) | whole file | 2 | one-off generators; outputs hard-coded elsewhere / not loaded | med |
-| `studies/BrainWalk/DataSheetPageToPrint.m`, `GenerateNBackCondOrders.m`, `GenerateNBackSequence.m` (F) | whole file | 3 | manual/provenance tools (README lists the generators) | low |
-| `studies/SpinalAdapt/History-PilotStudy1/*`, `History-PilotStudy2/*` | whole folder | 4 | listed in the SpinalAdapt README history table; PilotStudy2 runner called by nothing | med (historical) |
-| `diagnostics/TroubleshootBertecTreadmillForcePlateDrift.m` | whole file | 1 | no references; hard-coded 2025-05-17 `Z:\` paths | med (one-off) |
-| `controllers/AudioInstructionsMP3/ShortBeep1.mp3`, `ShortBeep2.mp3`, `walk1Long.mp3`–`walk8Long.mp3` | whole file | 10 | referenced nowhere (including Deprecated) | high |
-| `controllers/AudioInstructionsMP3/walk4.mp3`–`walk8.mp3` | whole file | 5 | only `controllers/Deprecated/Deprecated_OGNBackTaskBackupCopy.m` | high |
-| `controllers/AudioInstructionsMP3/TMStartNow.mp3` | whole file | 1 | only `controllers/Deprecated/NirsHreflexOpenLoopWithAudio.m` | high |
-| `studies/BrainWalk/BrainWalk-n-back-stimulus/3-back/*` | whole folder | 36 | `_3back`/`_newlogic` names loaded by no code | high (provenance) |
-| `studies/BrainWalk/BrainWalk-n-back-stimulus/*Expected_fullInterStimIntervals*.{png,fig}` | whole file | — | generator outputs, never read | high (provenance) |
-| `studies/BrainWalk/BrainWalk-n-back-stimulus/normal-*.mat`, `pseudo-*.mat`, other `n-back-condOrder-*.mat` (6) | whole file | — | not loaded by active code (`pseudo` used for BW02V05/BW04V05 per an `ISIRandMethod` comment; others only in commented `OGNBackTask` options) | med (provenance) |
-| `studies/BrainWalk/BrainWalk_AlphabetDT_A_TaskOrders.mat` | whole file | 1 | written by the generator, never loaded | med |
-| `PyAdaptationGUI/` | whole folder | 2155 | 2016 Python GUI; last commit 2016-09-28; mostly py2exe `dist/`/`build/` output; nothing references it | high |
-
-Not dead (verified callers): `manualLoadProfile`, `parseEventsFromSpeeds`,
-`smoothStop`, `+utils/*`, `ISIRandMethod`, `NBackHelper` (generators),
-`probeViconDataStreamDevices`/`runHreflexMwaveMonitor` (README manual entry
-points), every test file, every other mp3 and `assets/*`.
+Moved in M3 to [DEAD_FILES.md](DEAD_FILES.md), re-checked at `446fac4`
+(corrections: `walk7`/`walk8.mp3` are referenced nowhere; the
+`normal-*`/`pseudo-*` n-back files are reachable through `randMtd`).
 
 ## Baseline checks
 
@@ -3718,6 +3422,15 @@ full text is at `42abfc7` unless a row says otherwise.
 | `studies/SpinalAdapt/README.md` | Protocol Notes, Date/time modernization | The 2026-07 replacement of `now`/`datestr`/`clock`/`etime` calls with no behavior change; the two deliberate exceptions are kept. Full text at `b82decc` |
 | `studies/SpinalAdapt/README.md` | Status | Announcement that collection would begin 2026-09-29 with the first outside participant, who has stroke (see Open question 15). Full text at `b82decc` |
 | `HreflexStimArduino/README.md` | Device Stim Echo | Why the fixed 2000 ms gate-expiry bound was replaced on 2026-09-14; the SpinalAdapt README's 2026-09-14 fix still records it. Full text at `b82decc` |
+| `studies/SpinalAdapt/README.md` | H-reflex timing history (2026-08-05 to 2026-09-24 incidents, fixes and validations) | Condensed to "Constraints Learned From the Pilots" and "Measured Stim Placement" (M3; full text at `446fac4`) |
+| `studies/SpinalAdapt/README.md` | 2026-08-13 protocol redesign; `+Hreflex` function table; monitor and mapping-tool detail | Superseded design; labTools' own docs; the tools' READMEs (M3; full text at `446fac4`) |
+| `studies/SpinalAdapt/README.md` | fNIRS naming, labTools processing, date/time note | Moved to `DATLOG.md` (M3; full text at `446fac4`) |
+| `EXPERIMENT_SETUP.md` | Study table, BrainWalk notice, SpinalAdapt notes, H-reflex paragraphs, controller reference, external dependencies, hardware, "Unverified" list | Moved to the homes above (M3; full text at `446fac4`) |
+| `HreflexStimArduino/README.md` | Future Improvements; validation steps 3–5; second copy of the threshold analysis | `FUTURE.md` A-1 to A-3; link to the slot-14 dry run; one condensed copy (M3; full text at `446fac4`) |
+| `HreflexMwaveMonitor/README.md` | Validate With; Known Gaps; Flagged Upstream Item | `CONTRIBUTING.md` Testing; a short Status section; `FUTURE.md` M-1 to M-3 (M3; full text at `446fac4`) |
+| `HreflexMappingTool/README.md` | Changes awaiting lab verification (2026-10-29 restyle); the restyle's lab-check list | `FUTURE.md` H-7 (M3; full text at `446fac4`) |
+| `studies/SpinalAdapt/README.md` | How to diagnose the failing Nexus pipeline step | `FUTURE.md` X-2 (M3; full text at `446fac4`) |
+| this file | Save sites, labTools touchpoints, both seed tables, FUTURE candidates | Pointers above (M3; full text at `446fac4`) |
 
 ## Lab verification
 
@@ -3768,7 +3481,7 @@ Per batch: each L file changed, and what to dry-run.
     its reported sketch size with a build of `c3634fe`.
   - `HreflexMappingTool.m`: comment-only. Optional confirmation: one manual
     or low-current Center trial, plus the Tab, Enter and Ctrl+C checks
-    still pending in its README.
+    (FUTURE H-7).
   - Not L, optional: `LogForcesArduinoSerial.m` has code edits (spacing,
     indentation, named constants, error text) and was not run. At the next
     bench check, confirm the ID prompt, live plot, CSV, PNG and summary.
@@ -3804,154 +3517,82 @@ Per batch: each L file changed, and what to dry-run.
 
 ## FUTURE candidates
 
-Behavior changes and open work found during the cleanup; nothing here is
-done. Columns follow labTools' `FUTURE.md`: **Effort** S = under a day,
-M = a few days, L = a week or more; **Value** = what the lab gains;
-**Risk** = chance the change alters existing results or breaks callers.
+Moved in M3 to [FUTURE.md](FUTURE.md) with their IDs, ranked by value
+per hour; the source lists are at `446fac4`. Open questions 2, 4, 6, 7,
+10, 12, 13 and 16 are also FUTURE items (Q-*); question 5 is confirmed
+as D-1, and question 8 is part of M-9.
 
-### H-reflex M-wave monitor (M1 batch 1)
+## M3 Documentation Consolidation (2026-12-03)
 
-| ID | Item | Effort | Value | Risk |
-|---|---|---|---|---|
-| M-1 | Persist a per-leg baseline M-wave upstream (`GenerateHreflexRecruitmentCurves.m` or a new `+Hreflex` function writing `<id>HreflexBaseline.mat`) and load it instead of `promptHreflexBaseline`. Coordinated labTools change | M | High | Low |
-| M-2 | Lab validation of the live path: a full seated run saves its summary and log; real trigger pulses reach 2.5 V; live vs offline amplitudes on one trial (onsets are quantized to 10 ms frames); delay, lost frames and growing-set recompute time beside the controller; controller stimulation timing unchanged (`diagnostics/auditHreflexStimTiming.m`) | M | High | Low |
-| M-3 | Exercise the `listdlg`/`inputdlg` prompts (`promptHreflexMuscle`, `promptHreflexBaseline`) interactively | S | Low | Low |
-| M-4 | The live monitor never calls `promptHreflexMuscle` (`muscle` is an option, default `'SOL'`, display and log only). Prompt there too, or leave it replay-only | S | Low | Low |
-| M-5 | `runHreflexMwaveMonitor` `chunkSize` defaults to 10 samples; a live frame carries about 20 at 2 kHz | S | Low | Low |
-| M-6 | `stepHreflexMonitor` turns all warnings off around `Hreflex.computeAmplitudes`, hiding real ones for the monitored leg; disable only the expected "no snippets" warning (needs its ID in labTools) | S | Med | Low |
-| M-7 | Have `Hreflex.computeAmplitudes` return the peak/trough indices it used, removing the duplicated min/max-and-median logic and snippet index constants in `stepHreflexMonitor` and `createMonitorFigure` | M | Med | Med |
-| M-8 | `mapHreflexAnalogChannels` picks `IM_EMG<n>` over the flat `EMG<n>` only through field order; select it explicitly, and warn on a flat channel in replay. Confirm the field naming on more than SABH02 `Trial03.c3d` | S | Med | Med |
-| M-9 | `hreflexSourceReplayC3D` needs BTK, removed in labTools' working tree (Open question 8); confirm the lab-PC BTK or port the loader | M | Med | Med |
-| M-10 | The Vicon SDK load-and-connect block is repeated in `hreflexSourceDataStream`, `probeViconDataStreamDevices` and `HreflexMappingTool`; share one helper | M | Low | Med |
-| M-11 | Confirm the probe's enumeration calls and zero-based indexing against the lab SDK, and measure its CPU load beside the control loop | S | Med | Low |
+**Closed 2026-12-03.** One commit, `cleanup(M3)`, at the user's
+instruction; this overrides the style/doc split rule for M3 only.
 
-### Top level, `+utils`, diagnostics (M1 batch 2)
+**Close-out (user follow-up).** Every other doc passage on planned work
+now points to `FUTURE.md`:
+- the monitor README's Known Gaps (now a short Status section; detail in
+  M-2);
+- the mapping tool's lab-check list (H-7), with its operator warnings
+  tagged H-3 and H-4;
+- CONTRIBUTING's audio-cue suggestion (new W-4);
+- the SpinalAdapt README's Nexus-pipeline diagnosis (X-2) and
+  `getPayload` check (X-4);
+- the Arduino README's `threshFzUp` calibration procedure and decision
+  rule (X-1; the threshold analysis stays there);
+- DATLOG's deferred time-format change (new C-12); its BTK note now
+  cites M-9 (it cited a Q ID that FUTURE.md does not have).
 
-| ID | Item | Effort | Value | Risk |
-|---|---|---|---|---|
-| U-1 | `parseEventsFromSpeeds` leaves the event name empty for speed states outside its codes (e.g. 2.5: right belt accelerating during a split whose belt difference is not growing) | S | Med | Med |
-| U-2 | `parseEventsFromSpeeds` lists a stride twice when it is both a deceleration and a state change | S | Low | Med |
-| U-3 | `extractSpeedsNMWT` fails at `answer{1}` with an unhelpful error when the dialog is cancelled | S | Low | Low |
-| U-4 | `extractSpeedsNMWT` pre-fills ten 7.00 s 10MWT times; accepting the dialog unchanged returns a fast speed of 1.43 m/s. Default to `NA` | S | Med | Low |
-| U-5 | `auditHreflexStimTiming` › `checkLoopTiming` errors on a datlog without `diagnostics` | S | Low | Low |
-| U-6 | `auditHreflexStimTiming` › `checkGroundTruth` errors (`pulseL(1)`) when a leg has no stim pulses in the C3D | S | Med | Low |
-| U-7 | `TroubleshootBertecTreadmillForcePlateDrift`: `xticklabels();` only queries (checked in R2024a), so the standard-deviation-by-condition figure has no condition labels | S | Low | Low |
-| U-8 | Same script reads the `20250510` test folder and saves histograms under `20250517`; confirm that is intended | S | Low | Low |
+New at the user's request: U-9, a pre-commit `checkcode` script. Left in
+place: the `[TODO: Document …]` placeholders in `HARDWARE_SETUP.md` and
+the Arduino README (W-1 lists them) and code `TODO` comments (kept by the
+Rules). Next: the CLAUDE.md handoff below, then style batches 9 (after
+the spinaladapt merge) and 10 (tier F).
 
-### Controllers (M1 batch 3)
+**Homes.** Each topic now has one home (the plan's doc map): external
+interfaces and toolboxes in `README.md`; the slot table in
+`controllers/README.md`; status and leads in each study README; hardware
+in `HARDWARE_SETUP.md` (moved from `EXPERIMENT_SETUP.md`); the H-reflex
+timing contract in `HreflexStimArduino/README.md` › Timing Contract; the
+datlog contract in `DATLOG.md`; every write in `DATA_OUTPUTS.md`; open
+work in `FUTURE.md`.
 
-| ID | Item | Effort | Value | Risk |
-|---|---|---|---|---|
-| C-1 | `HreflexOGWithAudio` (F; slot 8 BrainWalk, slot 16 H-reflex overground) would benefit from more accurate step counting and, optionally, counting turn steps in addition to walkway steps. Needs a BrainWalk plan gate | M | High | Med |
-| C-2 | `controlSpeedWithSteps_edit1` and its F twin `_AudioCountDown`: `for z = 1:temp-1` over a logical vector never runs, so `TreadmillCommands.read` gets no relative time; R2024a warns the colon operand will become an error | S | Med | Med |
-| C-3 | `selfSelect`, `OneClick`, `PercAdap`, `Weber`: closing code writes relative time over column 4 (U Time) of `TreadmillCommands.read` and `.sent`, while the header lists a fifth column | S | Med | Med |
-| C-4 | `OneClick`, `PercAdap`, `Weber`: `paramRHS(temp:end,:) = []` uses only the first zero row, so the logged parameters are cut off at the first skipped stride (same for left); also a future-release colon error | S | Med | Med |
-| C-5 | `edit1`: `FzThreshold < 30` warns but is still used; the `nargin < 3` default is unreachable (`profilename` is used first) | S | Low | Med |
-| C-6 | `selfSelect`: the right step counter textbox shows the left step count | S | Low | Low |
-| C-7 | `OneClick`: a split commented line leaves `teFunc = func2str(...)` live, so `datlog.stepdata.paramComputeFunc` is not logged (commented out in `PercAdap` and `Weber`) | S | Low | Low |
-| C-8 | `OneClick` and `PercAdap` read no markers, so gait parameters come from zero states and mode 4 cannot work; restore or remove | M | Low | Med |
-| C-9 | `selfSelect` family: loading `lastCalibration.mat` (when `paramCalibFunc` is omitted) replaces any passed or default `paramComputeFunc` | S | Low | Med |
-| C-10 | Controllers build paths with literal `\` and add `..\dotNET` relative to the current folder | S | Low | Low |
-| C-11 | Dead slots 5/6/12 (Open question 4): `NumPad` divides a `num2str` result by 1000, ignores `FzThreshold`, and nothing assigns its global `keypress`; `NumPad` and `Dulce` write `datlog.errormsgs` without a `datlog`; `Dulce` `Rstd`/`Lstd` are the std of a scalar (0) | S | Low | Low |
+**CLAUDE.md handoff (next session).** Not edited in M3. Align it with:
+- the H-reflex timing contract paragraph → shorten to a pointer to
+  `HreflexStimArduino/README.md#timing-contract`, keeping the agent-facing
+  "do not" rules;
+- the datlog field list and filename pattern in Architecture/Key
+  Patterns → point to `DATLOG.md` (CLAUDE.md gives one filename pattern;
+  there are four, and slot 14's `stepdata` is not trimmed, D-1);
+- the SpinalAdapt paragraph → keep the agent rules ("visit", dialogs,
+  labTools row names, slot-11 `acc`), point to the SpinalAdapt README
+  for protocol detail;
+- "See EXPERIMENT_SETUP.md for the controller reference table" →
+  `controllers/README.md`;
+- "see `studies/SpinalAdapt/README.md` for the full timing history,
+  root-cause note, display-pattern detail" → the README now holds the
+  condensed "Constraints Learned From the Pilots" and "Measured Stim
+  Placement"; the display rule is in the Arduino README's Timing Contract
+  and the full history at `446fac4`;
+- study status: BrainWalk active, C3 collection complete (2026-12),
+  SpinalAdapt rebooting (2026-12), the other three completed.
 
-### AdaptationGUI (M1 batch 4)
+**Branch merge (`spinaladapt-v3-v4-protocols`, `5e7a4ea`).** Its
+`EXPERIMENT_SETUP.md` hunk targets the SpinalAdapt section M3 removed:
+drop that hunk (the V3/V4 paragraph is already in the branch's SpinalAdapt
+README block). Its SpinalAdapt README hunks (V3/V4 block before
+**Breaks**, the "stop" bullet, Key Scripts rows) touch text M3 left
+verbatim. Its CLAUDE.md hunk is unaffected.
 
-All are in `AdaptationGUI.m`. Items that touch the frozen BrainWalk
-interface need a BrainWalk plan gate.
+**Line counts** (before → after; new files from 0): `README.md` 139 → 127,
+`EXPERIMENT_SETUP.md` 522 → 108, `CONTRIBUTING.md` 682 → 669,
+`controllers/README.md` 89 → 74, `studies/README.md` 20 → 15,
+`studies/SpinalAdapt/README.md` 959 → 464,
+`HreflexStimArduino/README.md` 450 → 397,
+`HreflexMwaveMonitor/README.md` 228 → 181,
+`HreflexMappingTool/README.md` 195 → 175; new: `DATLOG.md` 287,
+`HARDWARE_SETUP.md` 154, `FUTURE.md` 138 (108 items),
+`COMMENTED_CODE.md` 113, `DEAD_FILES.md` 78, `DATA_OUTPUTS.md` 76.
 
-| ID | Item | Effort | Value | Risk |
-|---|---|---|---|---|
-| G-1 | Declining a confirmation dialog returns early and leaves the status at "Busy..."; after the Nexus confirmation the capture serial lines have already been pulsed and are not pulsed back | S | Med | Low |
-| G-2 | An error in a controller skips the stop-capture pulses and the status restore (no `try` or `onCleanup`) | S | Med | Low |
-| G-3 | `profilebrowse_Callback` swallows load and plot errors in an empty `catch`; a cancelled dialog overwrites the global `profilename` and leaves "Plotting" | S | Med | Low |
-| G-4 | `totalRstepsBox` shows `length(velL)`, not `length(velR)` | S | Low | Low |
-| G-5 | Case 4 discards the `uigetfile` folder, so the calibration file loads only from the current folder or path | S | Low | Low |
-| G-6 | `shortName` errors on a profile path with no `\` and assumes a 4-character extension | S | Low | Med |
-| G-7 | `pulseSerialPort` uses `serial` (superseded by `serialport`) and does not clean up if opening fails; the pulse needs a lab check against Nexus and EMGWorks | M | Med | Med |
-| G-8 | Case 6 (slot cannot run): no `round` on the speeds, literal 30 instead of `forceThreshold`, and a variable `newline` shadows the built-in | S | Low | Low |
-| G-9 | `figure1_WindowKeyPressFcn`: the perception step is 3 or 4 (`floor(2*rand)`); the old comment said the random part spanned 0-2. Confirm the intended range | S | Low | Med |
-| G-10 | State written but never read by active code: `InclineAngle`, `Functionname`, `tone` (and the `click.mat` load), `lastKeyPress`; `manspeed` is read only by slot 5 | S | Low | Low |
-| G-11 | Redundant nested EMGWorks `if` (unreachable `else`); `global` repeated inside `switch` cases; `clear all` in `Exit_button_Callback` | S | Low | Low |
-| G-12 | Old plot lines are deleted only when the Nexus checkbox is selected | S | Low | Low |
-
-### H-reflex tools (M1 batch 5)
-
-H-1 to H-4 are in `HreflexMappingTool.m`, H-5 and H-6 in the
-SpeedIndependent firmware (any change needs a re-upload and lab
-validation).
-
-| ID | Item | Effort | Value | Risk |
-|---|---|---|---|---|
-| H-1 | A current under 0.05 mA passes the greater-than-0 check, then `clampDemand` rounds it to 0, so the trial waits for the timeout. Rounding after capping can also exceed a cap that is not a multiple of 0.1 mA | S | Low | Low |
-| H-2 | With no save folder, `logTrial` is skipped, so `trials` is returned empty | S | Low | Low |
-| H-3 | `connectDS8R` always takes `Items(0)`, whatever leg was selected (README Known Risks) | S | Med | Med |
-| H-4 | DS8R demand, pulse width and demand limit stay on the device after exit (README Known Risks) | S | Med | Med |
-| H-5 | `resetStateMachine` leaves the event flags, event times and single-stance estimates. A stale toe-off flag on a leg unloaded at restart could advance phase 0 at once if the board was not reset between trials (U, from code only) | S | Med | Med |
-| H-6 | Tidy the firmware: name the command bytes as `const int`; remove or use `medianFilter`, `timeSinceLTO`/`timeSinceRTO` and `alphaLPF`/`filtL`/`filtR` (the last three only in commented-out code) | S | Low | Med |
-
-### SpinalAdapt scripts (M1 batch 6)
-
-S-1 to S-3 and S-6 are in `RunProtocol_SpinalAdaptBouts.m` or
-`runWalkingCalibrations.m`; the V3/V4 runners on
-`spinaladapt-v3-v4-protocols` copy S-1. All are verified from code only.
-
-| ID | Item | Effort | Value | Risk |
-|---|---|---|---|---|
-| S-1 | **For the study lead.** The end-of-visit calibration runs with the global `isCalibration` false: the start-of-visit loop leaves it false, and `isCalibration = runWalkingCalibrations(...)` assigns it only after the trial. Slot 14 therefore does not disable fNIRS and plays no L/R calibration cues. Intent unconfirmed | S | High | Low |
-| S-2 | The walk-test prompt's *Cancel* button continues the visit like *No*; only closing the dialog ends the script | S | Low | Low |
-| S-3 | *Cancel* on a condition-number dialog errors at `currCon{1}`; a non-numeric entry, or 14 or more, ends the loop and goes straight to the end calibration and transfer | S | Med | Low |
-| S-4 | `threshTime` is set at script start, so a script rerun mid-visit does not transfer files written before the rerun (including speed profiles already generated in Visit 1) | S | High | Low |
-| S-5 | Transfer failures only warn: `transferDataSess` catches them and `transferData_SpinalAdaptBouts` ignores its status; the one check is that the server Vicon folder exists, which is created before any file is copied | S | High | Low |
-| S-6 | Closing the calibration speed dialog prints "quit the script now" but returns true: the start-of-visit loop asks again, and at the end of the visit the script goes on to the transfer | S | Low | Low |
-
-### C3 scripts (M1 batch 7)
-
-All are in `studies/C3/` and verified from code only. C3 collection is
-complete, so these matter mainly if the scripts are reused.
-
-| ID | Item | Effort | Value | Risk |
-|---|---|---|---|---|
-| T-1 | `RunProtocol_C3`: in session 1, answering *No, I generated them already* does not set `dirProfileR`/`dirProfileL`, which the leg choice after the overground baseline reads. In a fresh MATLAB session that errors. Otherwise, because the script shares the base workspace, it uses whatever an earlier run left there (this participant's or another's), and `rmdir` deletes the folder named | S | Low | Low |
-| T-2 | `RunProtocol_C3`: closing the leg dialog matches no case, so both profile folders are kept and session 2 then quits on finding two | S | Low | Low |
-| T-3 | Both runners: cancelling the trial-number dialog errors at `currTrial{1}`; a non-numeric entry ends the loop and goes on to the transfer | S | Low | Low |
-| T-4 | Both runners: `threshTime` is set at script start, so a rerun mid-session does not transfer files written before it | S | Low | Low |
-| T-5 | Transfer failures only warn (`transferDataSess` catches them and its status is ignored). For matched controls, `transferData_PC1_C3` looks for a profile folder under the control's own ID, which the runners do not create, so that pair warns | S | Low | Low |
-| T-6 | `transferDataAndSaveC3D_PC2_C3`: runs `eval` on dialog text and errors at `answer{1}` on cancel; the prompt says *Trials to copy*, but the list only limits the C3D export | S | Low | Low |
-
-### Documentation (M1 batch 8)
-
-| ID | Item | Effort | Value | Risk |
-|---|---|---|---|---|
-| W-1 | Fill the `[TODO]` hardware sections of `EXPERIMENT_SETUP.md` and the wiring TODO in `HreflexStimArduino/README.md` | M | Med | Low |
-| W-2 | At the spinaladapt merge, reconcile the SpinalAdapt status sentences (`CLAUDE.md`, `EXPERIMENT_SETUP.md`, `README.md`, `studies/README.md`, SpinalAdapt README) with the V3/V4 protocols | S | Med | Low |
-
-### Compaction and save sites (M2)
-
-Rejected or deferred at the M2 plan gate (2026-12-03). The gate IDs
-(P1–P5 = L proposals, D1–D7 = tier O deferrals) are in brackets. The
-Vicon SDK helper (P3) is M-10 and is not repeated here. Related existing
-items: C-2 to C-4 (closing-routine columns), C-10 (literal `\` paths),
-U-7 and U-8 (Bertec script), U-6 (audit), Open question 3.
-
-| ID | Item | Effort | Value | Risk |
-|---|---|---|---|---|
-| K-1 | **Recommended** [P1]. `AdaptationGUI_OpeningFcn` creates `<repo>\datlogs` if missing (path from `mfilename('fullpath')`, the folder the controllers' `[d '\..\datlogs\']` resolves to). Covers every controller, F and D included, with no controller or loop edit; BrainWalk runs would create it too. The folder is git-ignored, so a fresh checkout loses every trial's datlog silently today. Whether the lab PC has it is unverified | S | High | Low |
-| K-6 | Controllers write `<repo>\datlogs`; `transferData_SpinalAdaptBouts` reads `C:\Users\Public\Documents\MATLAB\ExperimentalGUI\datlogs`. They agree only when the repo is checked out there; derive one from the other | S | Med | Low |
-| K-2 | [P4] `RunProtocol_SpinalAdaptBouts`: the trial block repeated per condition (set slot 14, build `profilename`, load, confirm, Execute, pause, time-up audio; 5 sites, ~40 lines) as a local function. After the spinaladapt merge, since the V3/V4 runners copy this file | S | Med | Med |
-| K-5 | Slots 2, 3, 7, 9 and 15 always `load` `..\calibrations\lastCalibration.mat` with no `try`; `calibrations/` is git-ignored, so on a fresh checkout these slots error before the datlog is set up | S | Low | Low |
-| K-3 | [P2] Remove the six no-op `regexp` lines after `datestr(...,30)` in `selfSelect`, `OneClick`, `PercAdap`, `Weber` (format 30 has no `-`, `:` or space) | S | Low | Low |
-| K-4 | [P5] The closing routine of `controlSpeedWithSteps_WeberPerceptionFaster` (from `%% Closing routine` to the end, 261 lines) is byte-identical to `PercAdap`'s, and `OneClick`'s is near-identical; `PercAdap` also ends with a 192-line commented-out copy. One helper would serve 3 dormant controllers with no test | M | Low | High |
-| K-7 | [D1] `FindKinTO` as `FindKinHS(start, stop, -x, n)` (as labTools' local copy does): not equivalent for unsigned integers; decide together with the dead-file seed | S | Low | Low |
-| K-8 | [D2] `auditHreflexStimTiming` merges delivered and dropped gates twice (`checkFirmwareFingerprint`, `deliveredGateSteps`); the two order an echo and a drop with equal time differently (stable `sortrows`, opposite stacking) | S | Low | Med |
-| K-9 | [D3] Right/left duplicate test pairs: `testDetectStimArtifactOnline` parity tests, `testHreflexMwaveMonitorReplay` amplitude-parity tests, `testParseStimEcho` split-record tests (~75 lines). Blocked by the 3-call-site rule, which the user confirmed covers local functions | S | Low | Low |
-| K-10 | [D4] Chunk-replay loop in 5 places (`runHreflexMwaveMonitor`, 2 in `testHreflexMwaveMonitorReplay`, `testRunHreflexMwaveMonitorLive`, `testDetectStimArtifactOnline`), not equivalent (the live test drops the trailing partial chunk); the 0.5 ms sample period written in 4 files; the SDK path literal (see M-10) | S | Low | Low |
-| K-11 | [D5] Monitor state written but never read: `state.detect.trig`, `state.muscle`, `state.legSlot` (removing `state.muscle` leaves the `muscle` input of `stepHreflexMonitor` unused, 5 callers); `generateSyntheticHreflexTrial`'s `onsetTimesL` | S | Low | Low |
-| K-12 | [D6] `LogForcesArduinoSerial`: the `flatMarginBits` branch cannot run (the thresholds are always in the y data), the `strlength` guard in `parseForceLine` is redundant, a run with no valid record leaves an empty CSV, and the catch path calls `closeArduinoAndFile` a second time after it fails | S | Low | Low |
-| K-13 | [D7] `auditHreflexStimTiming` › `printReport` hard-codes "30 ms", "+/-5 ms", "<100ms", "~2000ms" and "~595ms" apart from their constants ("~595" is not the centre of its 400-800 ms band); also `doubleSupportMs.minMs` and the `pctSS` min/max have no empty guard, so `fprintf` shifts its later fields | S | Low | Low |
-| K-14 | Unused audit report fields: `dropClassification.estSSms`, `onTarget.errMs`, `groundTruth.legL/R.strideMap` | S | Low | Low |
-| K-15 | `TroubleshootBertecTreadmillForcePlateDrift` saves only the histograms; the six summary figures stay open, unsaved. Its condition labels are listed twice with different punctuation, and the mean-over-time plot places the RFz equation from `min(y1_fit)` | S | Low | Low |
-| K-16 | The monitor log name is timestamped to the second; two runs of the same leg ending in the same second in one folder would overwrite (the name is a saved-file format) | S | Low | Low |
-| K-17 | `controlSpeedWithSteps_edit1`: the final `save` and `delete(syncname)` share one `try`, so a failed save leaves `SYNCH.dat` in `tempdir` | S | Low | Low |
+**Removed in M3:** rows marked "M3" in [Removed history](#removed-history).
 
 ## Open questions
 

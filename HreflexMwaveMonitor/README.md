@@ -12,29 +12,17 @@ It is designed to run in a **separate MATLAB instance** from the
 control/stimulation instance (its own Vicon DataStream client, device
 data only), so it cannot perturb `NirsHreflexArduinoOpenLoopWithAudio`'s
 control-loop timing; it never opens the Arduino serial port and never
-writes to the controller's `datlog`. See the H-reflex timing contract
-in the repository root `CLAUDE.md` for the control-loop side this tool
-must not interfere with.
+writes to the controller's `datlog`. The control-loop side it must not
+disturb is described in the
+[timing contract](../HreflexStimArduino/README.md#timing-contract).
 
 ## Namespace
 
-All monitor logic lives in the `+hreflexMonitor` package
-(`HreflexMwaveMonitor/+hreflexMonitor/`), called as
-`hreflexMonitor.functionName(...)` — e.g.
-`hreflexMonitor.runHreflexMwaveMonitor(...)`. This mirrors the
-repository root's existing `+utils` package convention
-(`utils.transferData`, etc.) and keeps the tool's public surface
-grouped and collision-free as it grows. Test files are plain
-(non-namespaced) siblings in this folder, calling into the package
-with the qualified name.
-
-**Put `HreflexMwaveMonitor/` (not `+hreflexMonitor/` itself) on the
-MATLAB path** — same rule as every other folder in this repository.
-This repository does not ship a `startup.m` or persisted `pathdef.m`,
-so path setup is manual (e.g. MATLAB's "Set Path > Add with
-Subfolders" from the repo root, run once and saved); confirm
-`HreflexMwaveMonitor` is included wherever this tool will run. The
-pipeline also needs labTools' `+Hreflex` namespace on the path.
+All monitor logic lives in the `+hreflexMonitor` package, called as
+`hreflexMonitor.functionName(...)`, like the root `+utils` package. Test
+files are plain siblings in this folder. **Put `HreflexMwaveMonitor/`
+(not `+hreflexMonitor/` itself) on the MATLAB path**, together with
+labTools' `+Hreflex` namespace ([README.md](../README.md#requirements)).
 
 ## File Table
 
@@ -46,7 +34,7 @@ pipeline also needs labTools' `+Hreflex` namespace on the path.
 | `+hreflexMonitor/hreflexSourceReplayC3D.m` | 1 | Loads a prior H-reflex trial C3D (via BTK) for replay. |
 | `+hreflexMonitor/mapHreflexAnalogChannels.m` | 1 | BTK-independent channel mapping for the loader (see EMG Field Selection). |
 | `+hreflexMonitor/promptHreflexMuscle.m` | 1 | H-reflex muscle prompt (SOL default, MG/LG allowed), used by the replay source when no muscle is given. The live monitor takes `muscle` as an option. |
-| `+hreflexMonitor/promptHreflexBaseline.m` | 2 | Prompts for a leg's baseline M-wave amplitude (mV) (see Flagged Upstream Item). |
+| `+hreflexMonitor/promptHreflexBaseline.m` | 2 | Prompts for a leg's baseline M-wave amplitude (mV); labTools does not save one (see Status). |
 | `+hreflexMonitor/computeMwaveTolerance.m` | 2 | ±10% (default) tolerance bounds around a baseline M-wave. |
 | `+hreflexMonitor/generateSyntheticHreflexTrial.m` | 1 (test) | Synthetic trial fixture needing no hardware or BTK. |
 | `+hreflexMonitor/runHreflexMwaveMonitor.m` | 1-3 | Replay entry point: one recorded trial, one leg per call. |
@@ -69,8 +57,8 @@ pipeline also needs labTools' `+Hreflex` namespace on the path.
 Checked on pilot participant SABH02's `Trial03.c3d` (SpinalAdapt walking
 H-reflex calibration, from `Z:\SpinalAdaptStudy\Data\SABH02\Vicon\`),
 using BTK for Windows at `Z:\Nathan\btk` (**a local testing copy — not
-confirmed to be what the lab PC has installed**; re-verify BTK's
-location and version there).
+confirmed to be what the lab PC has installed**; M-9 in
+[FUTURE.md](../FUTURE.md)).
 
 - **Stim-count parity, right leg:** the online detector and
   `Hreflex.extractStimArtifactIndsFromTrigger` both find **60** stimuli.
@@ -84,14 +72,13 @@ location and version there).
   (one-off, consistent with first-call JIT warm-up). The cost grows with
   the number of stimuli (see `stepHreflexMonitor.m`). SpinalAdapt's
   profiles stimulate 72 times per leg in a calibration trial and 100 in
-  a bout trial, close to the tested N. Still worth a live timing check
-  (see Running Live below).
+  a bout trial, close to the tested N. Not yet timed live (M-2).
 - **Real-C3D test:** `testReplayAgainstRealCalibrationC3D` (stim count
   and amplitude parity, `AbsTol` 1e-6) passed on this trial.
 - **Replay driver:** `runHreflexMwaveMonitor` on the right leg showed an
   M-wave trend matching the recruitment curve's sigmoid shape, with
   correct peak/trough markers. This run predates the current figure and
-  consecutive-stimulus alert.
+  consecutive-stimulus alert (M-2).
 
 ### EMG Field Selection
 
@@ -177,52 +164,18 @@ Potential` / `Right Stimulator` or `Left  Stimulator` (two spaces), while
 Offline code keeps the C3D names. The trigger streams at 1 kHz and is
 stored at 2 kHz in the C3D by repeating samples.
 
-## Known Gaps Before This Is Lab-Ready
+## Status
 
-- **The live path has not completed a full run with real data.** Its first
-  seated run (2026-11-05) failed at exit without saving a log. Confirm
-  the summary and log file appear on the next seated run.
-- **Not yet checked with real stimuli:** live trigger pulses reaching the
-  2.5 V threshold, live vs. offline amplitude agreement, and the delay and
-  lost-frame figures alongside the controller. Confirm the controller's
-  stimulation timing is unchanged with
-  `diagnostics/auditHreflexStimTiming.m`.
-- **Trigger timing differs slightly from offline:** live onsets are
-  quantized to 10 ms frames. This only anchors the ±100 ms artifact search,
-  but live amplitudes must be compared against the offline pipeline on the
-  same trial.
-- The interactive prompts (`promptHreflexMuscle`,
-  `promptHreflexBaseline`) are untested; every automated test passes the
-  values explicitly.
-
-## Validate With
-
-```matlab
-runtests('testDetectStimArtifactOnline')
-runtests('testMapHreflexAnalogChannels')
-runtests('testComputeMwaveTolerance')
-runtests('testComputeMwaveAlert')
-runtests('testAssembleLiveChunk')
-runtests('testHreflexMwaveMonitorReplay')
-runtests('testRunHreflexMwaveMonitorLive')
-```
-
-`testReplayAgainstRealCalibrationC3D`, in
-`testHreflexMwaveMonitorReplay`, is lab-only: it is skipped (not failed)
-unless the `HREFLEX_REPLAY_TEST_C3D` environment variable names a real
-calibration trial C3D (see Real-Data Validation above).
-
-## Flagged Upstream Item (Not Built Here)
-
-labTools' `GenerateHreflexRecruitmentCurves.m` does not save a per-leg
-baseline M-wave, so the experimenter types it in. Saving it upstream is
-tracked with the other planned work under "FUTURE candidates" in
-[`CLEANUP_INVENTORY.md`](../CLEANUP_INVENTORY.md).
+**Not lab-ready:** the live path has not completed a run with real
+stimuli (M-2), and the experimenter types in the baseline M-wave (M-1).
+All open monitor work is in [FUTURE.md](../FUTURE.md): the M items and
+K-9, K-10, K-11 and K-16.
+Tests and how to run them: [CONTRIBUTING.md](../CONTRIBUTING.md#testing).
 
 ## See Also
 
-[Repository root `CLAUDE.md`](../CLAUDE.md) (H-reflex timing contract,
-active studies),
+[`HreflexStimArduino/README.md`](../HreflexStimArduino/README.md)
+(timing contract),
 [`studies/SpinalAdapt/README.md`](../studies/SpinalAdapt/README.md) (the
 study this tool was built for), `labTools/fun/+Hreflex/` (the offline batch
 pipeline this tool mirrors).

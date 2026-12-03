@@ -1,16 +1,15 @@
 # Contributing to ExperimentalGUI
 
-Thank you for contributing to ExperimentalGUI. This guide explains coding
-conventions, documentation standards, and architectural patterns that
-keep the codebase consistent and maintainable. Please read it before
-submitting changes.
+Coding conventions, documentation standards and testing for
+ExperimentalGUI. Read it before submitting changes.
 
 ---
 
 ## Table of Contents
 
 1. [Where to Put New Code](#where-to-put-new-code)
-   - [Active Study Constraints](#active-study-constraints)
+   - [Study Constraints](#study-constraints)
+   - [Recording Outputs, Datlog Changes and Open Work](#recording-outputs-datlog-changes-and-open-work)
    - [Audio Cue Assets](#audio-cue-assets)
 2. [MATLAB Version Compatibility](#matlab-version-compatibility)
 3. [Code Style](#code-style)
@@ -26,7 +25,7 @@ submitting changes.
 
 ## Where to Put New Code
 
-ExperimentalGUI separates concerns across three layers:
+ExperimentalGUI separates concerns across these layers:
 
 | Layer | Location | Purpose |
 |---|---|---|
@@ -39,17 +38,26 @@ ExperimentalGUI separates concerns across three layers:
 For guidance on creating a new experimental protocol, see
 [EXPERIMENT_SETUP.md](EXPERIMENT_SETUP.md).
 
-### Active Study Constraints
+### Study Constraints
 
-**BrainWalk** is a longitudinal study (participants return one year
-apart). Do not make functional changes to
-`studies/BrainWalk/BrainWalkProtocol.m` or to the controllers it
-calls: `OGNBackTask`, `NirsAutomaticityAssessment`,
-`controlSpeedWithSteps_edit1_AudioCountDown`, `HreflexOGWithAudio`.
-Style/formatting edits are acceptable; logic changes are not.
+Check the study's README before changing its scripts or a controller it
+uses: [BrainWalk](studies/BrainWalk/README.md) allows no functional
+change to its protocol or the four controllers it calls, and
+[C3](studies/C3/README.md) and [SpinalAdapt](studies/SpinalAdapt/README.md)
+changes need the lead's agreement. Changes to the Arduino serial protocol
+follow the
+[timing contract](HreflexStimArduino/README.md#timing-contract).
 
-**C3** data collection is complete (2026-12). Consult the PI before
-making functional changes to scripts in `studies/C3/`.
+### Recording Outputs, Datlog Changes and Open Work
+
+- A new or changed file write: add or update its row in
+  [DATA_OUTPUTS.md](DATA_OUTPUTS.md).
+- A new, renamed or re-shaped datlog field or event string: follow the
+  checklist in [DATLOG.md](DATLOG.md#changing-the-contract); labTools
+  reads the datlog.
+- Work found but not done: add a row to [FUTURE.md](FUTURE.md). Files or
+  commented-out code that may be dead: [DEAD_FILES.md](DEAD_FILES.md),
+  [COMMENTED_CODE.md](COMMENTED_CODE.md).
 
 ### Audio Cue Assets
 
@@ -62,7 +70,7 @@ consistent with — or deliberately matched to — existing ones:
 
 | Cue file(s) | Source | Voice | Notes |
 |---|---|---|---|
-| `stop.mp3`, `silentlyCountForward.mp3` | [Narakeet](https://www.narakeet.com/) | English - American, Kelly (Female, Asian-American) | Added 2026-09-02 for SpinalAdapt's bout-end cue (see `studies/SpinalAdapt/README.md`). Other existing cues in this folder were **not** necessarily generated with this application or voice — check before assuming consistency, and consider standardizing the library on one source/voice in the future. |
+| `stop.mp3`, `silentlyCountForward.mp3` | [Narakeet](https://www.narakeet.com/) | English - American, Kelly (Female, Asian-American) | Added 2026-09-02 for SpinalAdapt's bout-end cue (see `studies/SpinalAdapt/README.md`). Other existing cues in this folder were **not** necessarily generated with this application or voice — check before assuming consistency (W-4 in [FUTURE.md](FUTURE.md)). |
 
 ---
 
@@ -78,8 +86,7 @@ after R2021a without a fallback.
 
 ### Line Length
 
-Wrap all lines at **76 characters**. This keeps diffs readable and
-avoids horizontal scrolling in split-pane editors.
+Wrap all lines at **76 characters**.
 
 ### Spacing
 
@@ -111,9 +118,8 @@ Brackets are only for multiple outputs: `[a, b] = myFunction(x)`.
 
 ### Calling No-Argument Methods
 
-Always append `()` when calling a method with no arguments. This
-makes it unambiguous that you are calling a method, not reading a
-property:
+Append `()` when calling a method with no arguments, so a call cannot
+be mistaken for a property read:
 
 ```matlab
 % Correct
@@ -125,8 +131,7 @@ labels = ts.getLabels;
 
 ### Numeric Literals
 
-Write leading zeros: `0.5` not `.5`. This is a readability choice —
-the leading zero makes the decimal point visually distinct.
+Write leading zeros: `0.5`, not `.5`.
 
 ### `arguments` Blocks
 
@@ -165,15 +170,9 @@ Multiline validators indent to align with the argument name (see
 Use the `'omitnan'` flag instead of the deprecated `nan*` functions:
 
 ```matlab
-% Correct
-m = mean(x, 'omitnan');
-s = std(x,  'omitnan');
-n = sum(x,  'omitnan');
-
-% Incorrect
-m = nanmean(x);
-s = nanstd(x);
-n = nansum(x);
+m = mean(x, 'omitnan');   % not nanmean(x)
+s = std(x,  'omitnan');   % not nanstd(x)
+n = sum(x,  'omitnan');   % not nansum(x)
 ```
 
 For `min` and `max`, the syntax is slightly different:
@@ -200,8 +199,7 @@ win   = round(0.15 * nSamples);
 
 ### Aligned Assignments
 
-Within a group of closely related assignments, align the `=` signs.
-This makes it easy to scan the right-hand side as a column:
+Within a group of closely related assignments, align the `=` signs:
 
 ```matlab
 minSpacing  = max(1, round(options.MinSpacing));
@@ -209,8 +207,7 @@ optimizeFor = upper(options.OptimizeFor);
 maxEvals    = round(options.MaxEvals);
 ```
 
-Only align assignments that are genuinely related. Do not
-artificially group unrelated lines just to create alignment.
+Align only assignments that are genuinely related.
 
 ### GUI Code (GUIDE-Generated Files)
 
@@ -310,8 +307,7 @@ const int cmdStop  = 3; // stop gait event state machine
 ### Brace Style
 
 Use **Allman** style: the opening `{` goes on its own line for all
-functions, `if`, `for`, `while`, and `switch` statements. This
-matches the existing firmware and keeps diffs clean.
+functions, `if`, `for`, `while`, and `switch` statements.
 
 ```cpp
 // Correct — Allman
@@ -424,8 +420,7 @@ delay(20);
 | Function files | camelCase | `computeStepLength.m` |
 | Scripts | PascalCase | `RunGroupAnalysis.m` |
 
-Do **not** rename existing files — this breaks any external code that
-calls them by name.
+Do **not** rename existing files: external code calls them by name.
 
 ### Variables
 
@@ -575,18 +570,10 @@ function definition line is the outermost scope; its body is
 flush-left:
 
 ```matlab
-% Correct
 function result = add(a, b)
 %ADD Add two numbers.
 
-result = a + b;
-end
-
-% Incorrect
-function result = add(a, b)
-%ADD Add two numbers.
-
-    result = a + b;  % <-- do not indent the base level
+result = a + b;  % base level flush-left, not indented
 end
 ```
 
@@ -610,8 +597,7 @@ Write a comment when:
 - **A decision could have gone another way** — explain why this
   branch was chosen.
 
-Omit comments when identifiers already make the purpose clear.
-Redundant comments rot as the code evolves:
+Omit comments when identifiers already make the purpose clear:
 
 ```matlab
 % Incorrect — restates what the identifier already says
@@ -676,7 +662,8 @@ The other three monitor suites also need labTools' `fun` folder; replace
 matlab -batch "addpath(pwd, fullfile(pwd,'HreflexMwaveMonitor'), '<labTools>\fun'); results = runtests({'HreflexMwaveMonitor/testDetectStimArtifactOnline.m','HreflexMwaveMonitor/testHreflexMwaveMonitorReplay.m','HreflexMwaveMonitor/testRunHreflexMwaveMonitorLive.m'}); assertSuccess(results)"
 ```
 
-One real-C3D replay test is skipped unless the
-`HREFLEX_REPLAY_TEST_C3D` environment variable names a calibration C3D.
+One real-C3D replay test, `testReplayAgainstRealCalibrationC3D`, is
+skipped (not failed) unless the `HREFLEX_REPLAY_TEST_C3D` environment
+variable names a calibration C3D; it also needs BTK.
 The scripts named `test*` in `studies/NirsAutomaticityProtocol/` are
 manual hardware checks, not unit tests.

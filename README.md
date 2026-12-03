@@ -7,20 +7,16 @@ Arduino-based H-reflex stimulators.
 
 ## Requirements
 
-### Software
-- MATLAB R2021a or later
-- Vicon Nexus (motion capture software)
+- MATLAB R2021a or later, and Vicon Nexus.
+- Hardware: Bertec split-belt instrumented treadmill, Vicon, force
+  plates; optionally an Arduino Uno with Digitimer DS8R stimulators for
+  H-reflex stimulation. Setup: [HARDWARE_SETUP.md](HARDWARE_SETUP.md).
 
-### MATLAB Path Dependencies
-The following folders and their subfolders must be on the MATLAB path:
+### MATLAB Path and External Interfaces
 
-```
-C:\Program Files\Vicon\
-C:\Users\Public\Documents\MATLAB\
-C:\Users\cntctsml\Documents\GitHub\labTools\
-```
-
-Add these in MATLAB via **Home > Set Path**, or at the start of a session:
+Add these folders with their subfolders to the MATLAB path (**Home > Set
+Path**, or `addpath(genpath(...))` at the start of a session). This
+repository ships no `startup.m` or saved `pathdef.m`.
 
 ```matlab
 addpath(genpath('C:\Program Files\Vicon\'));
@@ -28,35 +24,35 @@ addpath(genpath('C:\Users\Public\Documents\MATLAB\'));
 addpath(genpath('C:\Users\cntctsml\Documents\GitHub\labTools\'));
 ```
 
-#### What each path root provides
+The interfaces below are fixed: change them upstream, not here.
 
-| Path root | Provides | Example symbols |
-|---|---|---|
-| `C:\Program Files\Vicon\` | Vicon DataStream SDK v1.11.0 (`.NET`; `ViconDataStreamSDK_DotNET.dll`) — real-time motion capture streaming | `ViconDataStreamSDK.DotNET.Client`, `MyClient.GetFrame`, `MyClient.GetMarkerGlobalTranslation`, `MyClient.GetDeviceOutputValue` |
-| `C:\Users\Public\Documents\MATLAB\` | Bertec treadmill communication layer — UDP packet build/send/read (functions in `HMRLhardware\TreadmillInterface\` subfolder) | `getPayload`, `sendTreadmillPacket`, `readTreadmillPacket`, `openTreadmillComm`, `getCurrentData` |
-| `C:\Users\cntctsml\Documents\GitHub\labTools\` | PittSMLlab `labTools` — post-trial C3D export and marker-gap filling; H-reflex amplitudes in `HreflexMwaveMonitor/` | `dataMotion.processAndFillMarkerGapsSession`, `dataMotion.exportSessionToC3D`, `Hreflex.extractSnippets`, `Hreflex.computeAmplitudes` |
-| `W:\Nathan\ViconNexusSDK\` | Vicon Nexus MATLAB SDK — `ViconNexus` scripting class (server drive; distinct from DataStream SDK). **Not required by ExperimentalGUI** — used only by Nexus pipeline scripts such as `GenerateHreflexRecruitmentCurves.m`. | `ViconNexus` |
+| Interface | Location | Used for | Example symbols |
+|---|---|---|---|
+| Vicon DataStream SDK v1.11.0 (`.NET`, `ViconDataStreamSDK_DotNET.dll`) | `C:\Program Files\Vicon\DataStream SDK\Win64\dotNET\` | real-time frames, markers and devices in every active controller | `ViconDataStreamSDK.DotNET.Client`, `MyClient.GetFrame`, `MyClient.GetDeviceOutputValue` |
+| Bertec treadmill comm layer | `C:\Users\Public\Documents\MATLAB\HMRLhardware\TreadmillInterface\` (lab PC; not labTools) | UDP packet build, send and read | `getPayload`, `sendTreadmillPacket`, `readTreadmillPacket`, `openTreadmillComm` |
+| labTools | `C:\Users\cntctsml\Documents\GitHub\labTools\` | post-session marker-gap filling and C3D export (`studies/*` scripts); H-reflex amplitudes (`HreflexMwaveMonitor/`) | `dataMotion.processAndFillMarkerGapsSession`, `dataMotion.exportSessionToC3D`, `Hreflex.computeAmplitudes` |
+| BTK | installed separately (location varies by PC) | C3D reading in the monitor's replay and `diagnostics/auditHreflexStimTiming.m` | `btkReadAcquisition`, `btkGetAnalogs` |
+| Vicon Nexus MATLAB SDK | `W:\Nathan\ViconNexusSDK\MATLAB\` (server drive) | not used here; Nexus pipeline scripts such as labTools' `GenerateHreflexRecruitmentCurves.m` | `ViconNexus` |
+| Artinis Oxysoft (fNIRS) COM API | installed application | fNIRS event markers | `actxserver('OxySoft.OxyApplication')` |
+| Digitimer DS8R COM API | DS8R control software | `HreflexMappingTool` only | `actxserver('DigitimerDS8R.DS8RController')` |
+| Arduino H-reflex firmware | running device; source in `HreflexStimArduino/` | serial `0`/`1`/`2`/`3` commands, co-owned with this repository ([timing contract](HreflexStimArduino/README.md#timing-contract)) | — |
 
-> **NOTE:** The treadmill comm functions (`getPayload`,
-> `sendTreadmillPacket`, etc.) are in the
-> `HMRLhardware\TreadmillInterface\` subfolder under
-> `C:\Users\Public\Documents\MATLAB\`, **not** in `labTools`. The
-> `labTools` runtime dependencies are the `dataMotion.*` namespace,
-> called by `studies/*` protocol and data-transfer scripts, and the
-> `Hreflex.*` namespace, called by `HreflexMwaveMonitor/`. The monitor's
-> C3D replay and `diagnostics/auditHreflexStimTiming.m` also need BTK.
-> The `ViconNexus` class is **not** part of the DataStream SDK above and
-> is not required by ExperimentalGUI — it lives on the server drive at
-> `W:\Nathan\ViconNexusSDK\MATLAB\`. See
-> [EXPERIMENT_SETUP.md](EXPERIMENT_SETUP.md) for the full
-> editable-boundary map.
+What labTools reads back from this repository is the datlog
+([DATLOG.md](DATLOG.md)).
 
-### Hardware
-- Bertec split-belt instrumented treadmill
-- Vicon motion capture system
-- Force plates (integrated with treadmill or standalone)
-- Arduino Uno + Digitimer DS8R stimulators (optional, for H-reflex
-  stimulation; see `HreflexStimArduino/README.md`)
+### Toolboxes
+
+Most code needs only core MATLAB (`audioplayer`, `serialport`,
+`actxserver` and `NET.addAssembly` need no add-on). The exceptions:
+
+- **Statistics and Machine Learning Toolbox:** the N-back generators
+  (`GenerateNBackSequence`, `GenerateNBackSequence_3back`, `NBackHelper`;
+  `histfit`, `normrnd`), the `diagnostics/` scripts (`prctile`, `range`)
+  and `SelfSelectedSpeed_NumPad` (`range`).
+- **Instrument Control Toolbox:** only the legacy `serial()` calls in
+  `AdaptationGUI` and `HreflexOGWithAudio`.
+- **Signal Processing Toolbox:** optional, for `HreflexMappingTool`'s
+  display band-pass; without it the tool removes DC only and warns.
 
 ## Getting Started
 
@@ -66,74 +62,66 @@ Launch the experimenter GUI from the MATLAB Command Window:
 AdaptationGUI
 ```
 
-The GUI lets you select a speed profile and controller type, then run a
-trial by clicking **Execute**. Experiment data are saved as `.mat` files
-in the repository's git-ignored `datlogs/` folder. The controllers do not
-create it, and without it a trial's datlog is lost with only a printed
-error.
-
-For study-specific protocols, run the corresponding script in the `studies/`
-folder (e.g., `studies/SpinalAdapt/RunProtocol_SpinalAdaptBouts.m`).
-
-## Repository Structure
-
-```
-AdaptationGUI.m/.fig        Main experimenter GUI (entry point)
-controllers/                Active real-time speed controllers and utilities
-  Deprecated/               Inactive backup variants (preserved for history)
-studies/                    Protocol scripts for individual experiments
-  README.md                 Study index
-  BrainWalk/                Active — longitudinal (N-back dual-task)
-  C3/                       Collection complete — stroke rehabilitation
-  NirsAutomaticityProtocol/ Completed — fNIRS gait automaticity
-  Perceptual Adaptation/    Completed — forced choice perceptual adaptation
-  SpinalAdapt/              Rebooting — H-reflex adaptation
-  Weber Perception/         Completed — perceptual discrimination thresholds
-+utils/                     Utility functions (data transfer, speed extraction)
-diagnostics/                One-off hardware and stim-timing diagnostics
-HreflexStimArduino/         Arduino H-reflex stimulation interface
-HreflexMappingTool/         Live H-reflex electrode-placement (nerve
-                            localization) tool, DS8R via COM
-HreflexMwaveMonitor/        Near-real-time H-reflex M-wave monitor
-assets/                     Audio and data assets loaded by AdaptationGUI at startup
-archive/                    Inactive / legacy files (old GUI snapshots,
-                            unused scripts, MEX build sources)
-```
-
-The functions in `+utils/` are described in
-[+utils/README.md](+utils/README.md).
+Select a speed profile and a controller, then click **Execute**. For a
+study, run its protocol script instead (see
+[EXPERIMENT_SETUP.md](EXPERIMENT_SETUP.md)); each trial's log is saved as
+described in [DATLOG.md](DATLOG.md#file).
 
 ## How It Works
 
-1. The experimenter selects a speed profile and controller from the GUI.
-2. Speed profiles (`velL`, `velR`) are per-stride vectors in m/s
-   generated by `generateProfiles_*` scripts in each study's folder. The
-   GUI converts them to mm/s when it calls the controller.
-3. On Execute, the selected controller function runs a real-time loop:
-   polling Vicon, detecting gait events (heel strike, toe-off) from the
-   force plates or markers, and, on the treadmill, updating belt speeds
-   each stride.
-4. All event timestamps and kinematics are logged to a `datlog` struct and
-   saved as a timestamped `.mat` file at trial end.
+1. Speed profiles (`velL`, `velR`) are per-stride vectors in m/s,
+   generated by `generateProfiles_*` scripts in each study's folder. A
+   `NaN` marks a self-paced stride.
+2. On Execute, `AdaptationGUI` › `Execute_button_Callback` loads the
+   profile, converts it to mm/s and calls the controller selected in the
+   menu ([controllers/README.md](controllers/README.md)).
+3. The controller polls Vicon each frame, detects gait events from the
+   force plates (or, overground, from markers) and, on the treadmill,
+   sends new belt speeds each stride.
+4. Events, forces and commands are logged to the `datlog` struct and
+   saved to `datlogs/` ([DATLOG.md](DATLOG.md)).
 
 ### Key Functions
 
 | Function | Purpose |
 |---|---|
-| `getPayload` | Format 64-byte treadmill control packet (external, treadmill comm layer on `C:\Users\Public\Documents\MATLAB\`) |
-| `sendTreadmillPacket` | Transmit packet to Bertec treadmill (external, same path root as `getPayload`) |
-| `dataMotion.exportSessionToC3D` | Export a session to C3D (external, labTools) |
-| `FindKinHS` / `FindKinTO` | Heel-strike / toe-off detection from kinematics (legacy; no active controller calls them) |
-| `parseEventsFromSpeeds` | Classify stride phases from speed profile vectors |
-| `utils.transferData` | Recursively copy a folder to the server; study transfer scripts call it through `utils.transferDataSess` |
-| `utils.buildDatlogFrameTable` | Consolidate a datlog's per-frame arrays (forces, belt speeds, gait/stim events) into one timetable, on demand |
-| `smoothStop` | Ramp both belts to zero safely |
+| `getPayload` | Format the 64-byte treadmill packet; enforces the speed and acceleration limits (external) |
+| `sendTreadmillPacket` | Send the packet to the treadmill (external) |
+| `parseEventsFromSpeeds` | Classify stride phases from the speed profile |
+| `smoothStop` | Ramp both belts to zero |
+| `manualLoadProfile` | Load and plot a profile in the GUI (protocol scripts call it) |
+| `utils.transferDataSess` | Copy a session to the server ([+utils/README.md](+utils/README.md)) |
+| `utils.buildDatlogFrameTable` | Join a datlog's per-frame arrays into one timetable, on demand |
+| `FindKinHS` / `FindKinTO` | Legacy kinematic heel-strike / toe-off detection; no active code calls them ([DEAD_FILES.md](DEAD_FILES.md)) |
 
----
+## Repository Structure
 
-## Development
+```
+AdaptationGUI.m/.fig        Experimenter GUI (entry point)
+controllers/                Real-time controllers and their helpers
+  Deprecated/               Inactive variants kept for reference
+studies/                    Protocol scripts, one folder per study
++utils/                     Data transfer, walk-test speed, datlog table
+diagnostics/                Hardware and stim-timing diagnostics
+HreflexStimArduino/         Arduino H-reflex firmware and bench tools
+HreflexMappingTool/         H-reflex electrode-placement tool (DS8R)
+HreflexMwaveMonitor/        Near-real-time H-reflex M-wave monitor
+assets/                     Audio and data loaded by AdaptationGUI
+archive/                    Inactive legacy files
+```
 
-For coding conventions and documentation standards, see
-[CONTRIBUTING.md](CONTRIBUTING.md). For hardware setup, active study
-protocols, controller descriptions, and how to create a new protocol,
-see [EXPERIMENT_SETUP.md](EXPERIMENT_SETUP.md).
+Study status and leads are in each study's README
+([studies/README.md](studies/README.md)).
+
+## Documentation
+
+| Document | Covers |
+|---|---|
+| [EXPERIMENT_SETUP.md](EXPERIMENT_SETUP.md) | Running a study; building a new protocol |
+| [HARDWARE_SETUP.md](HARDWARE_SETUP.md) | Treadmill, Vicon, EMG, fNIRS, Wii remote, stimulator setup |
+| [controllers/README.md](controllers/README.md) | GUI slots and controllers |
+| [DATLOG.md](DATLOG.md) | The datlog file and its contract with labTools |
+| [DATA_OUTPUTS.md](DATA_OUTPUTS.md) | Every file the code writes, and rerun behavior |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Code style, documentation, tests |
+| [FUTURE.md](FUTURE.md) | Open work, ranked |
+| [DEAD_FILES.md](DEAD_FILES.md), [COMMENTED_CODE.md](COMMENTED_CODE.md) | Clean-up candidates awaiting a decision |

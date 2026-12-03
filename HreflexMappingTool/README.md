@@ -82,11 +82,12 @@ Everything goes into `<parent>\<Leg>NerveLocalization\`:
 | `<Leg>NerveLocalization_log_<yyyyMMdd_HHmmss>.mat` | `trials` (the CSV columns plus `t_ms`, `TA_filt`, `SOL_filt`, `TA_raw`, `SOL_raw` waveform windows) and `session` (leg, measured EMG rate, channel names, pulse width, current cap, windows, band-pass) |
 | `Center_<yyyyMMdd_HHmmss>_<current>.fig/.png` | Every Center trial's figure, e.g. `Center_20261029_101500_12p30mA.png` |
 
-The CSV and MAT files are rewritten in full after every trial, so a
-crash loses at most the trial in progress. If the CSV is open in Excel
-the write fails with a warning and succeeds on the next trial. The MAT
-`session` struct and the column names above are the saved format, so
-keep them stable.
+The CSV and MAT files are rewritten after every trial, so a crash loses
+at most the trial in progress (rerun behavior:
+[DATA_OUTPUTS.md](../DATA_OUTPUTS.md#3-h-reflex-tools-and-diagnostics)).
+If the CSV is open in Excel the write fails with a warning and succeeds
+on the next trial. The MAT `session` struct and the column names above
+are the saved format, so keep them stable.
 
 ## Configuration
 
@@ -147,49 +148,28 @@ Everything is set in the `cfg` block at the top of the script.
   from the stimulator trigger sync channel when one is recorded. The
   two are not kept in parity.
 
-## Known Risks and Open Checks
+## Known Risks
 
-- **Which DS8R is controlled.** `connectDS8R` always takes the first
-  device the COM server reports (`Items(0)`), whatever leg was
+Operator precautions until the fixes in [FUTURE.md](../FUTURE.md) land
+(IDs in brackets).
+
+- **Which DS8R is controlled** (H-3). `connectDS8R` always takes the
+  first device the COM server reports (`Items(0)`), whatever leg was
   selected. If both legs' DS8Rs are connected to the PC by USB,
   confirm which unit that is (the serial number is printed at
   startup) before stimulating.
-- **DS8R settings persist after the tool exits.** The tool sets
+- **DS8R settings persist after the tool exits** (H-4). The tool sets
   `Demand`, `PulseWidth` (1000 µs), and a hardware `DemandLimit` of at
   least 100 mA (the API minimum; the finer 50 mA cap is software only).
   It leaves these on the device at exit and disables only the output.
   Check the DS8R's settings and re-enable its output before the
   walking calibrations.
-- **Changes awaiting lab verification (2026-10-29 restyle).** The
-  script was reformatted to the repository's code style.
-  - **Unchanged.** A replay comparison in MATLAB R2025b confirmed that
-    filtering, peak detection, latencies, current clamping, figure
-    layout, and the CSV/MAT formats are identical to the 2026-09-28
-    version.
-  - **Small fixes not yet run on the lab PC:**
-    - The session now runs inside a local function
-      (`runMappingSession`), so its `onCleanup` handlers fire on an
-      error or Ctrl+C. Before, they lived in the script's base
-      workspace and fired only when that workspace was cleared, which
-      could leave the DS8R output enabled and a stale Vicon client
-      connected after an error.
-    - In `inputDialogTR`, moving focus out of a field (Tab, or
-      clicking another field or Cancel) no longer submits the dialog.
-      An edit box's callback also fires on focus loss, so the sensor
-      dialog could close with the SOL field still at its default.
-    - A 0 mA current is rejected (it can never produce an artifact).
-    - Sensor numbers must be whole numbers.
-
-  **In the lab, check that:**
-  - Tab and clicking between the sensor fields no longer submit;
-  - Enter still submits;
-  - Cancel after typing cancels;
-  - Ctrl+C during a capture leaves the DS8R output disabled.
+- **The 2026-10-29 restyle is not yet lab-checked** (H-7): dialog
+  keyboard handling and the DS8R output after Ctrl+C.
 
 ## See Also
 
-[Repository root `CLAUDE.md`](../CLAUDE.md) (active studies, H-reflex timing
-contract),
+[`HreflexStimArduino/README.md`](../HreflexStimArduino/README.md#timing-contract)
+(timing contract),
 [`studies/SpinalAdapt/README.md`](../studies/SpinalAdapt/README.md),
-[`HreflexMwaveMonitor/README.md`](../HreflexMwaveMonitor/README.md),
-[`HreflexStimArduino/README.md`](../HreflexStimArduino/README.md).
+[`HreflexMwaveMonitor/README.md`](../HreflexMwaveMonitor/README.md).

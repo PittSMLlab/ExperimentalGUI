@@ -1,89 +1,74 @@
 # controllers/
 
-Active real-time speed controllers called by `AdaptationGUI` and the utility
-functions they depend on. See [EXPERIMENT_SETUP.md](../EXPERIMENT_SETUP.md)
-for full descriptions, study-usage details, and protocol-creation guidance.
+Real-time controllers called by `AdaptationGUI` and the helpers they use.
+The GUI menu slot is the `case` label in `AdaptationGUI` ›
+`Execute_button_Callback`; protocol scripts select a slot through
+`handles.popupmenu2`. What each controller logs is in
+[DATLOG.md](../DATLOG.md).
 
-## Key Controllers for New Development
+## Starting Points for New Protocols
 
-**Primary starting points** for new experimental protocols:
+- `controlSpeedWithSteps_edit1_AudioCountDown` (slot 11): split-belt
+  treadmill with an audio countdown; the base for new treadmill protocols.
+- `HreflexOGWithAudio` (slots 8, 16): overground walking with audio speed
+  feedback; the base for new overground protocols.
+- For fNIRS markers with H-reflex use slot 14; for an overground fNIRS
+  dual task, slot 10; for an overground N-back, slot 13.
 
-- `controlSpeedWithSteps_edit1_AudioCountDown` (slot 11) — split-belt
-  treadmill with audio countdown; recommended base for new treadmill
-  protocols
-- `HreflexOGWithAudio` (slots 8/16) — overground walking with audio
-  speed feedback; slot 16 adds H-reflex triggers and slot 8 does not.
-  Recommended base for new overground protocols
+The others are study-specific or legacy variants. Controllers on the
+BrainWalk call graph (slots 8, 10, 11, 13) take no functional change;
+see [studies/BrainWalk/README.md](../studies/BrainWalk/README.md).
 
-**Use-case-specific** key controllers:
+## Controllers
 
-| Controller | Slot | Use when the protocol needs |
-|---|---|---|
-| `NirsHreflexArduinoOpenLoopWithAudio` | 14 | fNIRS event markers + H-reflex stimulation |
-| `NirsAutomaticityAssessment` | 10 | Overground fNIRS dual-task assessment |
-| `OGNBackTask` | 13 | Overground N-back cognitive dual-task |
+| Slot | Controller | Description | Used by |
+|---|---|---|---|
+| 1 | `controlSpeedWithSteps_edit1` | Basic split-belt controller; fixed speed profile, no self-selected calibration phase | No protocol script |
+| 2–4 | `controlSpeedWithSteps_selfSelect` | Stride-synchronized belt updates; `NaN` profile entries make a belt self-selected. Slot 2 = signed, 3 = unsigned, 4 = closed-loop | No protocol script |
+| 5 | `SelfSelectedSpeed` | Participant sets belt speed by moving forward or back. Cannot run | None |
+| 6 | `SelfSelectedSpeed_NumPad` | Experimenter sets belt speed by key. Cannot run | None |
+| 7 | `controlSpeedWithSteps_selfSelect_OneClick` | One-click perception trial ("which leg is moving slower"); `NaN` entries mark a response window; length set by strides | Perceptual Adaptation (stride-based) |
+| 8 | `HreflexOGWithAudio` | Overground (no belt control) with audio speed feedback; no stimulation | BrainWalk, C3 and NirsAutomaticity (overground trials), SpinalAdapt (6-minute walk test) |
+| 9 | `controlSpeedWithSteps_PercAdap` | Perception trial; the response window closes on a click or after a time limit | Perceptual Adaptation |
+| 10 | `NirsAutomaticityAssessment` | Overground alphabet dual-task assessment with fNIRS events | BrainWalk, NirsAutomaticity |
+| 11 | `controlSpeedWithSteps_edit1_AudioCountDown` | Split-belt controller with a spoken 3-2-1 start and stop countdown | BrainWalk, C3 and NirsAutomaticity (treadmill trials), SpinalAdapt (Tied Fastest trial) |
+| 12 | `Dulce_grad_betarev2` | Speed profile with step-geometry computation (grad project). Cannot run | None |
+| 13 | `OGNBackTask` | Overground N-back dual task; audio stimuli, Wii-remote responses | BrainWalk |
+| 14 | `NirsHreflexArduinoOpenLoopWithAudio` | Split-belt controller with fNIRS events, Arduino-timed H-reflex stimulation and audio cues; records `datlog.protocolVersion` | SpinalAdapt (calibrations and all bout conditions) |
+| 15 | `controlSpeedWithSteps_WeberPerceptionFaster` | Timed Weber perception trial: 9 s response window, then a 3-stride ramp back to the profile | Weber Perception |
+| 16 | `HreflexOGWithAudio` | Slot 8's controller with H-reflex triggers | SpinalAdapt pilot history scripts only |
 
-All other controllers in the [Active Controllers](#active-controllers)
-table below are study-specific or legacy variants and are not
-recommended as starting points for new protocols.
+Slots 5, 6 and 12 cannot run: they call `openNexusIface` and
+`NexusGetFrame`, which exist neither here nor in labTools (Q-4 in
+[FUTURE.md](../FUTURE.md)).
 
-## Active Controllers
+**Slot 14 stim schedule.** A profile may carry `stimL`/`stimR` (one flag
+per stride). An explicit all-zero schedule means no stimulation; only a
+profile with no stim variables at all gets the controller's legacy
+default of every 10th stride. The serial and timing rules it shares with
+the firmware are in
+[HreflexStimArduino/README.md](../HreflexStimArduino/README.md#timing-contract).
 
-| GUI Slot(s) | File | Summary |
-|---|---|---|
-| 1 | `controlSpeedWithSteps_edit1.m` | Basic split-belt; fixed profile, no self-selected calibration |
-| 2–4 | `controlSpeedWithSteps_selfSelect.m` | Split-belt; stride-synchronized updates, self-selected `NaN` strides |
-| 5 | `SelfSelectedSpeed.m` | Treadmill; participant sets belt speed by position (cannot run) |
-| 6 | `SelfSelectedSpeed_NumPad.m` | Treadmill; experimenter sets belt speed by key (cannot run) |
-| 7 | `controlSpeedWithSteps_selfSelect_OneClick.m` | One-click perception trial; length set by strides |
-| 8, 16 | `HreflexOGWithAudio.m` | Overground with audio speed feedback; H-reflex triggers in slot 16 only |
-| 9 | `controlSpeedWithSteps_PercAdap.m` | Perception trial with a time-limited response window |
-| 10 | `NirsAutomaticityAssessment.m` | Overground alphabet dual-task with fNIRS event logging |
-| 11 | `controlSpeedWithSteps_edit1_AudioCountDown.m` | Split-belt with audio countdown cue at trial start |
-| 12 | `Dulce_grad_betarev2.m` | Speed profile with step-geometry computation (grad project; cannot run) |
-| 13 | `OGNBackTask.m` | Overground N-back cognitive dual-task (Wii remote input) |
-| 14 | `NirsHreflexArduinoOpenLoopWithAudio.m` | Split-belt with fNIRS events, Arduino-timed H-reflex, and audio feedback |
-| 15 | `controlSpeedWithSteps_WeberPerceptionFaster.m` | Weber perception; 9 s response window, 3-stride ramp back |
+## Helpers
 
-Slots 5, 6, and 12 cannot run: they call `openNexusIface` and
-`NexusGetFrame`, which exist neither in this repository nor in labTools.
-
-## Utility Helpers
-
-| File | Called By |
+| File | Called by |
 |---|---|
+| `nirsEvent.m` | `OGNBackTask`, `NirsAutomaticityAssessment`, `NirsHreflexArduinoOpenLoopWithAudio` |
 | `generateNbackRestEventString.m` | `OGNBackTask` |
 | `generateNirsRestEventString.m` | `NirsAutomaticityAssessment` |
-| `nirsEvent.m` | `OGNBackTask`, `NirsAutomaticityAssessment`, `NirsHreflexArduinoOpenLoopWithAudio` |
-| `parseStimEcho.m` | `NirsHreflexArduinoOpenLoopWithAudio` |
+| `parseStimEcho.m` (tests: `testParseStimEcho.m`) | `NirsHreflexArduinoOpenLoopWithAudio` |
 
-`testParseStimEcho.m` holds the unit tests for `parseStimEcho`.
-
-`nirsEvent(eventAudioKey, eventIdNirs, eventDisplayString, ...)` plays
-the audio cue keyed by `eventAudioKey`, logs `eventDisplayString` to
-`datlog.audioCues`, and (if fNIRS is present) sends it to Oxysoft.
-Only `eventDisplayString` (argument 3) should ever carry a
-caller-composed prefix — `eventAudioKey` (argument 1) is looked up
-with `isKey` against the fixed `instructions` map, and a prefixed key
-silently fails to match, so no cue plays.
-`NirsHreflexArduinoOpenLoopWithAudio` composes its condition-qualified
-display strings (e.g., `PreAdaptSlow_Rest01`, `PreAdaptSlow_TrialEnd`)
-via its own local `nirsEventName` helper before calling `nirsEvent`, so
-every fNIRS marker is attributable to a protocol condition and epoch;
-event names are underscore-free CamelCase (`TrialEnd`, not
-`Trial_End`) so the condition prefix stays the only `_` separator.
-SpinalAdapt's `TiedFastest` trial has no fNIRS or H-reflex, so it does
-not use this controller at all — it runs on the plain
-`controlSpeedWithSteps_edit1_AudioCountDown` (slot 11) instead (see
-`studies/SpinalAdapt/RunProtocol_SpinalAdaptBouts.m`).
+`nirsEvent` plays a cue, logs the event string and sends it to Oxysoft.
+Only its display-string argument may carry a composed prefix; the
+strings each controller emits, and what labTools parses, are in
+[DATLOG.md](../DATLOG.md#event-strings).
 
 ## Deprecated/
 
-Inactive backup variants and experimental branches. Files are preserved here
-for reference and git history but are not part of the active controller set.
-
-- `NirsHreflexOpenLoopWithAudio.m` — MATLAB-timed H-reflex variant; pairs
-  with `HreflexStimArduino/Dual_Stim_Matlab/Dual_Stim_Matlab.ino`
-  (immediate-fire, no on-board gait detection), not the current
-  production firmware. Kept as the fallback if the lab ever reverts to
-  that firmware.
+Inactive backups and experimental branches, kept for reference and not
+part of the controller set. One is a documented fallback:
+`NirsHreflexOpenLoopWithAudio.m`, the MATLAB-timed H-reflex variant that
+pairs with `HreflexStimArduino/Dual_Stim_Matlab/Dual_Stim_Matlab.ino`
+(immediate fire, no on-board gait detection). Use it only if the lab
+reverts to that firmware; do not extend it. The rest are listed in
+[DEAD_FILES.md](../DEAD_FILES.md).

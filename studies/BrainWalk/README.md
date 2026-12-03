@@ -43,5 +43,5 @@ capture, Artinis fNIRS headband, Wii remote.
 
 ## See Also
 
-[EXPERIMENT_SETUP.md](../../EXPERIMENT_SETUP.md) — controller
-reference and hardware setup.
+[controllers/README.md](../../controllers/README.md) — controller
+reference; [HARDWARE_SETUP.md](../../HARDWARE_SETUP.md) — hardware setup.
