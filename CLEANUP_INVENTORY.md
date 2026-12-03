@@ -2959,7 +2959,7 @@ Nothing is deleted; this is a starting list. Size = lines.
 | `AdaptationGUI.m` | `AdaptationGUI_OpeningFcn` | 7 | `% function flashbutton(handles)` | high |
 | `AdaptationGUI.m` | `AdaptationGUI_OutputFcn` | 8 + 4 | `% global flasher`, `% global TrialNum` | high |
 | `AdaptationGUI.m` | `Execute_button_Callback`, EMG/Nexus start | 6, 12, 20 | `XServer.AppActivate(...)`, robot clicks, UDP `dsp.UDPSender`; superseded by serial-port pulse | high |
-| `AdaptationGUI.m` | `Execute_button_Callback`, case 8 | 5 | `Speed_audioFeedback(...)`; "Previous controller code below (obsolte)" | high |
+| `AdaptationGUI.m` | `Execute_button_Callback`, case 8 | 5 | `Speed_audioFeedback(...)`; "Previous controller code below (obsolete)" | high |
 | `AdaptationGUI.m` | `Execute_button_Callback`, stop capture | 3, 7 | `XServer.SendKeys('^s')` | high |
 | `AdaptationGUI.m` | `Stop_button_Callback` | 7 | `% if STOP` | high |
 | `AdaptationGUI.m` | `SaveAs_button_Callback` | 7 | `% global profilename` | med |
@@ -3369,7 +3369,7 @@ milestone; style and documentation changes in separate commits.
 | 1 | `HreflexMwaveMonitor/` (`.m` + README) | O | 25 | full treatment — **done** (M1, 2026-12-02) |
 | 2 | Top level + `+utils` + `diagnostics`, non-F: `FindKinHS.m`, `FindKinTO.m`, `testBuildDatlogFrameTable.m`, `+utils/buildDatlogFrameTable.m`, `+utils/extractSpeedsNMWT.m`, `parseEventsFromSpeeds.m`, `diagnostics/*` | O, L | 8 | O full; L doc blocks, comments, W list — **done** (M1, 2026-12-02) |
 | 3 | `controllers/`, non-F and non-D: 9 L controllers/helpers + `testParseStimEcho.m` | L, O | 10 | L doc blocks, comments, W list — **done** (M1, 2026-12-02) |
-| 4 | `AdaptationGUI.m` alone | L | 1 | doc blocks, comments, W list; frozen BrainWalk interface; GUIDE exemptions per CLAUDE.md |
+| 4 | `AdaptationGUI.m` alone | L | 1 | doc blocks, comments, W list; frozen BrainWalk interface; GUIDE exemptions per CLAUDE.md — **done** (M1, 2026-12-02) |
 | 5 | `HreflexMappingTool/HreflexMappingTool.m`, `HreflexStimArduino/LogForcesArduinoSerial.m`, SpeedIndependent `.ino` | L, O | 3 | `.ino`: comments and leading indentation only (no `arduino-cli`) |
 | 6 | `studies/SpinalAdapt/` current `.m` + `History-PilotStudy1/2` | L, C | 9 | doc blocks, comments, W list; no compaction for C |
 | 7 | Completed studies: `studies/C3`, `NirsAutomaticityProtocol`, `Perceptual Adaptation`, `Weber Perception` | C | 21 `.m` (+ `UDPPythonExample.txt`) | doc blocks, comments, W list; no compaction |
@@ -3422,11 +3422,31 @@ to 72, `SelfSelectedSpeed_NumPad` 13 to 13, `PercAdap` 175 to 170,
 89, `selfSelect_OneClick` 149 to 145, `parseStimEcho` and its test 0); line
 endings unchanged.
 
+**M1 batch 4 results.** `style(M1-AdaptationGUI)` (`c401d3a`), then
+`doc(M1-AdaptationGUI)`. Only `AdaptationGUI.m` and this file changed; no
+F, D or X file was edited, added, renamed or deleted. The live code already
+met the W list, so the style commit rewraps one comment, moves one
+end-of-line comment and, approved at the batch 4 plan gate beyond the W
+list, restores `eventdata` in place of `~` on `SaveAs_textbox_Callback`.
+The doc commit completes the 17 non-stub doc blocks (the 21 stub callbacks,
+including the boilerplate `_CreateFcn` and `guidata`-only ones, get none),
+corrects wrong comments, and removes name and date tags (approved at the
+same gate; full text at `42abfc7`). Verified in R2024a: the parse tree
+differs from `f17631a` only in that argument name, and the doc commit's
+parse tree is identical to the style commit's; the GUIDE initialization
+block is byte-identical; checkcode went from 250 to 251 (`INUSD` 72 to 73,
+the GUIDE advisory CLAUDE.md expects) with no other ID changed; the GUI
+opens and closes under `matlab -batch`; line endings are unchanged. 22
+lines, all commented-out code, exceed 76 characters outside the
+initialization block.
+
 **Comma spacing (later batches).**
 
 - Comma spacing is not on the W list. The user approved it for the tier O
   files of batches 1 and 2, and at the batch 3 plan gate for that batch's L
   files. Ask again at a later gate before applying it to other L files.
+  Batch 4 requested it, but no live code line in `AdaptationGUI.m` needed
+  it.
 - Convention used in batches 1–3: `arguments`-block size specs stay
   tight (`(1,1)`, `(:,1)`), as in CONTRIBUTING's example; other commas
   take a space, except before `+`, `-` or a quote inside `[]` or `{}`
@@ -3434,8 +3454,8 @@ endings unchanged.
 
 ## Style residue
 
-Known style items left in place. M1 batches 1–3 edited no F files. In
-batches 1 and 2 no W-list item was skipped as unsafe. Batch 3 skipped as
+Known style items left in place. M1 batches 1–4 edited no F files. In
+batches 1, 2 and 4 no W-list item was skipped as unsafe. Batch 3 skipped as
 unsafe the wraps that would fall inside `[]`, `{}` or a string, and the
 wraps of 10 `%#ok` pragma lines (rows below); the commas it skipped
 (approved beyond the W list) fall under the same hazard rule.
@@ -3461,6 +3481,9 @@ wraps of 10 `%#ok` pragma lines (rows below); the commas it skipped
 | 3 | Nine L files | `=` not aligned in assignment groups; extra spaces inside parentheses and doubled spaces | — | Declined at the plan gate; not on the W list |
 | 3 | L controllers | `[d '\..\datlogs\']`-style paths not converted to `fullfile`; unsuppressed outputs; unnamed constants; no `arguments` blocks | — | The literal `\` is not `filesep` and `fullfile` would change the string; the rest changes behavior or is off the W list |
 | 3 | `parseStimEcho.m` | Loop index `k` (preferred: `kk`) | 1 loop | Only `i`/`j` renames are on the W list |
+| 4 | `AdaptationGUI.m` | Commented-out code lines over 76 characters, including two GUIDE hint lines inside a `%{ %}` block | 22 lines | Commented-out code is never rewrapped |
+| 4 | `AdaptationGUI.m` | Commas without a space in commented-out code and GUIDE hint comments | — | Comments; left at the plan gate |
+| 4 | `AdaptationGUI.m` | Unnamed constants (pauses, font sizes, button gray, keypress preallocation, perception step, COM ports); literal `\` in the profile folder and `regexp` paths; unaligned `=`; redundant brackets (checkcode `NBRAK2`); lowercase `'single'` value string | — | Not on the W list |
 
 ## Removed history
 
@@ -3481,6 +3504,7 @@ full text is at `42abfc7`.
 | `controllers/controlSpeedWithSteps_edit1.m` | `%% Initialize Trial Log` | `datenum` storage kept; modernizing the stored time format was deferred to a later task coordinated with labTools |
 | `controllers/controlSpeedWithSteps_edit1.m` | `%% Convert Datlog Times and Save` | A 200k-sample test found datetime subtraction differs from `etime(datevec())` by up to about 5e-5 s; the bit-identical constraint is kept |
 | `controllers/controlSpeedWithSteps_PercAdap.m`, `_WeberPerceptionFaster.m` | familiarization look-back | The look-back was 9 strides when the response window was set in strides; kept as a TODO |
+| `AdaptationGUI.m` | `Execute_button_Callback`, case 9 | Dated (06/20/24) note that the perception trial became time-limited with no ramp-down and logs forces; kept as a two-line description |
 
 ## Lab verification
 
@@ -3518,6 +3542,12 @@ Per batch: each L file changed, and what to dry-run.
     run.
   - `SelfSelectedSpeed.m`, `SelfSelectedSpeed_NumPad.m`,
     `Dulce_grad_betarev2.m` (slots 5, 6, 12) cannot run, so no dry run.
+- **M1 batch 4:** one L file, `AdaptationGUI.m`. Its parse tree is
+  identical to `f17631a` apart from the argument name on
+  `SaveAs_textbox_Callback`, which no control invokes; everything else is
+  comment and doc edits. A dry run is confirmation only: with the
+  treadmill empty, launch the GUI, browse a profile, run slot 11, press
+  STOP, and check that the Nexus pulse and the saved datlog are as usual.
 
 ## FUTURE candidates
 
@@ -3570,6 +3600,26 @@ M = a few days, L = a week or more; **Value** = what the lab gains;
 | C-9 | `selfSelect` family: loading `lastCalibration.mat` (when `paramCalibFunc` is omitted) replaces any passed or default `paramComputeFunc` | S | Low | Med |
 | C-10 | Controllers build paths with literal `\` and add `..\dotNET` relative to the current folder | S | Low | Low |
 | C-11 | Dead slots 5/6/12 (Open question 4): `NumPad` divides a `num2str` result by 1000, ignores `FzThreshold`, and nothing assigns its global `keypress`; `NumPad` and `Dulce` write `datlog.errormsgs` without a `datlog`; `Dulce` `Rstd`/`Lstd` are the std of a scalar (0) | S | Low | Low |
+
+### AdaptationGUI (M1 batch 4)
+
+All are in `AdaptationGUI.m`. Items that touch the frozen BrainWalk
+interface need a BrainWalk plan gate.
+
+| ID | Item | Effort | Value | Risk |
+|---|---|---|---|---|
+| G-1 | Declining a confirmation dialog returns early and leaves the status at "Busy..."; after the Nexus confirmation the capture serial lines have already been pulsed and are not pulsed back | S | Med | Low |
+| G-2 | An error in a controller skips the stop-capture pulses and the status restore (no `try` or `onCleanup`) | S | Med | Low |
+| G-3 | `profilebrowse_Callback` swallows load and plot errors in an empty `catch`; a cancelled dialog overwrites the global `profilename` and leaves "Plotting" | S | Med | Low |
+| G-4 | `totalRstepsBox` shows `length(velL)`, not `length(velR)` | S | Low | Low |
+| G-5 | Case 4 discards the `uigetfile` folder, so the calibration file loads only from the current folder or path | S | Low | Low |
+| G-6 | `shortName` errors on a profile path with no `\` and assumes a 4-character extension | S | Low | Med |
+| G-7 | `pulseSerialPort` uses `serial` (superseded by `serialport`) and does not clean up if opening fails; the pulse needs a lab check against Nexus and EMGWorks | M | Med | Med |
+| G-8 | Case 6 (slot cannot run): no `round` on the speeds, literal 30 instead of `forceThreshold`, and a variable `newline` shadows the built-in | S | Low | Low |
+| G-9 | `figure1_WindowKeyPressFcn`: the perception step is 3 or 4 (`floor(2*rand)`); the old comment said the random part spanned 0-2. Confirm the intended range | S | Low | Med |
+| G-10 | State written but never read by active code: `InclineAngle`, `Functionname`, `tone` (and the `click.mat` load), `lastKeyPress`; `manspeed` is read only by slot 5 | S | Low | Low |
+| G-11 | Redundant nested EMGWorks `if` (unreachable `else`); `global` repeated inside `switch` cases; `clear all` in `Exit_button_Callback` | S | Low | Low |
+| G-12 | Old plot lines are deleted only when the Nexus checkbox is selected | S | Low | Low |
 
 ## Open questions
 
