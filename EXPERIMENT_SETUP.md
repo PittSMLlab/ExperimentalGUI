@@ -29,7 +29,7 @@ requirements, see [README.md](README.md).
 |---|---|---|---|---|
 | [`BrainWalk/`](studies/BrainWalk/README.md) | **Active — longitudinal** | Shuqi Liu, Jiwon Choi | Cognitive dual-task walking (N-back) | `BrainWalkProtocol.m` |
 | [`C3/`](studies/C3/README.md) | **Data collection complete** (2026-12) | Nate Brantly | Stroke rehabilitation split-belt | `RunProtocol_C3.m`, `RunProtocol_C3_Session2Bouts.m` |
-| [`NirsAutomaticityProtocol/`](studies/NirsAutomaticityProtocol/README.md) | **Completed** | Shuqi Liu | fNIRS + H-reflex + split-belt treadmill | `NirsAutomaticityStudyTMProtocol.m` |
+| [`NirsAutomaticityProtocol/`](studies/NirsAutomaticityProtocol/README.md) | **Completed** | Shuqi Liu | fNIRS + split-belt treadmill | `NirsAutomaticityStudyTMProtocol.m` |
 | [`Perceptual Adaptation/`](<studies/Perceptual Adaptation/README.md>) | **Completed** | Marcela Gonzalez-Rubio | Two-alternative forced choice perceptual adaptation | No runner script (`GeneratePartialProfile.m` rebuilds a profile after a Wii remote failure) |
 | [`SpinalAdapt/`](studies/SpinalAdapt/README.md) | **Rebooting** (as of 2026-12) | Chase Rock | H-reflex spinal adaptation to split-belt (+ fNIRS) | `RunProtocol_SpinalAdaptBouts.m` (template; Pilot Study 2 original in `History-PilotStudy2/`) |
 | [`Weber Perception/`](<studies/Weber Perception/README.md>) | **Completed** | Marcela Gonzalez-Rubio | Perceptual discrimination thresholds | No runner script (`GeneratePartialProfile.m` rebuilds a profile after a Wii remote failure) |
@@ -495,10 +495,8 @@ right button to indicate perceived faster belt.
 
 ### Arduino H-Reflex Stimulator
 
-Used in SpinalAdapt. The NirsAutomaticityProtocol README also describes
-H-reflex stimulation, but that study's protocol scripts select only
-slot 8 (no stimulation) and slot 11, so how it was delivered is an open
-question. The Arduino interface is in `HreflexStimArduino/`. Stimulation
+Used in SpinalAdapt. The Arduino interface is in `HreflexStimArduino/`.
+Stimulation
 timing is triggered by the `NirsHreflexArduinoOpenLoopWithAudio` (slot
 14) and `HreflexOGWithAudio` (slot 16) controllers.
 

@@ -373,7 +373,8 @@ If force traces look flat or noisy:
 **Bits-to-newtons calibration (open, updated 2026-09-17):**
 `threshFzUp = 30` bits is **not** "~30 bits above baseline" — analysis of
 the archived bench log `Troubleshooting_Arduino/force_data.csv` (not in this
-repository; July 2025, 42/43 clean stances) puts it at **~25.5% of that
+repository; July 2025, 42/43 clean stances; most likely the original
+default output of `LogForcesArduinoSerial.m`) puts it at **~25.5% of that
 log's median peak stance force** (117-119 bits; 30/118 = 25.4%), with
 negligible baseline noise (sd 0.09 bits, so `threshFzDown = 2` sits ~20 sd
 above it — noise is not the binding constraint in that log). Converting to

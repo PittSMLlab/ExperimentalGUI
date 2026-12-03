@@ -9,7 +9,9 @@ stimulators at a fixed phase of the gait cycle.
 
 **Rebooting (as of 2026-12);** the protocol design is still being refined.
 The two-visit protocol includes participants with stroke
-(`SAST##_V01`/`_V02`; see Two-Visit Protocol below). The internal lab pilots
+(`SAST##_V01`/`_V02`; see Two-Visit Protocol below); the first outside
+participant, who has stroke, completed a visit on 2026-09-29. The internal
+lab pilots
 (2026-09 `SAYA##` visits) validated the H-reflex
 timing path; open items are tracked under Validation Before Collection.
 

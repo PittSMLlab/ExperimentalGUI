@@ -85,7 +85,7 @@ studies/                    Protocol scripts for individual experiments
   README.md                 Study index
   BrainWalk/                Active — longitudinal (N-back dual-task)
   C3/                       Collection complete — stroke rehabilitation
-  NirsAutomaticityProtocol/ Completed — fNIRS + H-reflex automaticity
+  NirsAutomaticityProtocol/ Completed — fNIRS gait automaticity
   Perceptual Adaptation/    Completed — forced choice perceptual adaptation
   SpinalAdapt/              Rebooting — H-reflex adaptation
   Weber Perception/         Completed — perceptual discrimination thresholds

@@ -3212,10 +3212,10 @@ All other non-PyAdaptationGUI text files: `i/lf w/crlf` (153; 154 with
 
 | File | At M0 | After M1 batch 8 |
 |---|---|---|
-| `studies/SpinalAdapt/README.md` | 961 | 957 |
+| `studies/SpinalAdapt/README.md` | 961 | 959 |
 | `CONTRIBUTING.md` | 655 | 682 |
-| `EXPERIMENT_SETUP.md` | 489 | 524 |
-| `HreflexStimArduino/README.md` | 444 | 449 |
+| `EXPERIMENT_SETUP.md` | 489 | 522 |
+| `HreflexStimArduino/README.md` | 444 | 450 |
 | `CLAUDE.md` | 382 | 387 |
 | `HreflexMwaveMonitor/README.md` | 240 | 228 |
 | `HreflexMappingTool/README.md` | 194 | 195 |
@@ -3224,7 +3224,7 @@ All other non-PyAdaptationGUI text files: `i/lf w/crlf` (153; 154 with
 | `controllers/README.md` | 82 | 89 |
 | `studies/BrainWalk/README.md` | 47 | 47 |
 | `studies/C3/README.md` | 41 | 39 |
-| `studies/NirsAutomaticityProtocol/README.md` | 38 | 50 |
+| `studies/NirsAutomaticityProtocol/README.md` | 38 | 44 |
 | `studies/Weber Perception/README.md` | 36 | 43 |
 | `studies/Perceptual Adaptation/README.md` | 34 | 38 |
 | `studies/README.md` | 20 | 20 |
@@ -3998,12 +3998,14 @@ U-7 and U-8 (Bertec script), U-6 (audit), Open question 3.
     `LogForcesArduinoSerial.m` calls `yline(hAx, …)`. Settle on an R2021a
     install: either the comment is wrong or `LogForces` breaks the R2021a
     rule.
-14. **NirsAutomaticity H-reflex (for Shuqi Liu).** Its README describes
-    concurrent H-reflex stimulation through the Arduino, but its protocol
-    scripts select only slot 8 (no stimulation) and slot 11. The claim was
-    left in place; `EXPERIMENT_SETUP.md` notes the mismatch.
-15. **SpinalAdapt after 2026-09-29.** Whether the first outside
-    participant's visit ran is not recorded. The docs now say "rebooting
-    (as of 2026-12)" without saying either way.
-16. **Arduino bench log.** `Troubleshooting_Arduino/force_data.csv`, the
-    source of the `threshFzUp` analysis, is not tracked. Where is it kept?
+14. _Resolved 2026-12-03 (user):_ NirsAutomaticity included no H-reflex
+    measurements. Its README, the `EXPERIMENT_SETUP.md` study row and
+    Arduino section, and the `README.md` tree no longer say it did.
+15. _Resolved 2026-12-03 (user):_ the 2026-09-29 SpinalAdapt visit (first
+    outside participant, with stroke) was completed; the SpinalAdapt
+    README status says so.
+16. _Partly resolved 2026-12-03:_ `force_data.csv` was the default output
+    name of `LogForcesArduinoSerial.m` when it was added (`51813cb`, July
+    2025), so the log is most likely that script's output; the user is not
+    certain. The file itself is still not tracked, and its location is
+    unknown.

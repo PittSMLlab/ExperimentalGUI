@@ -1,7 +1,7 @@
 # NirsAutomaticityProtocol
 
-fNIRS-based study of gait automaticity during treadmill walking with
-concurrent H-reflex stimulation. This was the primary thesis study
+fNIRS-based study of gait automaticity during treadmill walking. It
+included no H-reflex measurements. This was the primary thesis study
 for Shuqi Liu.
 
 ## Status
@@ -17,13 +17,10 @@ for Shuqi Liu.
 ## Paradigm
 
 Participants complete treadmill walking trials at varying speeds while
-prefrontal cortex oxygenation is recorded with an fNIRS headband and
-H-reflex responses are elicited via Arduino-triggered Digitimer DS8R
-stimulators.
+prefrontal cortex oxygenation is recorded with an fNIRS headband.
 
 **Instrumentation:** Bertec split-belt treadmill, Vicon motion
-capture, Artinis fNIRS headband, Arduino Uno + Digitimer DS8R
-stimulators.
+capture, Artinis fNIRS headband.
 
 ## Key Scripts
 
@@ -41,10 +38,7 @@ The three treadmill runners select GUI slot 8 (`HreflexOGWithAudio`,
 no stimulation) for overground trials and slot 11
 (`controlSpeedWithSteps_edit1_AudioCountDown`) for treadmill trials.
 The assessment dry run selects slot 10 (`NirsAutomaticityAssessment`).
-These scripts do not show how H-reflex stimulation was delivered; confirm
-with the lead.
 
 ## See Also
 
-[EXPERIMENT_SETUP.md](../../EXPERIMENT_SETUP.md),
-[HreflexStimArduino/README.md](../../HreflexStimArduino/README.md).
+[EXPERIMENT_SETUP.md](../../EXPERIMENT_SETUP.md).
