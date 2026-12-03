@@ -11,9 +11,9 @@ for full descriptions, study-usage details, and protocol-creation guidance.
 - `controlSpeedWithSteps_edit1_AudioCountDown` (slot 11) — split-belt
   treadmill with audio countdown; recommended base for new treadmill
   protocols
-- `HreflexOGWithAudio` (slots 8/16) — overground walking with H-reflex
-  triggers and audio speed feedback; recommended base for new overground
-  protocols
+- `HreflexOGWithAudio` (slots 8/16) — overground walking with audio
+  speed feedback; slot 16 adds H-reflex triggers and slot 8 does not.
+  Recommended base for new overground protocols
 
 **Use-case-specific** key controllers:
 
@@ -32,18 +32,21 @@ recommended as starting points for new protocols.
 | GUI Slot(s) | File | Summary |
 |---|---|---|
 | 1 | `controlSpeedWithSteps_edit1.m` | Basic split-belt; fixed profile, no self-selected calibration |
-| 2–4 | `controlSpeedWithSteps_selfSelect.m` | Primary split-belt controller; stride-synchronized updates |
-| 5 | `SelfSelectedSpeed.m` | Overground self-selected speed calibration |
-| 6 | `SelfSelectedSpeed_NumPad.m` | NumPad-input variant of self-selected speed calibration |
-| 7 | `controlSpeedWithSteps_selfSelect_OneClick.m` | Stride-based perceptual trial; ends on single click |
-| 8, 16 | `HreflexOGWithAudio.m` | Overground with H-reflex triggers and audio speed feedback |
-| 9 | `controlSpeedWithSteps_PercAdap.m` | Perceptual adaptation; time-based trial end |
+| 2–4 | `controlSpeedWithSteps_selfSelect.m` | Split-belt; stride-synchronized updates, self-selected `NaN` strides |
+| 5 | `SelfSelectedSpeed.m` | Treadmill; participant sets belt speed by position (cannot run) |
+| 6 | `SelfSelectedSpeed_NumPad.m` | Treadmill; experimenter sets belt speed by key (cannot run) |
+| 7 | `controlSpeedWithSteps_selfSelect_OneClick.m` | One-click perception trial; length set by strides |
+| 8, 16 | `HreflexOGWithAudio.m` | Overground with audio speed feedback; H-reflex triggers in slot 16 only |
+| 9 | `controlSpeedWithSteps_PercAdap.m` | Perception trial with a time-limited response window |
 | 10 | `NirsAutomaticityAssessment.m` | Overground alphabet dual-task with fNIRS event logging |
 | 11 | `controlSpeedWithSteps_edit1_AudioCountDown.m` | Split-belt with audio countdown cue at trial start |
-| 12 | `Dulce_grad_betarev2.m` | H-reflex gradient computation (grad project) |
+| 12 | `Dulce_grad_betarev2.m` | Speed profile with step-geometry computation (grad project; cannot run) |
 | 13 | `OGNBackTask.m` | Overground N-back cognitive dual-task (Wii remote input) |
 | 14 | `NirsHreflexArduinoOpenLoopWithAudio.m` | Split-belt with fNIRS events, Arduino-timed H-reflex, and audio feedback |
-| 15 | `controlSpeedWithSteps_WeberPerceptionFaster.m` | Weber perception; fast inter-stride updates |
+| 15 | `controlSpeedWithSteps_WeberPerceptionFaster.m` | Weber perception; 9 s response window, 3-stride ramp back |
+
+Slots 5, 6, and 12 cannot run: they call `openNexusIface` and
+`NexusGetFrame`, which exist neither in this repository nor in labTools.
 
 ## Utility Helpers
 
@@ -52,6 +55,9 @@ recommended as starting points for new protocols.
 | `generateNbackRestEventString.m` | `OGNBackTask` |
 | `generateNirsRestEventString.m` | `NirsAutomaticityAssessment` |
 | `nirsEvent.m` | `OGNBackTask`, `NirsAutomaticityAssessment`, `NirsHreflexArduinoOpenLoopWithAudio` |
+| `parseStimEcho.m` | `NirsHreflexArduinoOpenLoopWithAudio` |
+
+`testParseStimEcho.m` holds the unit tests for `parseStimEcho`.
 
 `nirsEvent(eventAudioKey, eventIdNirs, eventDisplayString, ...)` plays
 the audio cue keyed by `eventAudioKey`, logs `eventDisplayString` to
@@ -77,6 +83,7 @@ Inactive backup variants and experimental branches. Files are preserved here
 for reference and git history but are not part of the active controller set.
 
 - `NirsHreflexOpenLoopWithAudio.m` — MATLAB-timed H-reflex variant; pairs
-  with `HreflexStimArduino/Dual_Stim_Matlab.ino` (immediate-fire, no
-  on-board gait detection), not the current production firmware. Kept as
-  the fallback if the lab ever reverts to that firmware.
+  with `HreflexStimArduino/Dual_Stim_Matlab/Dual_Stim_Matlab.ino`
+  (immediate-fire, no on-board gait detection), not the current
+  production firmware. Kept as the fallback if the lab ever reverts to
+  that firmware.

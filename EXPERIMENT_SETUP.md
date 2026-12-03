@@ -28,11 +28,11 @@ requirements, see [README.md](README.md).
 | Study Folder | Status | Lead Experimenter(s) | Study Type | Primary Protocol Script |
 |---|---|---|---|---|
 | [`BrainWalk/`](studies/BrainWalk/README.md) | **Active — longitudinal** | Shuqi Liu, Jiwon Choi | Cognitive dual-task walking (N-back) | `BrainWalkProtocol.m` |
-| [`C3/`](studies/C3/README.md) | **Active** (~3 remaining; est. July 2026) | Nate Brantly | Stroke rehabilitation split-belt | `RunProtocol_C3.m`, `RunProtocol_C3_Session2Bouts.m` |
+| [`C3/`](studies/C3/README.md) | **Data collection complete** (2026-12) | Nate Brantly | Stroke rehabilitation split-belt | `RunProtocol_C3.m`, `RunProtocol_C3_Session2Bouts.m` |
 | [`NirsAutomaticityProtocol/`](studies/NirsAutomaticityProtocol/README.md) | **Completed** | Shuqi Liu | fNIRS + H-reflex + split-belt treadmill | `NirsAutomaticityStudyTMProtocol.m` |
-| [`Perceptual Adaptation/`](<studies/Perceptual Adaptation/README.md>) | **Completed** | Marcela Gonzalez-Rubio | Two-alternative forced choice perceptual adaptation | `GeneratePartialProfile.m` |
-| [`SpinalAdapt/`](studies/SpinalAdapt/README.md) | **Rebooting** (collection begins 2026-09-29) | Chase Rock | H-reflex spinal adaptation to split-belt (+ fNIRS) | `RunProtocol_SpinalAdaptBouts.m` (template; Pilot Study 2 original in `History-PilotStudy2/`) |
-| [`Weber Perception/`](<studies/Weber Perception/README.md>) | **Completed** | Marcela Gonzalez-Rubio | Perceptual discrimination thresholds | `GeneratePartialProfile.m` |
+| [`Perceptual Adaptation/`](<studies/Perceptual Adaptation/README.md>) | **Completed** | Marcela Gonzalez-Rubio | Two-alternative forced choice perceptual adaptation | No runner script (`GeneratePartialProfile.m` rebuilds a profile after a Wii remote failure) |
+| [`SpinalAdapt/`](studies/SpinalAdapt/README.md) | **Rebooting** (as of 2026-12) | Chase Rock | H-reflex spinal adaptation to split-belt (+ fNIRS) | `RunProtocol_SpinalAdaptBouts.m` (template; Pilot Study 2 original in `History-PilotStudy2/`) |
+| [`Weber Perception/`](<studies/Weber Perception/README.md>) | **Completed** | Marcela Gonzalez-Rubio | Perceptual discrimination thresholds | No runner script (`GeneratePartialProfile.m` rebuilds a profile after a Wii remote failure) |
 
 ### BrainWalk — Stability Notice
 
@@ -42,14 +42,15 @@ BrainWalk is a multi-year longitudinal study. Participants return for
 visits one year apart, and all procedures must be identical across
 visits and across all participants. **Do not make functional changes**
 to `BrainWalkProtocol.m` or to the controllers it invokes
-(`OGNBackTask`, `NirsAutomaticityAssessment`). Formatting changes are
-acceptable; logic changes are not.
+(`OGNBackTask`, `NirsAutomaticityAssessment`,
+`controlSpeedWithSteps_edit1_AudioCountDown`, `HreflexOGWithAudio`).
+Formatting changes are acceptable; logic changes are not.
 
 ### SpinalAdapt — Protocol Notes
 
 **Lead experimenter:** Chase Rock (post-doctoral fellow).
-**Key experimenters:** Shuqi Liu, Nate Brantly. Data collection
-begins 2026-09-29 with an outside pilot participant with stroke. The
+**Key experimenters:** Shuqi Liu, Nate Brantly. The study is
+rebooting (as of 2026-12), with its protocol still being refined. The
 study lead prefers "visit" rather than "session" for this study. See
 [studies/SpinalAdapt/README.md](studies/SpinalAdapt/README.md).
 
@@ -104,11 +105,9 @@ H-reflex timing is split between MATLAB and the Arduino: the Arduino
 owns the precise 50%-single-stance pulse timing, and
 `NirsHreflexArduinoOpenLoopWithAudio` sends a per-stride gate byte
 during the double support phase immediately preceding single-stance
-onset (a mid-stance send caused missed/mistimed stims and was fixed to
-send at onset; the send was then moved one phase earlier still, to the
-preceding double support, to further widen the margin — both fixes
-MATLAB-only, no firmware change). It also sends the start (`0`)/stop
-(`3`) handshake that runs the Arduino's state machine. See
+onset (never at onset or mid-stance, which leaves too little margin
+and risks missed or mistimed stims). It also sends the start
+(`0`)/stop (`3`) handshake that runs the Arduino's state machine. See
 [studies/SpinalAdapt/README.md](studies/SpinalAdapt/README.md) for the
 timing contract and the validation checklist to run before collection.
 
@@ -136,7 +135,7 @@ sensor's muscle (`NA` only for unused sensors). See
 
 **H-reflex M-wave monitor:** a separate, near-real-time tool helps the
 experimenter hold each leg's M-wave within ~±10% of its calibration
-baseline during a session, running in its own MATLAB instance so it
+baseline during a visit, running in its own MATLAB instance so it
 cannot perturb the control loop above. Built for SpinalAdapt but kept
 study-agnostic (outside `studies/SpinalAdapt/`) since other studies
 may adopt H-reflex measurement later. See
@@ -158,9 +157,10 @@ procedure, outputs, and open lab checks.
 
 ## Controller Reference
 
-The `controllers/` folder contains the active controllers listed below
-plus three supporting utility functions (`generateNbackRestEventString`,
-`generateNirsRestEventString`, `nirsEvent`). Inactive backup variants
+The `controllers/` folder contains the active controllers listed below,
+four supporting utility functions (`generateNbackRestEventString`,
+`generateNirsRestEventString`, `nirsEvent`, `parseStimEcho`), and the
+`testParseStimEcho` unit tests. Inactive backup variants
 have been moved to `controllers/Deprecated/` and are preserved there
 for reference.
 
@@ -171,9 +171,9 @@ for reference.
 - `controlSpeedWithSteps_edit1_AudioCountDown` (slot 11) — split-belt
   treadmill with audio countdown; recommended base for new treadmill
   protocols
-- `HreflexOGWithAudio` (slots 8/16) — overground walking with H-reflex
-  triggers and audio speed feedback; recommended base for new overground
-  protocols
+- `HreflexOGWithAudio` (slots 8/16) — overground walking with audio
+  speed feedback; slot 16 adds H-reflex triggers and slot 8 does not.
+  Recommended base for new overground protocols
 
 **Use-case-specific** key controllers:
 
@@ -187,24 +187,27 @@ All other controllers in the table below are study-specific or legacy
 variants and are not recommended as starting points for new protocols.
 
 GUI menu slot numbers correspond to `case` labels in
-`Execute_button_Callback` (AdaptationGUI.m lines 374–544).
+`Execute_button_Callback` (`AdaptationGUI.m`).
 
 | Menu Slot | Controller | Description | Used By |
 |---|---|---|---|
 | 1 | `controlSpeedWithSteps_edit1` | Basic split-belt controller; fixed speed profile without self-selected speed calibration phase. | General / standalone use |
-| 2–4 | `controlSpeedWithSteps_selfSelect` | Primary split-belt treadmill controller. Stride-synchronized belt updates; establishes self-selected speed baseline. Slot 2 = signed, 3 = unsigned, 4 = closed-loop. | General treadmill adaptation protocols |
-| 7 | `controlSpeedWithSteps_selfSelect_OneClick` | One-click-start variant; trial ends on single response. Used for stride-length based perceptual trials. | Perceptual Adaptation (stride-based) |
-| 9 | `controlSpeedWithSteps_PercAdap` | Perceptual adaptation variant; trial ends on click response, task length is time-based. | Perceptual Adaptation |
-| 11 | `controlSpeedWithSteps_edit1_AudioCountDown` | Split-belt controller with audio countdown cue at trial start. | BrainWalk (TM trials), C3 (TM trials) |
-| 15 | `controlSpeedWithSteps_WeberPerceptionFaster` | Weber perception variant; faster inter-stride update for threshold estimation. | Weber Perception |
-| 8 | `HreflexOGWithAudio` | Overground (no belt control) with H-reflex triggers and audio speed feedback. | BrainWalk (OG baseline), C3 (OG baseline), SpinalAdapt (6-min walk test) |
-| 16 | `HreflexOGWithAudio` | Same controller, second menu entry. Not currently used by an active study — SpinalAdapt's OG baseline trials were removed from the protocol design. | (unused) |
-| 14 | `NirsHreflexArduinoOpenLoopWithAudio` | Split-belt controller with fNIRS event markers, H-reflex stimulation, and audio feedback; records the running code generation in `datlog.protocolVersion`. | NirsAutomaticityProtocol, SpinalAdapt (calibration + all bout-based conditions) |
+| 2–4 | `controlSpeedWithSteps_selfSelect` | Split-belt treadmill controller with stride-synchronized belt updates; `NaN` profile entries make a belt self-selected. Slot 2 = signed, 3 = unsigned, 4 = closed-loop. | None currently (no protocol script) |
+| 7 | `controlSpeedWithSteps_selfSelect_OneClick` | One-click perception trial ("which leg is moving slower"): `NaN` profile entries mark a response window; trial length is set by strides. | Perceptual Adaptation (stride-based) |
+| 9 | `controlSpeedWithSteps_PercAdap` | Perception trial with timed responses: the response window closes on a click or after a time limit. | Perceptual Adaptation |
+| 11 | `controlSpeedWithSteps_edit1_AudioCountDown` | Split-belt controller with audio countdown cue at trial start. | BrainWalk, C3, and NirsAutomaticityProtocol (TM trials), SpinalAdapt (tied fastest-speed trial) |
+| 15 | `controlSpeedWithSteps_WeberPerceptionFaster` | Timed Weber perception trial: 9 s response window, then a ramp back to the profile over 3 strides. | Weber Perception |
+| 8 | `HreflexOGWithAudio` | Overground (no belt control) with audio speed feedback; no H-reflex stimulation. | BrainWalk (OG baseline), C3 (OG baseline), NirsAutomaticityProtocol (OG trials), SpinalAdapt (6-min walk test) |
+| 16 | `HreflexOGWithAudio` | Same controller with H-reflex triggers. Not used by an active study — SpinalAdapt's OG baseline trials were removed from the protocol design. | SpinalAdapt pilot history scripts only |
+| 14 | `NirsHreflexArduinoOpenLoopWithAudio` | Split-belt controller with fNIRS event markers, H-reflex stimulation, and audio feedback; records the running code generation in `datlog.protocolVersion`. | SpinalAdapt (calibration + all bout-based conditions) |
 | 10 | `NirsAutomaticityAssessment` | Overground alphabet dual-task assessment. Records responses and logs events. | BrainWalk, NirsAutomaticityProtocol |
-| 12 | `Dulce_grad_betarev2` | H-reflex gradient computation tool (grad project). | Standalone H-reflex analysis |
+| 12 | `Dulce_grad_betarev2` | Runs a speed profile and computes step geometry (grad project). Cannot run (see below). | None |
 | 13 | `OGNBackTask` | Overground N-back cognitive dual-task; plays audio stimuli and records Wii-remote responses. | BrainWalk |
-| 5 | `SelfSelectedSpeed` | Overground controller for self-selected walking speed calibration. | General calibration |
-| 6 | `SelfSelectedSpeed_NumPad` | NumPad-input variant of self-selected speed calibration. | General calibration |
+| 5 | `SelfSelectedSpeed` | Treadmill controller in which the participant sets belt speed by moving forward or back. Cannot run (see below). | None |
+| 6 | `SelfSelectedSpeed_NumPad` | Treadmill controller in which the experimenter sets belt speed by key. Cannot run (see below). | None |
+
+Slots 5, 6, and 12 cannot run: they call `openNexusIface` and
+`NexusGetFrame`, which exist neither in this repository nor in labTools.
 
 ---
 
@@ -231,20 +234,23 @@ studies/<StudyName>/
 
 **Step 2 — Write the profile generator**
 
-`generateProfiles_<StudyName>.m` must produce two Nx1 vectors:
-- `velL` — left belt speeds in mm/s for each stride
-- `velR` — right belt speeds in mm/s for each stride
+`generateProfiles_<StudyName>.m` must save two Nx1 vectors to a `.mat`
+file:
+- `velL` — left belt speeds in m/s for each stride
+- `velR` — right belt speeds in m/s for each stride
 
 A `NaN` at position k signals a self-paced stride: the controller holds
 or queries the current treadmill speed instead of commanding a preset
-value. Profiles are passed directly to the controller as arguments —
-there is no file-based loading at runtime.
+value. On Execute, `Execute_button_Callback` loads the file, converts
+the speeds to mm/s (`round(velL*1000)`), and passes them to the
+controller as arguments.
 
 ```matlab
-% Example: 50-stride baseline at 800 mm/s, then 100-stride adaptation
+% Example: 50-stride baseline at 0.8 m/s, then 100-stride adaptation
 % with 2:1 speed ratio, then 50-stride post-adaptation
-velL = [repmat(800, 50, 1);  repmat(800, 100, 1);  repmat(800, 50, 1)];
-velR = [repmat(800, 50, 1);  repmat(1600, 100, 1); repmat(800, 50, 1)];
+velL = [repmat(0.8, 50, 1); repmat(0.8, 100, 1); repmat(0.8, 50, 1)];
+velR = [repmat(0.8, 50, 1); repmat(1.6, 100, 1); repmat(0.8, 50, 1)];
+save('myProfile.mat', 'velL', 'velR');
 ```
 
 **Step 3 — Choose a controller**
@@ -270,9 +276,11 @@ If you created a new controller, register it in `AdaptationGUI`:
 
 `RunProtocol_<StudyName>.m` should:
 1. Open `AdaptationGUI` and obtain its `handles` struct
-2. For each trial block, set `handles.popupmenu1` (profile) and
-   `handles.popupmenu2` (controller) to the desired values, then call
-   `Execute_button_Callback` (or prompt the experimenter to click Execute)
+2. For each trial block, set the controller slot (`handles.popupmenu2`)
+   and the global `profilename` (profile file), call
+   `manualLoadProfile([], [], handles, profilename)`, then call
+   `AdaptationGUI('Execute_button_Callback', handles.Execute_button, [],
+   handles)` (or prompt the experimenter to click Execute)
 3. Use `questdlg` calls to pace the experimenter through the session and
    confirm readiness before each trial
 
@@ -299,11 +307,11 @@ three MATLAB path roots are listed in
 ### What this repo owns (editable here)
 
 `AdaptationGUI.m`/`.fig`, everything under `controllers/`, `studies/`,
-and `+utils/`, the top-level helpers (`FindKinHS`, `FindKinTO`,
-`smoothStop`, `parseEventsFromSpeeds`, `manualLoadProfile`, `nirsEvent`,
-the `generate*EventString` helpers, `NBackHelper`, `ISIRandMethod`), the
-standalone H-reflex tools in `HreflexMwaveMonitor/` and
-`HreflexMappingTool/`, and the `HreflexStimArduino/` firmware. Edits
+`+utils/`, and `diagnostics/`, the top-level helpers (`FindKinHS`,
+`FindKinTO`, `smoothStop`, `parseEventsFromSpeeds`,
+`manualLoadProfile`), the standalone H-reflex tools in
+`HreflexMwaveMonitor/` and `HreflexMappingTool/`, and the
+`HreflexStimArduino/` firmware. Edits
 here are subject to the per-study stability rules above (BrainWalk
 logic frozen; C3 and SpinalAdapt require coordination with the lead
 experimenter).
@@ -315,16 +323,17 @@ experimenter).
 | Vicon DataStream SDK v1.11.0 (`.NET`; `ViconDataStreamSDK_DotNET.dll`) | `C:\Program Files\Vicon\DataStream SDK\Win64\dotNET\` | `ViconDataStreamSDK.DotNET.Client`, `MyClient.GetFrame`, `MyClient.GetMarkerGlobalTranslation`, `MyClient.GetDeviceOutputValue` |
 | Vicon Nexus MATLAB SDK | `W:\Nathan\ViconNexusSDK\MATLAB\` (server drive; distinct from DataStream SDK) | `ViconNexus` class — used by Nexus pipeline scripts (e.g. `GenerateHreflexRecruitmentCurves.m`); not called directly by ExperimentalGUI |
 | Bertec treadmill comm layer | `C:\Users\Public\Documents\MATLAB\HMRLhardware\TreadmillInterface\` (lab PC) | `getPayload`, `sendTreadmillPacket`, `readTreadmillPacket`, `openTreadmillComm`, `getCurrentData` |
-| labTools post-processing | `C:\Users\cntctsml\Documents\GitHub\labTools\` | `dataMotion.processAndFillMarkerGapsSession`, `dataMotion.exportSessionToC3D` |
+| labTools | `C:\Users\cntctsml\Documents\GitHub\labTools\` | `dataMotion.processAndFillMarkerGapsSession`, `dataMotion.exportSessionToC3D` (post-processing); `Hreflex.extractSnippets`, `Hreflex.computeAmplitudes` (M-wave monitor) |
+| BTK (`btk*`) | installed separately (location varies by PC) | `btkReadAcquisition`, `btkGetAnalogs` — used only by `HreflexMwaveMonitor` replay and `diagnostics/auditHreflexStimTiming` |
 | Artinis Oxysoft (fNIRS) COM API | installed application | `actxserver('OxySoft.OxyApplication')` |
 | Digitimer DS8R COM API | installed DS8R control software | `actxserver('DigitimerDS8R.DS8RController')`, `GetState`, `SetState`, `Trigger` — used only by `HreflexMappingTool` |
 | Arduino H-reflex firmware | running device (source in `HreflexStimArduino/`) | serial `0`/`1`/`2`/`3` handshake |
 
 Changing the treadmill packet contract, the DataStream marker/device
-names, or the `dataMotion.*` signatures requires edits in the lab-PC
+names, or the labTools signatures requires edits in the lab-PC
 MATLAB tree or the labTools repo — not here. The Arduino serial
 handshake is co-owned with the firmware (see the H-reflex timing
-contract in [README.md](README.md) and `CLAUDE.md`).
+contract in [CLAUDE.md](CLAUDE.md)).
 
 ### Toolbox requirements
 
@@ -335,9 +344,12 @@ toolbox). The exceptions:
 
 - **Statistics and Machine Learning Toolbox** — required by the N-back
   ISI generators (`GenerateNBackSequence`, `GenerateNBackSequence_3back`,
-  `NBackHelper`), which use `histfit` and `normrnd`.
+  `NBackHelper`), which use `histfit` and `normrnd`; also by the
+  `diagnostics/` scripts (`prctile`, `range`) and
+  `SelfSelectedSpeed_NumPad` (`range`).
 - **Instrument Control Toolbox** — only the legacy `serial()` COM paths
-  in `AdaptationGUI` use it; the active `serialport` API does not.
+  in `AdaptationGUI` and `HreflexOGWithAudio` use it; the active
+  `serialport` API does not.
 - **Signal Processing Toolbox** — optional for `HreflexMappingTool`'s
   10–500 Hz display band-pass (`butter`/`filtfilt`); without it the
   tool falls back to DC removal and warns.
@@ -346,9 +358,10 @@ toolbox). The exceptions:
 
 - `NexusGetFrame` and `openNexusIface` are not found in this repo, in
   labTools, in the DataStream SDK, or in the Nexus MATLAB SDK naming.
-  They appear only in legacy code paths in `Dulce_grad_betarev2.m` and
-  `SelfSelectedSpeed.m` and are presumed dead or lab-PC-only custom
-  wrappers.
+  Outside `archive/` and `controllers/Deprecated/` they appear only in
+  `Dulce_grad_betarev2.m`, `SelfSelectedSpeed.m`, and
+  `SelfSelectedSpeed_NumPad.m` (slots 12, 5, and 6) and are presumed
+  dead or lab-PC-only custom wrappers.
 
 ---
 
@@ -410,7 +423,7 @@ before capture begins.
 
 ## Other Instrumentation
 
-### Artenis fNIRS Headband
+### Artinis fNIRS Headband
 
 Used in the BrainWalk study to record prefrontal cortex oxygenation
 during cognitive dual-task walking. The headband is synchronized with
@@ -482,10 +495,12 @@ right button to indicate perceived faster belt.
 
 ### Arduino H-Reflex Stimulator
 
-Used in SpinalAdapt and NirsAutomaticityProtocol. The Arduino
-interface is in `HreflexStimArduino/`. Stimulation timing is triggered
-by the `NirsHreflexArduinoOpenLoopWithAudio` and `HreflexOGWithAudio`
-controllers.
+Used in SpinalAdapt. The NirsAutomaticityProtocol README also describes
+H-reflex stimulation, but that study's protocol scripts select only
+slot 8 (no stimulation) and slot 11, so how it was delivered is an open
+question. The Arduino interface is in `HreflexStimArduino/`. Stimulation
+timing is triggered by the `NirsHreflexArduinoOpenLoopWithAudio` (slot
+14) and `HreflexOGWithAudio` (slot 16) controllers.
 
 **Hardware:** Arduino Uno + two Digitimer DS8R constant-current
 stimulators. The Arduino reads force-plate Fz voltage on analog pins
@@ -500,7 +515,7 @@ the complete step-by-step upload procedure (board: Arduino Uno;
 baud rate: 115200).
 
 **Stimulus intensity calibration:** Performed at the start of each
-session using the calibration trials in `RunProtocol_SpinalAdaptBouts.m`
+visit using the calibration trials in `RunProtocol_SpinalAdaptBouts.m`
 (`runWalkingCalibrations.m`). The experimenter adjusts DS8R output
 current until H-reflex responses of approximately 10–20% of maximum
 M-wave are observed in the EMG signal.

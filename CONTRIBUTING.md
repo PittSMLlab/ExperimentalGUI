@@ -33,7 +33,7 @@ ExperimentalGUI separates concerns across three layers:
 | GUI | `AdaptationGUI.m/.fig` | Experimenter interface |
 | Controllers | `controllers/` | Real-time speed-control variants |
 | Studies | `studies/` | Experiment-specific protocol scripts |
-| Utilities | `+utils/` | Packet formatting, gait detection, archival |
+| Utilities | `+utils/` | Data archival, walk-test speed, datlog tables ([README](+utils/README.md)) |
 | Diagnostics | `diagnostics/` | One-off hardware and system diagnostic scripts |
 
 For guidance on creating a new experimental protocol, see
@@ -48,8 +48,8 @@ calls: `OGNBackTask`, `NirsAutomaticityAssessment`,
 `controlSpeedWithSteps_edit1_AudioCountDown`, `HreflexOGWithAudio`.
 Style/formatting edits are acceptable; logic changes are not.
 
-**C3** (~3 participants remaining) is also active. Consult the PI
-before making functional changes to scripts in `studies/C3/`.
+**C3** data collection is complete (2026-12). Consult the PI before
+making functional changes to scripts in `studies/C3/`.
 
 ### Audio Cue Assets
 
@@ -517,7 +517,7 @@ them as clickable hyperlinks in the documentation browser.
 
 ```matlab
 function events = getEventsFromForces(vGRF, sampleRate, options)
-%GETEVENTSfromforces Detect heel-strike and toe-off events from
+%GETEVENTSFROMFORCES Detect heel-strike and toe-off events from
 % vertical GRF signals.
 %
 %   Applies a threshold to the vertical ground-reaction force to
@@ -645,11 +645,38 @@ obvious.
 
 ## Third-Party Code
 
-`fun/ext/BTK/` is an unmodified external library. **Do not edit it.**
+BTK (`btk*` functions) is an external library that is not part of this
+repository. `HreflexMwaveMonitor/` C3D replay and
+`diagnostics/auditHreflexStimTiming.m` use it. **Do not edit it.**
 Changes will be overwritten when BTK is updated.
 
 ---
 
 ## Testing
 
-ExperimentalGUI has no automated test suite.
+ExperimentalGUI has function-based test suites (`functiontests`) for its
+hardware-free code. Nothing covers the controllers' real-time loops, so
+those still need a lab dry run. Run each command from the repository root.
+
+Do not use `addpath(genpath(pwd))`: a local `scratch/` folder, if
+present, can shadow MATLAB's dialogs and the controllers.
+
+```bash
+matlab -batch "addpath(pwd); results = runtests('testBuildDatlogFrameTable.m'); assertSuccess(results)"
+
+matlab -batch "addpath(pwd, fullfile(pwd,'controllers')); results = runtests('controllers/testParseStimEcho.m'); assertSuccess(results)"
+
+matlab -batch "addpath(pwd, fullfile(pwd,'HreflexMwaveMonitor')); results = runtests({'HreflexMwaveMonitor/testAssembleLiveChunk.m','HreflexMwaveMonitor/testComputeMwaveAlert.m','HreflexMwaveMonitor/testComputeMwaveTolerance.m','HreflexMwaveMonitor/testMapHreflexAnalogChannels.m'}); assertSuccess(results)"
+```
+
+The other three monitor suites also need labTools' `fun` folder; replace
+`<labTools>` with its location:
+
+```bash
+matlab -batch "addpath(pwd, fullfile(pwd,'HreflexMwaveMonitor'), '<labTools>\fun'); results = runtests({'HreflexMwaveMonitor/testDetectStimArtifactOnline.m','HreflexMwaveMonitor/testHreflexMwaveMonitorReplay.m','HreflexMwaveMonitor/testRunHreflexMwaveMonitorLive.m'}); assertSuccess(results)"
+```
+
+One real-C3D replay test is skipped unless the
+`HREFLEX_REPLAY_TEST_C3D` environment variable names a calibration C3D.
+The scripts named `test*` in `studies/NirsAutomaticityProtocol/` are
+manual hardware checks, not unit tests.

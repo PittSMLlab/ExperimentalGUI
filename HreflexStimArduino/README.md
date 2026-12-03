@@ -12,14 +12,14 @@ the gait cycle during split-belt treadmill walking.
 | Path | Purpose | Status |
 |---|---|---|
 | `triggerStimWithGaitStateMachine_SpeedIndependent/` | Autonomous gait-event detection with per-stride MATLAB gating | **Current production** |
-| `Dual_Stim_Matlab/` | MATLAB sends explicit per-stride trigger commands; no on-board gait detection | Alternative (MATLAB-driven) |
+| `Dual_Stim_Matlab/` | MATLAB sends explicit per-stride trigger commands; no on-board gait detection | Frozen fallback (MATLAB-driven) |
 | `deprecated/Working_triggerStimWithGaitStateMachine/` | Earlier state-machine iteration (superseded Dec 2025) | Deprecated |
 | `deprecated/Dual_Stims*.ino` | Early bilateral-stimulation sketches | Deprecated |
 
 The current production sketch is
-`triggerStimWithGaitStateMachine_SpeedIndependent.ino`. Use
-`Dual_Stim_Matlab` when you want MATLAB to control the stimulation timing
-directly rather than delegating gait-event detection to the Arduino.
+`triggerStimWithGaitStateMachine_SpeedIndependent.ino`. `Dual_Stim_Matlab`,
+in which MATLAB controls the stimulation timing directly, is a frozen
+bench/emergency fallback only; do not extend it.
 
 Each sketch has exactly one matching MATLAB controller — using the wrong
 pairing means either the Arduino's state machine never starts (no `0`/`3`
@@ -123,23 +123,21 @@ channel** as a newline-terminated CSV record:
 A gate is dropped, rather than fired off-target or carried into a later
 stride, when it is still pending more than `pctSSLateTolerance` past its 50%
 target (the acceptance window, ±5% by default) or when its expected
-single-stance onset never arrives within `durGateMaxAgeFactor × estSS`
-(1.5× the live single-stance estimate — e.g., a missed contralateral
-toe-off; a fixed 2000 ms bound before 2026-09-14 risked expiring a
-legitimate gate in slow clinical gait while also being long enough to
-carry a gate across two stalled strides — see
-`studies/SpinalAdapt/README.md`'s 2026-09-14 fix) — see
-`triggerStimulation()` in the sketch. A dropped gate is a **safe skipped
-stim**, never a mistimed one. As of 2026-09-14, a gate still pending when
-command `3` stops the state machine is also echoed as a `D` record
-instead of being silently cleared, so `studies/SpinalAdapt/README.md`'s
-accounting identity (check 2 in the dry-run acceptance list) holds even
-for a trial stopped mid-stance. This guard only fires once a gate is
-*pending*; it does not, by itself, protect against the gait-event state
-machine silently missing a toe-off and stalling `phase` for a stride,
-which is a different failure mode with the same symptom (a
-carried-forward, wrong-stride stim) — see `studies/SpinalAdapt/README.md`'s
-2026-09-14 fix for that root cause and the per-leg debounce fix.
+single-stance onset never arrives within `durGateMaxAgeFactor × estSS` (1.5×
+the live single-stance estimate, so the bound tracks slow clinical gait
+without carrying a gate across stalled strides; e.g., a missed contralateral
+toe-off) — see `triggerStimulation()` in the sketch. A dropped gate is a
+**safe skipped stim**, never a mistimed one. As of 2026-09-14, a gate still
+pending when command `3` stops the state machine is also echoed as a `D`
+record instead of being silently cleared, so
+`studies/SpinalAdapt/README.md`'s accounting identity (check 2 in the
+dry-run acceptance list) holds even for a trial stopped mid-stance. This
+guard only fires once a gate is *pending*; it does not, by itself, protect
+against the gait-event state machine silently missing a toe-off and stalling
+`phase` for a stride, which is a different failure mode with the same
+symptom (a carried-forward, wrong-stride stim) — see
+`studies/SpinalAdapt/README.md`'s 2026-09-14 fix for that root cause and the
+per-leg debounce fix.
 
 `NirsHreflexArduinoOpenLoopWithAudio.m` drains these **non-blocking** off
 its control loop (reads only bytes already buffered; a serial hiccup is
@@ -169,11 +167,10 @@ step/timestamp to align H-reflex events during post-processing.
 > — this is the direct signature of the state machine resetting mid-trial
 > (see the wire-width note above). This sentinel does **not** catch the
 > counter falling behind without resetting (still increasing, just too
-> slowly) — the 2026-09-08 pilot's failure mode (see
-> `studies/SpinalAdapt/README.md`'s 2026-09-14 fix). A separate
-> stride-count-deficit watchdog added then compares each leg's `ardStep`
-> increment against MATLAB's own ipsilateral step-count increment between
-> consecutive echoes and warns if the Arduino falls behind;
+> slowly; see `studies/SpinalAdapt/README.md`'s 2026-09-14 fix). A separate
+> stride-count-deficit watchdog compares each leg's `ardStep` increment
+> against MATLAB's own ipsilateral step-count increment between consecutive
+> echoes and warns if the Arduino falls behind;
 > `diagnostics/auditHreflexStimTiming.m` runs the equivalent check offline
 > against the matching C3D, which is the more sensitive ground-truth version
 > of the same test.
@@ -336,17 +333,17 @@ clean enough to drive the firmware's gait-event state machine.
 **Firmware prerequisite:** in production, `logForceData()` — the function
 that streams raw force bits to MATLAB — is commented out at its call site
 inside `updateGaitEventStateMachine()` in
-`triggerStimWithGaitStateMachine_SpeedIndependent.ino` (currently line 297),
-so this script receives nothing against the production build. Before running
-it: uncomment that one line (**not** the differently named, argument-less
-`logForceCSV()` stub near the top of `loop()`, which does not exist as a
-function and will not compile) and re-flash. **Re-comment the line and
-re-flash the production build again before any participant session** — left
-streaming on, `logForceData()` sends a record every `intervalLog` (5 ms)
-from inside the stim control loop, and `Serial.print` blocks once the
-64-byte UART TX buffer fills, which can stall `loop()` and
-`triggerStimulation()` — the same failure class as the timing incidents
-above. Run with the DS8R disconnected or at zero output current.
+`triggerStimWithGaitStateMachine_SpeedIndependent.ino`, so this script
+receives nothing against the production build. Before running it: uncomment
+that one line (**not** the differently named, argument-less `logForceCSV()`
+stub near the top of `loop()`, which does not exist as a function and will
+not compile) and re-flash. **Re-comment the line and re-flash the production
+build again before any participant session** — left streaming on,
+`logForceData()` sends a record every `intervalLog` (5 ms) from inside the
+stim control loop, and `Serial.print` blocks once the 64-byte UART TX buffer
+fills, which can stall `loop()` and `triggerStimulation()` — the same
+failure class as the timing incidents above. Run with the DS8R disconnected
+or at zero output current.
 
 1. Set the `namePort` variable at the top of the script to match the Arduino
    COM port (e.g., `"COM4"`).
@@ -375,24 +372,25 @@ If force traces look flat or noisy:
 
 **Bits-to-newtons calibration (open, updated 2026-09-17):**
 `threshFzUp = 30` bits is **not** "~30 bits above baseline" — analysis of
-the archived bench log `Troubleshooting_Arduino/force_data.csv` (July 2025,
-42/43 clean stances) puts it at **~25.5% of that log's median peak stance
-force** (117-119 bits; 30/118 = 25.4%), with negligible baseline noise (sd
-0.09 bits, so `threshFzDown = 2` sits ~20 sd above it — noise is not the
-binding constraint in that log). Converting to newtons needs a scale
-estimate: the Arduino Uno's ADC is 10-bit (0-5 V, 1024 counts), and if the
-force-plate DAQ's analog conditioning maps its full range to that span, each
-count is roughly (range in N) / 1024 — for a ±10 kN Bertec Fz range, ~9.8
-N/bit, call it **~10 N/bit**. Applying that scale to the threshold itself
-(not to peak stance, which was 118 bits, not 30): `threshFzUp` = 30 bits x
-~10 N/bit =~ 300 N, matching the 09-08-pilot- derived estimate below
-(280-320 N, from `estSS` bias and miss rate — an independent method) to
-within its own uncertainty. Because `threshFzUp` is fixed in bits, the
-fraction of peak force at which stance registers scales *inversely* with
-participant weight: ~22% of peak for a heavy/fast walker (09-02, 1377 N
-peak) up to ~54% for a light one (09-16, 563 N peak) — at ~54% of peak,
-heel-strike registration lag grows and perceived double support collapses
-(see `studies/SpinalAdapt/README.md`'s 2026-09-14 and 2026-09-17 entries).
+the archived bench log `Troubleshooting_Arduino/force_data.csv` (not in this
+repository; July 2025, 42/43 clean stances) puts it at **~25.5% of that
+log's median peak stance force** (117-119 bits; 30/118 = 25.4%), with
+negligible baseline noise (sd 0.09 bits, so `threshFzDown = 2` sits ~20 sd
+above it — noise is not the binding constraint in that log). Converting to
+newtons needs a scale estimate: the Arduino Uno's ADC is 10-bit (0-5 V, 1024
+counts), and if the force-plate DAQ's analog conditioning maps its full
+range to that span, each count is roughly (range in N) / 1024 — for a ±10 kN
+Bertec Fz range, ~9.8 N/bit, call it **~10 N/bit**. Applying that scale to
+the threshold itself (not to peak stance, which was 118 bits, not 30):
+`threshFzUp` = 30 bits x ~10 N/bit =~ 300 N, matching the 09-08-pilot-
+derived estimate below (280-320 N, from `estSS` bias and miss rate — an
+independent method) to within its own uncertainty. Because `threshFzUp` is
+fixed in bits, the fraction of peak force at which stance registers scales
+*inversely* with participant weight: ~22% of peak for a heavy/fast walker
+(09-02, 1377 N peak) up to ~54% for a light one (09-16, 563 N peak) — at
+~54% of peak, heel-strike registration lag grows and perceived double
+support collapses (see `studies/SpinalAdapt/README.md`'s 2026-09-14 and
+2026-09-17 entries).
 
 Analysis of the 2026-09-08 pilot separately puts the firmware's *effective*
 stance-entry threshold at roughly 280-320 N of a ~940-1350 N peak stance

@@ -13,7 +13,8 @@ speed profile vectors (`velL`, `velR`), and calls the selected controller
 function, passing the profiles as arguments.
 
 ### Data Loading Pipeline
-Speed profiles (`velL`, `velR`) are Nx1 column vectors in **m/s**
+Speed profiles (`velL`, `velR`) are per-stride vectors in **m/s** (Nx1
+columns; the two `GeneratePartialProfile.m` scripts save row vectors),
 generated and saved to disk by `generateProfiles_*` scripts inside each
 study's folder. `Execute_button_Callback` converts to mm/s
 (`round(velL*1000)`) only at the call-site boundary, immediately before
@@ -27,22 +28,24 @@ step.
 ### Processing Pipeline
 Every controller function follows the same template:
 
-1. **Initialize** — open Vicon (`NexusGetFrame`) and treadmill
-   (`sendTreadmillPacket`) connections, allocate the `datlog` struct,
-   create animated-line plots for real-time feedback.
+1. **Initialize** — connect the Vicon DataStream SDK client
+   (`MyClient`) and, for treadmill controllers, the treadmill
+   (`openTreadmillComm`), allocate the `datlog` struct, create
+   animated-line plots for real-time feedback.
 2. **Main loop** (`while ~STOP`) — each iteration:
-   - Poll Vicon: `NexusGetFrame` → extract ankle/hip/pelvis marker
-     positions and velocities.
-   - Detect gait events: heel strike via `FindKinHS` (local maximum of
-     limb angle); toe-off via vertical marker velocity / force-plate Fz
-     threshold.
+   - Poll Vicon: `MyClient.GetFrame()`, then read the force plates
+     and any marker positions the controller needs.
+   - Detect gait events: treadmill controllers use a force-plate Fz
+     threshold; the overground `HreflexOGWithAudio` detects swing from
+     the ankle markers.
    - On ipsilateral toe-off: advance the profile index, call
      `getPayload` to format the 64-byte treadmill packet, send via
      `sendTreadmillPacket`.
    - Append event timestamps and kinematic parameters to log arrays.
 3. **Teardown** — on STOP: save `datlog` as a timestamped `.mat` file
-   to `datlogs/`, then call `utils.transferData` to archive to the
-   server.
+   to `datlogs/`. Controllers do not archive; each study's transfer
+   script copies the data to the server afterward through
+   `utils.transferDataSess`.
 
 ### Key Patterns
 
@@ -65,7 +68,9 @@ separate): `buildtime`, `session_name`, `errormsgs`, `messages`,
 (frame #, U Time, Rfz, Lfz, Relative Time), `stepdata.{RHS,LHS,RTO,
 LTO}data` (Step#, U Time, frame #, Relative Time), `inclineang`,
 `speedprofile.{velL,velR}`, `TreadmillCommands.{read,sent}` (RBS, LBS,
-angle, U Time, Relative Time) and `.firstSent`, `audioCues`,
+angle, U Time, Relative Time) and `.firstSent`, `audioCues` (labTools
+reads its `audio_instruction_message` and `startInRelativeTime`, and
+for perception trials `start`/`stop`),
 `stim.{L,R}` (Step#, StimDelayTarget(ms), GateSendTime) plus the
 additive `stim.deviceEcho`, `stim.deviceDrop`, `diagnostics`, and
 (slot 14 only) `protocolVersion` fields (see the H-reflex timing
@@ -87,13 +92,13 @@ calls: `OGNBackTask`, `NirsAutomaticityAssessment`,
 `controlSpeedWithSteps_edit1_AudioCountDown`, `HreflexOGWithAudio`.
 Style/formatting edits are acceptable; logic changes are not.
 
-**C3** — active (~3 participants remaining; est. completion July 2026).
+**C3** — data collection complete (2026-12).
 Lead: Nate Brantly (doctoral thesis); co-experimenter: Anna Annello.
 Functional changes require care; consult the user before modifying
 protocol scripts.
 
-**SpinalAdapt** — rebooting; data collection begins 2026-09-29 (the
-first outside participant, with stroke). Lead: Chase Rock
+**SpinalAdapt** — rebooting (as of 2026-12); the protocol design is
+still being refined. Lead: Chase Rock
 (post-doctoral fellow); key experimenters: Shuqi Liu, Nate Brantly.
 Primary protocol: `studies/SpinalAdapt/RunProtocol_SpinalAdaptBouts.m`.
 The study lead prefers **"visit"**, not "session", in SpinalAdapt
@@ -348,8 +353,8 @@ All other style rules apply, including:
   discouraged `display`. Suppress stray unsuppressed expressions and
   use an explicit `disp(...)` when console output is intended.
 - Section banners: this file uses exemplar-style full-width
-  `% ====` banners (see `GetInfoGUI.m`) to group callbacks into
-  logical panels, in place of `%%` headers, because GUIDE callbacks
+  `% ====` banners (see labTools' `GetInfoGUI.m`) to group callbacks
+  into logical panels, in place of `%%` headers, because GUIDE callbacks
   are independent top-level functions rather than sequential phases.
 
 GUIDE callbacks keep their fixed `(hObject, eventdata, handles)`

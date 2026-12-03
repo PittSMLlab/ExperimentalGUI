@@ -118,6 +118,8 @@ GIT
   completed, historical records that have not been approved for updating:
   skip them entirely and never edit them, including their `README.md`
   files in batch 8. Their tier rows still read C or O.
+  **Amended at the batch 8 plan gate (2026-12-03):** by user instruction
+  the three `README.md` files may be edited; the `.m` files stay skipped.
 - **Line-endings hazard, clarified:** the index is LF for every text file
   (`.gitattributes`: `* text=auto`); the working tree is CRLF through
   `core.autocrlf=true`, except the 18 files listed under
@@ -176,6 +178,26 @@ recorded here so later doc edits can be reconciled at merge.
   step counters), with history and a lab check. Adds 3 rows to the file
   table (V3/V4 runners, V4 generator).
 
+### Batch 8 edits to the D files
+
+A trial merge of `5e7a4ea` into the batch 8 tree is clean. The branch's
+line ranges and its "stop" cue sentences were not edited.
+
+- **`CLAUDE.md`:** profile vector shape; Processing Pipeline (DataStream
+  SDK calls, event detection, no controller-side archiving); the
+  `audioCues` subfields labTools reads; C3 and SpinalAdapt status
+  sentences; labTools' `GetInfoGUI.m`.
+- **`EXPERIMENT_SETUP.md`:** study status rows; BrainWalk Stability Notice
+  (4 controllers); controller reference and slot descriptions; protocol
+  guide (m/s, run-time loading, script steps); dependency tables and
+  toolbox notes; Arduino section; Oxysoft procedure restructured.
+- **`studies/SpinalAdapt/README.md`:** status; gate-send and date/time
+  history condensed; "after 2026-09-29" wording; line-number references;
+  untracked bench log; M-wave monitor live-run status.
+
+At the merge, update the status sentences ("the protocol design is still
+being refined") for the V3/V4 protocols (FUTURE W-2).
+
 ## BrainWalk call graph
 
 **Dispatch (V).** `studies/BrainWalk/BrainWalkProtocol.m` drives the GUI
@@ -194,8 +216,8 @@ for every trial: `handles.popupmenu2.set('Value',N)` →
 
 **Doc reconciliation (V).** The code reaches all **4** controllers.
 CLAUDE.md, CONTRIBUTING.md and `studies/BrainWalk/README.md` are right;
-EXPERIMENT_SETUP.md "BrainWalk — Stability Notice" (2 controllers) is
-wrong.
+EXPERIMENT_SETUP.md "BrainWalk — Stability Notice" (2 controllers) was
+wrong (fixed in M1 batch 8).
 
 **Edges (V).**
 
@@ -2780,6 +2802,17 @@ Branch-new files (not rows): `studies/SpinalAdapt/RunProtocol_SpinalAdaptBoutsV3
 
 Each claim resolved from code at `7d38294` (V unless marked).
 
+**Fixed in M1 batch 8 (2026-12-03)**, except the two F-file comments
+(`manualLoadProfile.m` doc block, the `DataSheetPageToPrint.m` line number),
+left for batch 10. The rows below record the state at `7d38294`. Further
+mismatches fixed in that batch: controller descriptions for slots 2-4, 5, 6,
+7, 9, 12 and 15; slot 8 and 11 users; `Dual_Stim_Matlab` offered as a
+general alternative; its path in `controllers/README.md`; the M-wave
+monitor's live-run status in the SpinalAdapt README;
+`GeneratePartialProfile` described as a protocol runner or generator;
+`CONTRIBUTING.md` third-party section (BTK is not in this repo) and its
+example H1 line; "Artenis" (Artinis).
+
 | Claim | Code evidence | Docs to fix |
 |---|---|---|
 | **Profile units.** CLAUDE.md: `velL`/`velR` saved in m/s, converted at the call site. README/EXPERIMENT_SETUP: mm/s. **Code: m/s on disk; controllers get mm/s.** | `AdaptationGUI.m` › `Execute_button_Callback` passes `round(velL*1000)` (slot 6 passes `velL*1000` with no `round`); `studies/SpinalAdapt/generateProfiles_SpinalAdaptBouts.m` doc block says m/s; `RunProtocol_SpinalAdaptBouts.m` `mmPerM = 1000; % m/s to mm/s, as AdaptationGUI converts`; `studies/C3/generateProfiles_C3.m` uses `utils.extractSpeedsNMWT` (m/s); `HreflexOGWithAudio` comment "velL/R is in mm/s" | `README.md` Data Loading ("Nx1 vectors in mm/s"); `EXPERIMENT_SETUP.md` protocol-creation step 2 (mm/s; its `repmat(800,…)` example would command 800 m/s); `manualLoadProfile.m` doc block (says mm/s; its own plot axis says m/s — F tier, comment edit allowed). CLAUDE.md "Nx1 column vectors" is wrong for both `GeneratePartialProfile.m` (row vectors) |
@@ -3142,25 +3175,25 @@ All other non-PyAdaptationGUI text files: `i/lf w/crlf` (153; 154 with
 
 ### Markdown line counts
 
-| File | Lines |
-|---|---|
-| `studies/SpinalAdapt/README.md` | 961 |
-| `CONTRIBUTING.md` | 655 |
-| `EXPERIMENT_SETUP.md` | 489 |
-| `HreflexStimArduino/README.md` | 444 |
-| `CLAUDE.md` | 382 |
-| `HreflexMwaveMonitor/README.md` | 240 (227 after M1) |
-| `HreflexMappingTool/README.md` | 194 |
-| `README.md` | 129 |
-| `archive/README.md` | 99 |
-| `controllers/README.md` | 82 |
-| `studies/BrainWalk/README.md` | 47 |
-| `studies/C3/README.md` | 41 |
-| `studies/NirsAutomaticityProtocol/README.md` | 38 |
-| `studies/Weber Perception/README.md` | 36 |
-| `studies/Perceptual Adaptation/README.md` | 34 |
-| `studies/README.md` | 20 |
-| `+utils/README.md` | new in M1 batch 2: 41 |
+| File | At M0 | After M1 batch 8 |
+|---|---|---|
+| `studies/SpinalAdapt/README.md` | 961 | 957 |
+| `CONTRIBUTING.md` | 655 | 682 |
+| `EXPERIMENT_SETUP.md` | 489 | 524 |
+| `HreflexStimArduino/README.md` | 444 | 449 |
+| `CLAUDE.md` | 382 | 387 |
+| `HreflexMwaveMonitor/README.md` | 240 | 228 |
+| `HreflexMappingTool/README.md` | 194 | 195 |
+| `README.md` | 129 | 139 |
+| `archive/README.md` | 99 | 99 |
+| `controllers/README.md` | 82 | 89 |
+| `studies/BrainWalk/README.md` | 47 | 47 |
+| `studies/C3/README.md` | 41 | 39 |
+| `studies/NirsAutomaticityProtocol/README.md` | 38 | 50 |
+| `studies/Weber Perception/README.md` | 36 | 43 |
+| `studies/Perceptual Adaptation/README.md` | 34 | 38 |
+| `studies/README.md` | 20 | 20 |
+| `+utils/README.md` | new in M1 batch 2 | 41 |
 
 ### F-tier over-long lines (recorded, not fixed)
 
@@ -3381,7 +3414,7 @@ milestone; style and documentation changes in separate commits.
 | 5 | `HreflexMappingTool/HreflexMappingTool.m`, `HreflexStimArduino/LogForcesArduinoSerial.m`, SpeedIndependent `.ino` | L, O | 3 | `.ino`: comments and leading indentation only (no `arduino-cli`) — **done** (M1, 2026-12-03) |
 | 6 | `studies/SpinalAdapt/` current `.m` (`History-PilotStudy1/2` skipped: frozen archive) | L | 5 | doc blocks, comments, W list — **done** (M1, 2026-12-03) |
 | 7 | Completed studies: `studies/C3` only (`NirsAutomaticityProtocol`, `Perceptual Adaptation`, `Weber Perception` and `UDPPythonExample.txt` skipped by user; see [decisions](#decisions-recorded-at-the-m0-plan-gate-2026-12-02)) | C | 5 `.m` | doc blocks, comments, W list; no compaction — **done** (M1, 2026-12-03) |
-| 8 | Documentation: all O/D `.md` except the three skipped study folders (fix [Contradictions](#contradictions); log D deltas against [Branch doc deltas](#branch-doc-deltas); link `+utils/README.md` from `README.md` and `CONTRIBUTING.md`) | O, D | 13 | documentation-only commits |
+| 8 | Documentation: all O/D `.md` (fix [Contradictions](#contradictions); log D deltas against [Branch doc deltas](#branch-doc-deltas); link `+utils/README.md` from `README.md` and `CONTRIBUTING.md`); the three completed-study READMEs added at the batch 8 plan gate | O, D | 16 | documentation-only commits — **done** (M1, 2026-12-03) |
 | 9 | After the spinaladapt merge: `controllers/NirsHreflexArduinoOpenLoopWithAudio.m` + V3/V4 scripts | D → L | 4 | re-tier at the merge, then L rules; carry batch 6's doc and comment fixes into the V3/V4 runners, which copy `RunProtocol_SpinalAdaptBouts.m` |
 | 10 | **F batch (last):** the 22 F files | F | 22 | full-line comments, leading indentation, trailing whitespace, blank lines only |
 
@@ -3501,6 +3534,22 @@ over-long `.m` lines in the batch are the 2 in
 [Style residue](#style-residue); line endings unchanged. No test suite
 covers these files and nothing was run on hardware.
 
+**M1 batch 8 results.** `style(M1-docs)` (`82406ab`), then
+`doc(M1-docs)`. Documentation only: no `.m`, `.ino`, F or X file was
+edited, added, renamed or deleted. The style commit rewraps five Markdown
+files (mostly `HreflexStimArduino/README.md`) and turns the Oxysoft
+procedure in `EXPERIMENT_SETUP.md` into a nested list; the word sequence of
+every file it touches is identical to `b82decc` (list and quote markers
+ignored). The doc commit fixes the [Contradictions](#contradictions),
+checks the controller tables against the GUI cases and doc blocks, updates
+the C3 and SpinalAdapt statuses, adds the test commands to
+`CONTRIBUTING.md`, and condenses the history under
+[Removed history](#removed-history). `+utils/README.md` needed no edit.
+Verified: all 106 relative Markdown links and anchors resolve; line endings
+unchanged; trial merge with `spinaladapt-v3-v4-protocols` (`5e7a4ea`)
+clean. checkcode and the test suites were not run, since no `.m` file
+changed.
+
 **Comma spacing (later batches).**
 
 - Comma spacing is not on the W list. The user approved it for the tier O
@@ -3510,7 +3559,9 @@ covers these files and nothing was run on hardware.
   it. Batch 5 applied it to `LogForcesArduinoSerial.m` (O); the L
   mapping tool needed none, and `.ino` code may not be edited. Batch 6
   needed none (its only unspaced commas are size specs). Batch 7 applied
-  it to the C3 files (tier C), approved at the batch 7 plan gate.
+  it to the C3 files (tier C), approved at the batch 7 plan gate. Batch 8
+  needed none: the only unspaced commas in the docs are inside inline
+  code.
 - Convention used in batches 1–3: `arguments`-block size specs stay
   tight (`(1,1)`, `(:,1)`), as in CONTRIBUTING's example; other commas
   take a space, except before `+`, `-` or a quote inside `[]` or `{}`
@@ -3518,7 +3569,7 @@ covers these files and nothing was run on hardware.
 
 ## Style residue
 
-Known style items left in place. M1 batches 1–7 edited no F files. In
+Known style items left in place. M1 batches 1–8 edited no F files. In
 batches 1, 2, 4, 6 and 7 no W-list item was skipped as unsafe; batch 5
 skipped the `.GetState` calls (row below). Batch 3 skipped as
 unsafe the wraps that would fall inside `[]`, `{}` or a string, and the
@@ -3528,7 +3579,7 @@ wraps of 10 `%#ok` pragma lines (rows below); the commas it skipped
 | Batch | Where | Item | Size | Why left |
 |---|---|---|---|---|
 | 1 | `hreflexSourceReplayC3D.m`, `mapHreflexAnalogChannels.m`, `promptHreflexBaseline.m`, `promptHreflexMuscle.m`, `runHreflexMwaveMonitor.m` | No space after commas in `{'SOL','MG','LG'}` and `{'R','L'}` | 8 commas skipped | Hazard rule: no whitespace added next to a quote inside `{}` |
-| 1 | `HreflexMwaveMonitor/README.md` | Lines over 76 characters | 22 table rows, 1 link line | Markdown table rows and the link cannot wrap |
+| 1 | `HreflexMwaveMonitor/README.md` | Lines over 76 characters | 22 table rows (the link line was wrapped in batch 8) | Markdown table rows cannot wrap |
 | 1 | `createMonitorFigure.m`, `stepHreflexMonitor.m` | Snippet window constants defined in both files | 2 files | Sharing them is a refactor (FUTURE M-7) |
 | 1 | `createMonitorFigure.m`, `updateMonitorFigure.m` | Line widths, text position, reference-line styles | 2 files | Plot layout, self-explanatory at the call |
 | 1 | Monitor tests, `generateSyntheticHreflexTrial.m` | Test vectors and expected outputs, `rng` seeds, one-off fixture values | — | Test data; names would make the tests harder to read |
@@ -3565,11 +3616,15 @@ wraps of 10 `%#ok` pragma lines (rows below); the commas it skipped
 | 7 | `RunProtocol_C3.m` (a `disp` string), `transferDataAndSaveC3D_PC2_C3.m` (the `inputdlg` prompts) | Code lines over 76 characters inside `[]` or `{}` | 2 lines | Wrap rule |
 | 7 | C3 files | `=` not aligned in assignment groups; unnamed literals (speed fractions, stride and ramp counts, break durations, slot numbers); literal `\` in hard-coded paths; no `arguments` blocks | — | Declined at the plan gate or not on the W list |
 | 7 | Both C3 runners | Near-duplicate `switch` cases; the C3S24–C3S28 list repeated 9 times in `Session2Bouts` | — | Tier C: no compaction |
+| 8 | 13 of the 15 changed `.md` files (this file excluded) | Table rows over 76 characters | 128 rows | Markdown table rows cannot wrap |
+| 8 | `CONTRIBUTING.md`, `README.md`, `HreflexStimArduino/README.md` | Lines over 76 characters in fenced blocks | 7 lines | Commands and paths are copied verbatim |
+| 8 | `EXPERIMENT_SETUP.md` (Table of Contents), `studies/SpinalAdapt/README.md` | Link lines over 76 characters | 2 and 2 lines | A link cannot wrap |
+| 8 | Markdown inline code | No space after commas, e.g. `serialport('COM4',115200)` | — | Quotes source or identifiers |
 
 ## Removed history
 
 Historical notes longer than 3 lines that were removed or condensed. The
-full text is at `42abfc7`.
+full text is at `42abfc7` unless a row says otherwise.
 
 | File | Anchor | Gist |
 |---|---|---|
@@ -3591,6 +3646,11 @@ full text is at `42abfc7`.
 | `studies/SpinalAdapt/generateProfiles_SpinalAdaptBouts.m` | header | Revisions of 2026-09-18: familiarization removed; tied fastest-speed trial added (150% of 6MWT, 125% with a 3-stride ramp from 2026-09-29); control bouts split into PreAdaptFast/PreAdaptSlow; split bouts renamed AdaptSplit; PostAdaptSlow added; both fast-leg split profiles generated for the two-visit protocol |
 | `studies/SpinalAdapt/generateProfiles_SpinalAdaptBouts.m` | `%% Build Tied Fastest Trial Profile` | The 2026-09-29 ramp addition; kept as the reason for ramping in the profile rather than changing the shared controller |
 | `studies/C3/RunProtocol_C3.m`, `RunProtocol_C3_Session2Bouts.m` | header | Author and creation-date tags (NWB; 04 Sep. 2024 and 30 Mar. 2025). The first runner's header said the ID, speeds and slow leg were typed in at the top of the script; dialogs replaced that. Full text at `d27e8fa` |
+| `EXPERIMENT_SETUP.md` | SpinalAdapt — Protocol Notes | The gate byte was first sent at mid-stance (missed and mistimed stims), then at single-stance onset, then in the preceding double support, all MATLAB-only; kept as a do-not-send-later constraint. Full text at `b82decc` |
+| `studies/SpinalAdapt/README.md` | Protocol Notes, H-reflex stimulation timing | Same gate-send history. Full text at `b82decc` |
+| `studies/SpinalAdapt/README.md` | Protocol Notes, Date/time modernization | The 2026-07 replacement of `now`/`datestr`/`clock`/`etime` calls with no behavior change; the two deliberate exceptions are kept. Full text at `b82decc` |
+| `studies/SpinalAdapt/README.md` | Status | Announcement that collection would begin 2026-09-29 with the first outside participant, who has stroke (see Open question 15). Full text at `b82decc` |
+| `HreflexStimArduino/README.md` | Device Stim Echo | Why the fixed 2000 ms gate-expiry bound was replaced on 2026-09-14; the SpinalAdapt README's 2026-09-14 fix still records it. Full text at `b82decc` |
 
 ## Lab verification
 
@@ -3658,6 +3718,10 @@ Per batch: each L file changed, and what to dry-run.
 - **M1 batch 7:** none; the batch has no L files. The C3 code-line edits
   (comma spacing, wraps, indentation) leave the parse trees identical to
   `d27e8fa` and were not run on hardware.
+
+- **M1 batch 8:** none; documentation only. At the next use, confirm in
+  the lab the restructured Oxysoft procedure and the new protocol-script
+  steps in `EXPERIMENT_SETUP.md`.
 
 ## FUTURE candidates
 
@@ -3775,11 +3839,17 @@ complete, so these matter mainly if the scripts are reused.
 | T-5 | Transfer failures only warn (`transferDataSess` catches them and its status is ignored). For matched controls, `transferData_PC1_C3` looks for a profile folder under the control's own ID, which the runners do not create, so that pair warns | S | Low | Low |
 | T-6 | `transferDataAndSaveC3D_PC2_C3`: runs `eval` on dialog text and errors at `answer{1}` on cancel; the prompt says *Trials to copy*, but the list only limits the C3D export | S | Low | Low |
 
+### Documentation (M1 batch 8)
+
+| ID | Item | Effort | Value | Risk |
+|---|---|---|---|---|
+| W-1 | Fill the `[TODO]` hardware sections of `EXPERIMENT_SETUP.md` and the wiring TODO in `HreflexStimArduino/README.md` | M | Med | Low |
+| W-2 | At the spinaladapt merge, reconcile the SpinalAdapt status sentences (`CLAUDE.md`, `EXPERIMENT_SETUP.md`, `README.md`, `studies/README.md`, SpinalAdapt README) with the V3/V4 protocols | S | Med | Low |
+
 ## Open questions
 
-1. **CLAUDE.md "the repo is CRLF".** The index is LF; only the working
-   tree is CRLF (18 exceptions). Reword the hazard in CLAUDE.md /
-   CONTRIBUTING.md at the docs batch?
+1. _Resolved in M1 batch 8:_ no document outside this file says the repo
+   is CRLF, so `CLAUDE.md` and `CONTRIBUTING.md` need no rewording.
 2. **`DataSheetPageToPrint.m`** tells the experimenter to edit
    `randomization_order` in F `NirsAutomaticityAssessment.m` per
    participant. How should that per-participant edit coexist with F?
@@ -3803,8 +3873,8 @@ complete, so these matter mainly if the scripts are reused.
 8. **labTools working tree.** 235 uncommitted paths, including the BTK
    removal; `hreflexSourceReplayC3D` and `auditHreflexStimTiming` call
    `btk*`. Baseline suite 4 depends on this state.
-9. **`studies/SpinalAdapt/README.md` `loadTrials.m:196`** points into
-   labTools (U whether still accurate).
+9. _Resolved in M1 batch 8:_ the `loadTrials.m` line was still accurate
+   in the labTools working tree; the reference no longer uses a line number.
 10. **Lab-PC path (U).** `controllers/AudioInstructionsMP3/` and
     `studies/BrainWalk/BrainWalk-n-back-stimulus/` must be on the lab-PC
     MATLAB path (files are loaded by bare name).
@@ -3820,3 +3890,12 @@ complete, so these matter mainly if the scripts are reused.
     `LogForcesArduinoSerial.m` calls `yline(hAx, …)`. Settle on an R2021a
     install: either the comment is wrong or `LogForces` breaks the R2021a
     rule.
+14. **NirsAutomaticity H-reflex (for Shuqi Liu).** Its README describes
+    concurrent H-reflex stimulation through the Arduino, but its protocol
+    scripts select only slot 8 (no stimulation) and slot 11. The claim was
+    left in place; `EXPERIMENT_SETUP.md` notes the mismatch.
+15. **SpinalAdapt after 2026-09-29.** Whether the first outside
+    participant's visit ran is not recorded. The docs now say "rebooting
+    (as of 2026-12)" without saying either way.
+16. **Arduino bench log.** `Troubleshooting_Arduino/force_data.csv`, the
+    source of the `threshFzUp` analysis, is not tracked. Where is it kept?

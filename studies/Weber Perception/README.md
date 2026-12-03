@@ -28,8 +28,15 @@ capture, Wii remote.
 
 | Script | Purpose |
 |---|---|
-| `GeneratePartialProfile.m` | Speed profile generator |
+| `GeneratePartialProfile.m` | Builds a partial profile to resume a condition after the Wii remote stops working |
 | `participantEligibility.m` | Participant screening and eligibility check |
+| `participantEligibilityFaster.m`, `participantEligibilitySlowest.m` | Eligibility check variants |
+| `participantEligibility*_Backup02-23-2022.m` | Dated backups |
+| `datlogSummarizeTemp.m` | Summarizes one datlog for the eligibility check |
+| `probeColorMap.m` | Color map for probe sizes |
+
+The GUI controller for this study is slot 15
+(`controlSpeedWithSteps_WeberPerceptionFaster`).
 
 ## See Also
 

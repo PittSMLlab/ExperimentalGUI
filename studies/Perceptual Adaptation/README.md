@@ -27,7 +27,11 @@ capture, Wii remote.
 
 | Script | Purpose |
 |---|---|
-| `GeneratePartialProfile.m` | Speed profile generator for partial adaptation trials |
+| `GeneratePartialProfile.m` | Builds a partial profile to resume a condition after the Wii remote stops working |
+
+Per the controller reference in `EXPERIMENT_SETUP.md`, this study used
+GUI slot 7 (`controlSpeedWithSteps_selfSelect_OneClick`) and slot 9
+(`controlSpeedWithSteps_PercAdap`).
 
 ## See Also
 

@@ -6,9 +6,7 @@ Brantly's doctoral thesis project.
 
 ## Status
 
-**Active.** Approximately 3 control participants remain (6 visits
-total; each control completes two visits). Estimated completion:
-early July 2026.
+**Data collection complete** (2026-12).
 
 Consult the PI before making functional changes to any script in
 this folder.

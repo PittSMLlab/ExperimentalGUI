@@ -7,11 +7,10 @@ stimulators at a fixed phase of the gait cycle.
 
 ## Status
 
-**Rebooting; data collection begins 2026-09-29** with an outside pilot
-participant with stroke — the first participant from outside the lab
-and the first participant with stroke to run the two-visit protocol
-(`SAST##_V01`/`_V02`; see Two-Visit Protocol below). The internal lab
-pilots before it (2026-09 `SAYA##` visits) validated the H-reflex
+**Rebooting (as of 2026-12);** the protocol design is still being refined.
+The two-visit protocol includes participants with stroke
+(`SAST##_V01`/`_V02`; see Two-Visit Protocol below). The internal lab pilots
+(2026-09 `SAYA##` visits) validated the H-reflex
 timing path; open items are tracked under Validation Before Collection.
 
 ## Experimenters
@@ -285,13 +284,11 @@ ignored. Checked against the SAYA90 and SAYA91 datlogs with labTools'
   sends command `0` once before the main loop to start the Arduino's
   state machine, a per-stride gate byte (`1`/`2`) during the double
   support phase immediately preceding single-stance onset, and command
-  `3` in the closing routine to stop the state machine. Earlier code
-  waited until mid-stance to send the gate, which left too little margin
-  before the Arduino's 50% trigger and caused missed or mistimed stims
-  under control-loop jitter; later code moved the send to single-stance
-  onset, and it was moved earlier still, to the preceding double
-  support, to further widen the margin — all MATLAB-only, no firmware
-  change. Display work was also moved off the control loop's hot path
+  `3` in the closing routine to stop the state machine. Do not send it
+  later, at single-stance onset or mid-stance: that leaves too little margin
+  before the Arduino's 50% trigger (mid-stance sends caused missed or
+  mistimed stims under control-loop jitter). Display work was also moved off
+  the control loop's hot path
   (`drawnow limitrate`, reusable `animatedline` markers, throttled
   textbox updates). Both sides estimate single-stance duration via an
   EWMA (`alpha = 0.70`), with each candidate duration clamped to
@@ -522,8 +519,8 @@ ignored. Checked against the SAYA90 and SAYA91 datlogs with labTools'
     lands late by about half that bias. A steady EWMA cannot hold a
     constant positive bias through continuous walking, so this is
     heel-strike registration lag from `threshFzUp` — which settles the
-    09-14/09-17 open question and makes the threshold calibration below
-    the top timing item after 2026-09-29.
+    09-14/09-17 open question and makes the threshold calibration below the
+    top open timing item.
   - *Accounting:* every bout trial was one echo short — the final
     gate's pulse fired (Vicon trigger) but its echo was discarded by the
     teardown `flush(portArduino)`. Echoes are drained before that flush
@@ -531,8 +528,9 @@ ignored. Checked against the SAYA90 and SAYA91 datlogs with labTools'
 - **Firmware threshold analysis (2026-09-17, no `.ino` change made):**
   quantified the open bits-to-newtons calibration item below using the
   one archived Arduino bit-domain log
-  (`HreflexStimArduino/Troubleshooting_Arduino/force_data.csv`, July
-  2025): baseline noise is negligible (sd 0.09 bits, `threshFzDown = 2`
+  (`HreflexStimArduino/Troubleshooting_Arduino/force_data.csv`, not in this
+  repository; July 2025): baseline noise is negligible (sd 0.09 bits,
+  `threshFzDown = 2`
   sits ~20 sd above it), and `threshFzUp = 30` bits is **~25.5% of
   median peak stance force** (117–119 bits), not "~30 bits above
   baseline" as the prior guidance implied — corroborating the 09-14
@@ -552,23 +550,20 @@ ignored. Checked against the SAYA90 and SAYA91 datlogs with labTools'
   once, not twice. Decision rule for that pass: target `threshFzUp` at
   ≤15% of the lightest expected participant's peak stance force, floored
   at ≥10× the bench-measured baseline sd of the *current* plates
-  (the archived 0.09-bit figure is 14 months old and `.ino:31-33`'s own
-  TODO warns left-plate noise may now be worse), and re-check the
+  (the archived 0.09-bit figure is 14 months old and the sketch's own TODO
+  at `threshFzUp` warns left-plate noise may now be worse), and re-check the
   `estSS`-vs-`durSS` bias above after any change. The SAYA91 report
   (`Data\SAYA91\Visit01\Results\`) works this rule through to ≈55 N (5
   bits at the inferred ~10 N/bit; 43.9 kg design mass). **Priority raised
   2026-09-18:** the ground truth above measured this bias as the cause
   of late stim placement; lighter paretic-limb loading and slower belts
-  in participants with stroke should enlarge it. Kept deliberately
-  after 2026-09-29, with its own re-flash and dry run, rather than
-  changing a validated flash the week of the first outside
-  participant.
-- **Date/time modernization (2026-07):** `now`/`datestr`/`clock`/`etime`
-  calls in `NirsHreflexArduinoOpenLoopWithAudio.m` were replaced with
-  `datetime`/`char`/`tic`-`toc` equivalents to clear MATLAB Code
-  Analyzer warnings, with no change to trial behavior, timing, or the
-  saved datlog. Two categories are deliberately left as-is with a
-  `%#ok` suppression rather than converted: (1) the hot-path fields
+  in participants with stroke should enlarge it. Deliberately deferred to
+  its own re-flash and dry run rather than changing a validated flash just
+  before the then-scheduled 2026-09-29 collection start.
+- **Date/time modernization (2026-07):**
+  `NirsHreflexArduinoOpenLoopWithAudio.m` deliberately keeps two kinds of
+  legacy date/time call, suppressed with `%#ok`, rather than converting them
+  to `datetime`: (1) the hot-path fields
   that store a raw serial date number consumed by in-loop datenum
   arithmetic (`RTOTime`/`LTOTime`/`RHSTime`/`LHSTime`, `stim.{L,R}`
   GateSendTime, `commSendTime`, `messages`, `framenumbers`/`forces`/
@@ -577,9 +572,8 @@ ignored. Checked against the SAYA90 and SAYA91 datlogs with labTools'
   per-frame `datetime` construction cost to the stim control loop; and
   (2) the teardown `etime(datevec(...))` relative-time columns that
   labTools' `SyncDatalog` reads in seconds, where a `datetime`-based
-  replacement was measured to differ by up to ~5e-5 s from the
-  original — small, but not the bit-identical match those columns
-  need. Genuine storage-format modernization for both is deferred to a
+  replacement differs by up to ~5e-5 s, not the bit-identical match those
+  columns need. Storage-format modernization for both is deferred to a
   coordinated ExperimentalGUI + labTools change.
 
 ## Validation Before Collection
@@ -598,7 +592,7 @@ confirm:
   measured on the Vicon clock, placement is consistently late (mean
   ~54% at fast walking; ~30% of pulses outside 50 ± 5%, more at slow
   speed) — see the stim-timing entry above; replicated 2026-09-24 (+2.5
-  to +6.2 pp); fix via the `threshFzUp` calibration after 2026-09-29.
+  to +6.2 pp); fix pending the `threshFzUp` calibration.
 - **Loop timing** — review `datlog.diagnostics.loopSegMs` (median, p95,
   max) and `gateLeadMs*` (positive = gate arrived that many ms *before*
   single-stance onset; expect roughly a double-support duration of lead).
@@ -715,8 +709,8 @@ on the Vicon clock, target 50 ± 5%; `HreflexStimArduino/README.md`
 acceptance steps 4-5) was first run on 2026-09-18 and failed for ~30%
 of pulses at fast walking, all late (see the stim-timing entry above).
 **Still unvalidated:** a live lab dry run of the H-Reflex M-Wave
-Monitor tool (below) — it is replay-validated against real prior
-calibration data but not yet run live in the lab.
+Monitor tool (below) — it is replay-validated against real prior calibration
+data but has not completed a full live run in the lab (see its README).
 
 ## Study History
 
@@ -841,8 +835,9 @@ script now uses labTools' full muscle list (as `loadTrials.m` does)
 and a short-name-safe check; the 09-18 workaround (every sensor except
 SOL/TAP entered as `NA`) is no longer needed. Validated headless on the
 real script: the full list now runs with results identical to the
-workaround's, and `SABH02` `Trial03` is unchanged. (`loadTrials.m:196`
-has the same latent `(1:4)` check but never reaches it, since its list
+workaround's, and `SABH02` `Trial03` is unchanged. (labTools' `loadTrials.m`
+EMG-list check has the same latent `(1:4)` check but never reaches it, since
+its list
 already includes the thigh muscles.) Since 2026-09-29 the dialog's
 default sensor list is the SpinalAdapt layout, `LSOL RSOL LLG RLG LPER
 RPER LTA RTA LBF RBF LVL RVL LRF NA RRF sync1`; a participant's saved
