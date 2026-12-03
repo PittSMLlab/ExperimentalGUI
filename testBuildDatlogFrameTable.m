@@ -2,10 +2,10 @@ function tests = testBuildDatlogFrameTable()
 %TESTBUILDDATLOGFRAMETABLE Unit tests for BUILDDATLOGFRAMETABLE.
 %
 %   Hardware-free validation of the consolidated per-frame datlog view:
-%   builds small synthetic datlogs (5 frames) covering the happy path,
-%   each optional source's join rule, and the legacy/absent-field
-%   defaults that make the helper safe to run on already-collected
-%   datlogs. Run with: runtests('testBuildDatlogFrameTable').
+% builds small synthetic datlogs (5 frames) covering the happy path,
+% each optional source's join rule, and the legacy/absent-field
+% defaults that make the helper safe to run on already-collected
+% datlogs. Run with: runtests('testBuildDatlogFrameTable').
 %
 % Inputs:
 %   None
@@ -22,7 +22,20 @@ tests = functiontests(localfunctions);
 end
 
 function testHappyPathRowCountAndTimeline(testCase)
-%TESTHAPPYPATHROWCOUNTANDTIMELINE Row count/frame#/relTime pass through.
+%TESTHAPPYPATHROWCOUNTANDTIMELINE Row count and timeline.
+%
+%   The table has one row per force frame, in time order, with frame
+% numbers and relTime passed through from forces.data.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies: None
+%
+% See also BUILDDATLOGFRAMETABLE.
 
 datlog = makeBaseDatlog();
 frameTable = utils.buildDatlogFrameTable(datlog);
@@ -36,7 +49,19 @@ verifyEqual(testCase, frameTable.relTime, ...
 end
 
 function testHappyPathForcesColumns(testCase)
-%TESTHAPPYPATHFORCESCOLUMNS Rfz/Lfz pass through from forces.data.
+%TESTHAPPYPATHFORCESCOLUMNS Force columns.
+%
+%   Rfz and Lfz pass through from forces.data.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies: None
+%
+% See also BUILDDATLOGFRAMETABLE.
 
 datlog = makeBaseDatlog();
 frameTable = utils.buildDatlogFrameTable(datlog);
@@ -47,7 +72,19 @@ verifyEqual(testCase, frameTable.Lfz, datlog.forces.data(:, 4));
 end
 
 function testBeltSpeedReadNearestJoin(testCase)
-%TESTBELTSPEEDREADNEARESTJOIN Bertec-reported speeds join per frame.
+%TESTBELTSPEEDREADNEARESTJOIN Reported belt speeds.
+%
+%   Bertec-reported belt speeds and incline join one row per frame.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies: None
+%
+% See also BUILDDATLOGFRAMETABLE.
 
 datlog = makeBaseDatlog();
 uTime   = datlog.forces.data(:, 2);
@@ -65,9 +102,21 @@ verifyEqual(testCase, frameTable.inclineRead, angle);
 end
 
 function testReadRowOffsetByOneFrameStillNearestJoins(testCase)
-%TESTREADROWOFFSETBYONEFRAMESTILLNEARESTJOINS A read logged slightly
-%off its matching force frame still lands on the closer frame (mirrors
-%the controller's real pre-/post-increment frameind write-order skew).
+%TESTREADROWOFFSETBYONEFRAMESTILLNEARESTJOINS Skewed read times.
+%
+%   A read logged slightly off its matching force frame still lands on
+% the closer frame (mirrors the controller's real pre-/post-increment
+% frameind write-order skew).
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies: None
+%
+% See also BUILDDATLOGFRAMETABLE.
 
 datlog = makeBaseDatlog();
 uTime  = datlog.forces.data(:, 2);
@@ -87,8 +136,20 @@ verifyEqual(testCase, frameTable.beltSpeedRRead, RBS);
 end
 
 function testBeltSpeedCommandedCausalHold(testCase)
-%TESTBELTSPEEDCOMMANDEDCAUSALHOLD Commanded speed holds the last known
-%value and never looks ahead to a future command.
+%TESTBELTSPEEDCOMMANDEDCAUSALHOLD Causal hold.
+%
+%   Commanded speed holds the last known value and never looks ahead to
+% a future command.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies: None
+%
+% See also BUILDDATLOGFRAMETABLE.
 
 datlog = makeBaseDatlog();
 uTime  = datlog.forces.data(:, 2);
@@ -105,7 +166,20 @@ verifyEqual(testCase, frameTable.beltSpeedLCmd, [400;400;900;900;900]);
 end
 
 function testGaitEventFrameJoin(testCase)
-%TESTGAITEVENTFRAMEJOIN Stepdata events land on their exact frame#.
+%TESTGAITEVENTFRAMEJOIN Gait event placement.
+%
+%   Stepdata events land on their exact frame#; a field that is present
+% but empty gives an all-false column.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies: None
+%
+% See also BUILDDATLOGFRAMETABLE.
 
 datlog   = makeBaseDatlog();
 frameNum = datlog.forces.data(:, 1);
@@ -127,8 +201,20 @@ verifyEqual(testCase, frameTable.isLTO, false(5, 1));
 end
 
 function testGaitEventIgnoresUnfilledPadRow(testCase)
-%TESTGAITEVENTIGNORESUNFILLEDPADROW A preallocated-but-never-filled
-%all-zero stepdata row (frame# = 0) is dropped, not matched.
+%TESTGAITEVENTIGNORESUNFILLEDPADROW Preallocated pad rows.
+%
+%   A preallocated-but-never-filled all-zero stepdata row (frame# = 0)
+% is dropped, not matched.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies: None
+%
+% See also BUILDDATLOGFRAMETABLE.
 
 datlog   = makeBaseDatlog();
 frameNum = datlog.forces.data(:, 1);
@@ -144,8 +230,20 @@ verifyEqual(testCase, sum(frameTable.isRHS), 1);
 end
 
 function testStimGateNearestJoin(testCase)
-%TESTSTIMGATENEARESTJOIN A stim gate send lands on its nearest frame
-%with the matching delay target; the opposite side stays all-false.
+%TESTSTIMGATENEARESTJOIN Stim gate placement.
+%
+%   A stim gate send lands on its nearest frame with the matching delay
+% target; the opposite side stays all-false.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies: None
+%
+% See also BUILDDATLOGFRAMETABLE.
 
 datlog = makeBaseDatlog();
 uTime  = datlog.forces.data(:, 2);
@@ -164,9 +262,21 @@ verifyEqual(testCase, frameTable.stimGateR, false(5, 1));
 end
 
 function testLegacyDatlogMissingOptionalFields(testCase)
-%TESTLEGACYDATLOGMISSINGOPTIONALFIELDS A datlog with only forces.data
-%(no TreadmillCommands/stepdata/stim, as in an older log) still builds
-%a valid table with every optional column defaulted.
+%TESTLEGACYDATLOGMISSINGOPTIONALFIELDS Legacy datlog.
+%
+%   A datlog with only forces.data (no TreadmillCommands, stepdata or
+% stim, as in an older log) still builds a valid table with every
+% optional column defaulted.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies: None
+%
+% See also BUILDDATLOGFRAMETABLE.
 
 datlog = makeBaseDatlog();
 
@@ -182,8 +292,20 @@ verifyTrue(testCase, all(isnan(frameTable.stimDelayTargetL)));
 end
 
 function testMissingForcesThrowsError(testCase)
-%TESTMISSINGFORCESTHROWSERROR An absent or empty forces.data is a hard
-%error: it is the one truly required field.
+%TESTMISSINGFORCESTHROWSERROR Missing forces.data.
+%
+%   An absent or empty forces.data is a hard error: it is the one truly
+% required field.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies: None
+%
+% See also BUILDDATLOGFRAMETABLE.
 
 verifyError(testCase, @() utils.buildDatlogFrameTable(struct()), ...
     'buildDatlogFrameTable:MissingForces');
@@ -200,7 +322,7 @@ function datlog = makeBaseDatlog()
 %MAKEBASEDATLOG Build a minimal 5-frame synthetic datlog for testing.
 %
 %   Returns just datlog.forces.data (the only required field), so each
-%   test augments it with whatever optional fields it needs to exercise.
+% test augments it with whatever optional fields it needs to exercise.
 %
 % Inputs:
 %   None

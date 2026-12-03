@@ -1,15 +1,33 @@
-%% Troubleshoot Bertec Treadmill Force Plates Noise Issue
-% author: NWB
-% date (created): 10 May 2025
-% purpose: to process and analyze all data from the test of treadmill force
-% plate noise without running the treadmill belts or stepping on the
-% treadmill at all (i.e., just baseline drift).
+%TROUBLESHOOTBERTECTREADMILLFORCEPLATEDRIFT Force plate noise analysis.
+%
+%   Processes and analyzes all data from the 2025 test of Bertec
+% treadmill force plate noise, recorded without running the belts or
+% stepping on the treadmill (i.e., baseline drift only). Reads every CSV
+% export in a hard-coded Vicon folder, saves a force histogram per plate
+% per condition, and plots the signal mean, standard deviation and
+% non-zero sample rate over time and by condition.
+%
+%   Author: NWB
+%   Date created: 10 May 2025
+%
+% Inputs:
+%   None (script; paths, recording times and condition names are
+%   hard-coded)
+%
+% Outputs:
+%   None returned; saves histogram .png and .fig files and leaves the
+%   figures open
+%
+% Toolbox Dependencies:
+%   Statistics and Machine Learning Toolbox (range)
+%
+% See also READMATRIX, HISTOGRAM, POLYFIT.
 
 %% Identify All CSV Files to Process & Analyze
 cd(['Z:\Nathan\BertecTreadmillAndForcePlates\' ...
     '20250510_BertecTreadmillForcePlatesTest\Vicon']);
-filesCSV    = dir('*.csv');          % all CSV files in current directory
-numFilesCSV = numel(filesCSV);      % number of CSV files
+filesCSV    = dir('*.csv');
+numFilesCSV = numel(filesCSV);
 
 %% Extract Quality Metrics from CSV Files
 % time of the recording from the start of the treadmill in minutes
@@ -28,7 +46,7 @@ colPin3      = 29;   % CSV column: Pin 3 voltage (V)
 mVPerV       = 1000; % unit conversion
 sampleRateHz = 1000; % Vicon Nexus recording rate (Hz)
 numHdrLines  = 5;    % number of header lines in Vicon CSV export
-for fi = 1:numFilesCSV              % for each CSV file, ...
+for fi = 1:numFilesCSV
     nameFile = fullfile(filesCSV(fi).folder, filesCSV(fi).name);
     csv = readmatrix(nameFile, 'NumHeaderLines', numHdrLines);
     dur = size(csv, 1) / sampleRateHz; % duration in seconds of trial

@@ -3129,8 +3129,8 @@ diff against this list:
 `studies/SpinalAdapt/transferData_SpinalAdaptBouts.m`,
 `studies/Weber Perception/README.md`.
 
-All other non-PyAdaptationGUI text files: `i/lf w/crlf` (153); binaries
-`-text` (152).
+All other non-PyAdaptationGUI text files: `i/lf w/crlf` (153; 154 with
+`+utils/README.md`, added in M1 batch 2); binaries `-text` (152).
 
 ### Markdown line counts
 
@@ -3152,6 +3152,7 @@ All other non-PyAdaptationGUI text files: `i/lf w/crlf` (153); binaries
 | `studies/Weber Perception/README.md` | 36 |
 | `studies/Perceptual Adaptation/README.md` | 34 |
 | `studies/README.md` | 20 |
+| `+utils/README.md` | new in M1 batch 2: 41 |
 
 ### F-tier over-long lines (recorded, not fixed)
 
@@ -3366,13 +3367,13 @@ milestone; style and documentation changes in separate commits.
 | # | Batch | Tier(s) | Files | Allowed changes |
 |---|---|---|---|---|
 | 1 | `HreflexMwaveMonitor/` (`.m` + README) | O | 25 | full treatment — **done** (M1, 2026-12-02) |
-| 2 | Top level + `+utils` + `diagnostics`, non-F: `FindKinHS.m`, `FindKinTO.m`, `testBuildDatlogFrameTable.m`, `+utils/buildDatlogFrameTable.m`, `+utils/extractSpeedsNMWT.m`, `parseEventsFromSpeeds.m`, `diagnostics/*` | O, L | 8 | O full; L doc blocks, comments, W list |
+| 2 | Top level + `+utils` + `diagnostics`, non-F: `FindKinHS.m`, `FindKinTO.m`, `testBuildDatlogFrameTable.m`, `+utils/buildDatlogFrameTable.m`, `+utils/extractSpeedsNMWT.m`, `parseEventsFromSpeeds.m`, `diagnostics/*` | O, L | 8 | O full; L doc blocks, comments, W list — **done** (M1, 2026-12-02) |
 | 3 | `controllers/`, non-F and non-D: 9 L controllers/helpers + `testParseStimEcho.m` | L, O | 10 | L doc blocks, comments, W list |
 | 4 | `AdaptationGUI.m` alone | L | 1 | doc blocks, comments, W list; frozen BrainWalk interface; GUIDE exemptions per CLAUDE.md |
 | 5 | `HreflexMappingTool/HreflexMappingTool.m`, `HreflexStimArduino/LogForcesArduinoSerial.m`, SpeedIndependent `.ino` | L, O | 3 | `.ino`: comments and leading indentation only (no `arduino-cli`) |
 | 6 | `studies/SpinalAdapt/` current `.m` + `History-PilotStudy1/2` | L, C | 9 | doc blocks, comments, W list; no compaction for C |
 | 7 | Completed studies: `studies/C3`, `NirsAutomaticityProtocol`, `Perceptual Adaptation`, `Weber Perception` | C | 21 `.m` (+ `UDPPythonExample.txt`) | doc blocks, comments, W list; no compaction |
-| 8 | Documentation: all O/D `.md` (fix [Contradictions](#contradictions); log D deltas against [Branch doc deltas](#branch-doc-deltas)) | O, D | 15 | documentation-only commits |
+| 8 | Documentation: all O/D `.md` (fix [Contradictions](#contradictions); log D deltas against [Branch doc deltas](#branch-doc-deltas); link `+utils/README.md` from `README.md` and `CONTRIBUTING.md`) | O, D | 16 | documentation-only commits |
 | 9 | After the spinaladapt merge: `controllers/NirsHreflexArduinoOpenLoopWithAudio.m` + V3/V4 scripts | D → L | 4 | re-tier at the merge, then L rules |
 | 10 | **F batch (last):** the 22 F files | F | 22 | full-line comments, leading indentation, trailing whitespace, blank lines only |
 
@@ -3387,21 +3388,35 @@ failed, 1 incomplete (the lab-only C3D test), checkcode message IDs
 match the per-file baseline (3 `NASGU` in 2 files), no `.m` line exceeds
 76 characters, and line endings are unchanged.
 
-**Before batch 2.**
+**M1 batch 2 results.** `style(M1-utils-diagnostics)` (`6f9a63e`), then
+`doc(M1-utils-diagnostics)`. No F, D or X file was edited. The two L files
+(`+utils/extractSpeedsNMWT.m`, `parseEventsFromSpeeds.m`) got comment and
+doc edits only. New file: `+utils/README.md` (tier O; not a row in the
+`7d38294` tier tables). Verified in R2024a: comma-only parse trees
+identical to `2c48a9b`; `auditHreflexStimTiming` report and printed text
+identical on 5 synthetic datlogs (BTK stubbed for the 4 with a C3D path);
+the Bertec script's variables, figure data and saved file names identical
+on synthetic CSVs; `FindKinHS`/`FindKinTO` 0 mismatches in 6000 random
+calls; doc-commit code tokens identical to the style commit; 10
+`testBuildDatlogFrameTable` tests passed; checkcode message IDs match the
+baseline (1 `DATNM`); no `.m` line in the batch exceeds 76 characters;
+line endings of existing files unchanged.
 
-- Comma spacing is not on the W list. The user approved it for batch 1
-  (all tier O) only. Batch 2 has L files
-  (`+utils/extractSpeedsNMWT.m`, `parseEventsFromSpeeds.m` among them),
-  so raise it at that batch's plan gate.
-- Convention used in batch 1: `arguments`-block size specs stay tight
-  (`(1,1)`, `(:,1)`), as in CONTRIBUTING's example; other commas take a
-  space, except before `+`, `-` or a quote inside `[]` or `{}`
+**Comma spacing (later batches).**
+
+- Comma spacing is not on the W list. The user approved it for the tier O
+  files of batches 1 and 2. Batch 2's L files had no unspaced commas
+  outside size specs, so the L question is still open: raise it at the
+  plan gate of the first batch whose L files need it (batch 3).
+- Convention used in batches 1 and 2: `arguments`-block size specs stay
+  tight (`(1,1)`, `(:,1)`), as in CONTRIBUTING's example; other commas
+  take a space, except before `+`, `-` or a quote inside `[]` or `{}`
   ([Rules](#rules), hazards).
 
 ## Style residue
 
-Known style items left in place. M1 batch 1 has no F files. No W-list
-item was skipped as unsafe.
+Known style items left in place. M1 batches 1 and 2 edited no F files. No
+W-list item was skipped as unsafe.
 
 | Batch | Where | Item | Size | Why left |
 |---|---|---|---|---|
@@ -3410,6 +3425,13 @@ item was skipped as unsafe.
 | 1 | `createMonitorFigure.m`, `stepHreflexMonitor.m` | Snippet window constants defined in both files | 2 files | Sharing them is a refactor (FUTURE M-7) |
 | 1 | `createMonitorFigure.m`, `updateMonitorFigure.m` | Line widths, text position, reference-line styles | 2 files | Plot layout, self-explanatory at the call |
 | 1 | Monitor tests, `generateSyntheticHreflexTrial.m` | Test vectors and expected outputs, `rng` seeds, one-off fixture values | — | Test data; names would make the tests harder to read |
+| 2 | `TroubleshootBertecTreadmillForcePlateDrift.m` | No space after commas in the two condition-name cell lists and in `erase(conditions{fi},' ')` inside the `saveas` paths | 16 commas skipped | Hazard rule: no whitespace added next to a quote inside `[]` or `{}` |
+| 2 | `auditHreflexStimTiming.m` › `checkFirmwareFingerprint` | No space after the comma in `{'L','R'}` | 1 comma skipped | Same hazard rule |
+| 2 | `TroubleshootBertecTreadmillForcePlateDrift.m` | Plot styling, axis limits, bin edges, recording times; output path repeated 4 times; terse script variables `c`, `x` | — | One-off analysis script; variables stay in the workspace |
+| 2 | `auditHreflexStimTiming.m` | `deviceEcho`/`deviceDrop` column indices (layout given in a comment); `numEchoCols` defined in two functions; thresholds repeated in printed strings | — | Eight index constants per function would not read better |
+| 2 | `testBuildDatlogFrameTable.m` | Test vectors; `datenum` (checkcode `DATNM`) | 1 message | Test data; the datlog stores datenum timestamps |
+| 2 | `parseEventsFromSpeeds.m`, `+utils/extractSpeedsNMWT.m` (L) | Unnamed speed-state codes (0.5, 1.5, 100) and dialog field size (125); no `arguments` block in `parseEventsFromSpeeds` | — | Not on the W list |
+| 2 | `FindKinHS.m`, `FindKinTO.m` | No `arguments` block | 2 files | Adding validation changes behavior |
 
 ## Removed history
 
@@ -3423,6 +3445,10 @@ full text is at `42abfc7`.
 | `HreflexMwaveMonitor/+hreflexMonitor/mapHreflexAnalogChannels.m` | header | An earlier version treated muscle labels as analog field names; kept as a NOTE that they never are |
 | `HreflexMwaveMonitor/testMapHreflexAnalogChannels.m` | header | Same mapping defect; the test would have caught it without lab or BTK access |
 | `HreflexMwaveMonitor/testDetectStimArtifactOnline.m` | header, `testLocalizesNegativeDominantArtifact` | The 2026-08-21 SpinalAdapt calibration trial mislocalized by the signed-positive search; kept as a one-sentence regression case |
+| `diagnostics/auditHreflexStimTiming.m` | header | The 2026-09-08 pilot's missed and wrong-stride stims (15% of strides lost by the firmware state machine, against 0 deficit in a clean session) motivated the stride-count deficit check |
+| `diagnostics/auditHreflexStimTiming.m` | `%% Load Datlog` | The 2026-09-16 incident (Arduino never responding) produced the 0x0 `deviceEcho` that is now normalized |
+| `diagnostics/auditHreflexStimTiming.m` | `legAccounting` | The lost-teardown-echo signature appeared on every bout trial of the 2026-09-18 pilot |
+| `diagnostics/auditHreflexStimTiming.m` | `checkFirmwareFingerprint` header | The 2026-09-16 pilot diagnosis: every drop resolved at about 2000 ms, so the 2026-09-14 per-leg debounce fix had never been re-flashed |
 
 ## Lab verification
 
@@ -3434,6 +3460,14 @@ Per batch: each L file changed, and what to dry-run.
   no Vicon check. The later comma pass added only whitespace to
   `hreflexSourceReplayC3D` (BTK path) and the two prompts. The monitor's
   own pre-existing lab gaps are FUTURE M-2 and M-11.
+- **M1 batch 2:** two L files, both comment and doc edits only, with parse
+  trees identical to `2c48a9b`; no dry run needed.
+  - `parseEventsFromSpeeds.m` (slot 14 event names).
+  - `+utils/extractSpeedsNMWT.m` (SpinalAdapt walk-test speed).
+  - Not L, optional: `diagnostics/auditHreflexStimTiming.m` has code-line
+    edits and was checked only with synthetic data and stubbed BTK. At its
+    next run on a real datlog and C3D, compare the report with one from
+    `2c48a9b`.
 
 ## FUTURE candidates
 
@@ -3457,6 +3491,19 @@ M = a few days, L = a week or more; **Value** = what the lab gains;
 | M-9 | `hreflexSourceReplayC3D` needs BTK, removed in labTools' working tree (Open question 8); confirm the lab-PC BTK or port the loader | M | Med | Med |
 | M-10 | The Vicon SDK load-and-connect block is repeated in `hreflexSourceDataStream`, `probeViconDataStreamDevices` and `HreflexMappingTool`; share one helper | M | Low | Med |
 | M-11 | Confirm the probe's enumeration calls and zero-based indexing against the lab SDK, and measure its CPU load beside the control loop | S | Med | Low |
+
+### Top level, `+utils`, diagnostics (M1 batch 2)
+
+| ID | Item | Effort | Value | Risk |
+|---|---|---|---|---|
+| U-1 | `parseEventsFromSpeeds` leaves the event name empty for speed states outside its codes (e.g. 2.5: right belt accelerating during a split whose belt difference is not growing) | S | Med | Med |
+| U-2 | `parseEventsFromSpeeds` lists a stride twice when it is both a deceleration and a state change | S | Low | Med |
+| U-3 | `extractSpeedsNMWT` fails at `answer{1}` with an unhelpful error when the dialog is cancelled | S | Low | Low |
+| U-4 | `extractSpeedsNMWT` pre-fills ten 7.00 s 10MWT times; accepting the dialog unchanged returns a fast speed of 1.43 m/s. Default to `NA` | S | Med | Low |
+| U-5 | `auditHreflexStimTiming` › `checkLoopTiming` errors on a datlog without `diagnostics` | S | Low | Low |
+| U-6 | `auditHreflexStimTiming` › `checkGroundTruth` errors (`pulseL(1)`) when a leg has no stim pulses in the C3D | S | Med | Low |
+| U-7 | `TroubleshootBertecTreadmillForcePlateDrift`: `xticklabels();` only queries (checked in R2024a), so the standard-deviation-by-condition figure has no condition labels | S | Low | Low |
+| U-8 | Same script reads the `20250510` test folder and saves histograms under `20250517`; confirm that is intended | S | Low | Low |
 
 ## Open questions
 

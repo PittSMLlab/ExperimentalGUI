@@ -2,9 +2,9 @@ function frameTable = buildDatlogFrameTable(datlog)
 %BUILDDATLOGFRAMETABLE Consolidate per-frame datlog arrays into one table.
 %
 %   Joins the datlog's separately-logged per-frame arrays (forces,
-%   Bertec-reported and commanded belt speeds, gait events, H-reflex
-%   stim gate sends) onto one Vicon-frame-indexed timetable, so
-%   downstream analysis can read treadmill behavior and gait/stim events
+% Bertec-reported and commanded belt speeds, gait events, H-reflex
+% stim gate sends) onto one Vicon-frame-indexed timetable, so
+% downstream analysis can read treadmill behavior and gait/stim events
 % alongside force data without re-deriving the joins by hand. This is a
 % read-side VIEW: nothing here is written back into datlog or saved to
 % disk, so it adds no new fields to the saved .mat file and no memory
@@ -81,6 +81,7 @@ relTime   = forceData(:, 5);
 if isfield(datlog, 'TreadmillCommands') ...
         && isfield(datlog.TreadmillCommands, 'read') ...
         && ~isempty(datlog.TreadmillCommands.read)
+    % columns used: 1 right belt, 2 left belt, 3 incline, 4 uTime
     readData     = datlog.TreadmillCommands.read;
     beltReadVals = sampleAtNearestTime(uTime, readData(:, 4), ...
         readData(:, 1:3));
@@ -95,6 +96,7 @@ inclineRead    = beltReadVals(:, 3);
 if isfield(datlog, 'TreadmillCommands') ...
         && isfield(datlog.TreadmillCommands, 'sent') ...
         && ~isempty(datlog.TreadmillCommands.sent)
+    % columns used: 1 right belt, 2 left belt, 4 uTime
     sentData = datlog.TreadmillCommands.sent;
     if isfield(datlog.TreadmillCommands, 'firstSent') ...
             && ~isempty(datlog.TreadmillCommands.firstSent)
@@ -136,7 +138,7 @@ function [tOut, valsOut] = collapseRepeatedTimes(tIn, valsIn)
 %COLLAPSEREPEATEDTIMES Keep the last row of each run of equal timestamps.
 %
 %   Interpolation requires strictly increasing sample times; datlog
-%   arrays occasionally share a timestamp across consecutive frames when
+% arrays occasionally share a timestamp across consecutive frames when
 % two writes land within one system-clock tick. Collapsing to the last
 % value of each run matches the arrays' own append-order convention
 % (always written chronologically, so "last" is "most recent").
@@ -163,7 +165,7 @@ function valsAtQuery = sampleAtNearestTime(tQuery, tSource, valsSource)
 %SAMPLEATNEARESTTIME Zero-order-hold join by nearest source timestamp.
 %
 %   For each query time, returns the source row whose timestamp is
-%   closest. Used to align a near-per-frame source array (e.g.,
+% closest. Used to align a near-per-frame source array (e.g.,
 % TreadmillCommands.read) onto the frame table's master timeline
 % without assuming identical row counts.
 %
@@ -202,7 +204,7 @@ function valsAtQuery = holdPreviousValue(tQuery, tSource, valsSource, ...
 %HOLDPREVIOUSVALUE Causal (zero-order-hold) join onto a query timeline.
 %
 %   For each query time, returns the most recently known source value
-%   at or before that time -- i.e., what was actually in effect, never a
+% at or before that time -- i.e., what was actually in effect, never a
 % future value. Used for sparse event logs (e.g.,
 % TreadmillCommands.sent, which only has a row when the commanded speed
 % changes) so every frame reflects the command actually active then.
@@ -249,7 +251,7 @@ function rowIdx = nearestFrameIndex(tEvent, tMaster)
 %NEARESTFRAMEINDEX Map event timestamps onto the closest master frame.
 %
 %   Used to place sparse, non-per-frame events (H-reflex stim gate
-%   sends) onto the frame table: each event lands on exactly one row,
+% sends) onto the frame table: each event lands on exactly one row,
 % the frame whose timestamp is closest to the event time.
 %
 % Inputs:
@@ -281,7 +283,7 @@ function isEvent = frameNumToMasterMask(masterFrameNum, eventFrameNum)
 %FRAMENUMTOMASTERMASK Mark master rows whose frame# matches an event.
 %
 %   Drops non-positive event frame numbers before matching, since a
-%   stepdata array's preallocated-but-never-filled rows are zero (see
+% stepdata array's preallocated-but-never-filled rows are zero (see
 % NirsHreflexArduinoOpenLoopWithAudio's stepdata init) and would
 % otherwise spuriously match frame 0.
 %
@@ -305,7 +307,7 @@ function isEvent = gaitEventMask(datlog, fieldName, masterFrameNum)
 %GAITEVENTMASK Exact frame-number join for one stepdata event array.
 %
 %   stepdata.(fieldName) logs the Vicon frame# (column 3) each gait
-%   event was detected on, so events are placed on the frame table by
+% event was detected on, so events are placed on the frame table by
 % direct frame# match -- no time-based approximation needed. Returns
 % all-false if the field is absent (e.g., a legacy or non-family
 % datlog), so callers do not need their own presence checks.
@@ -337,7 +339,7 @@ function [isGate, delayTarget] = stimGateMask(datlog, side, masterUTime)
 %STIMGATEMASK Nearest-frame join for one side's stim gate sends.
 %
 %   datlog.stim.(side) logs [step#, delayTarget(ms), gateSendTime] with
-%   no frame#, so each gate send is placed on the frame table's nearest
+% no frame#, so each gate send is placed on the frame table's nearest
 % frame by timestamp (see NEARESTFRAMEINDEX). Returns all-false/NaN if
 % datlog.stim.(side) is absent or empty (e.g., a non-H-reflex trial or
 % a legacy datlog), so callers do not need their own presence checks.

@@ -1,10 +1,10 @@
 function HS = FindKinHS(start, stop, ankdata, n)
-%FINDKINHS Find heel-strike index as the local maximum of a limb-angle trace.
+%FINDKINHS Find heel strike as a local maximum of a limb-angle trace.
 %
 %   Scans from start to stop and returns the first index ii such that
-%   ankdata(ii) is greater than or equal to all values in the n-sample
-%   window on each side. The >= comparisons handle the rare case where
-%   consecutive samples share the same maximum value.
+% ankdata(ii) is greater than or equal to all values in the n-sample
+% window on each side. The >= comparisons handle the rare case where
+% consecutive samples share the same maximum value.
 %
 % Inputs:
 %   start   - first sample index to search (scalar integer)
@@ -13,7 +13,8 @@ function HS = FindKinHS(start, stop, ankdata, n)
 %   n       - half-width of the local-maximum window (scalar integer)
 %
 % Outputs:
-%   HS - sample index of the detected heel strike
+%   HS - sample index of the detected heel strike; stop if no sample
+%        qualifies, empty if start > stop
 %
 % Toolbox Dependencies:
 %   None

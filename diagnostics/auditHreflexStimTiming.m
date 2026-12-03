@@ -2,35 +2,33 @@ function report = auditHreflexStimTiming(datlogPath, options)
 %AUDITHREFLEXSTIMTIMING Audit H-reflex stim-gate timing in a saved datlog.
 %
 %   Runs the acceptance checks described in
-%   studies/SpinalAdapt/README.md's "Validation Before Collection"
-%   section against one saved datlog, so that section's
-%   checklist is a runnable tool rather than a set of ad hoc commands.
-%   Device-only checks (accounting, drop classification, the on-target
-%   metric, loop timing) always run. Ground-truth checks against the
-%   matching Vicon capture (stim pulse placement, the Arduino's stride-
-%   count deficit, toe-off reference error, true double support) run
-%   only when options.C3DPath is given, since they need BTK
-%   (btkReadAcquisition) and the C3D's stimulator sync + force-plate
-%   analog channels.
+% studies/SpinalAdapt/README.md's "Validation Before Collection"
+% section against one saved datlog, so that section's
+% checklist is a runnable tool rather than a set of ad hoc commands.
+% Device-only checks (accounting, drop classification, the on-target
+% metric, loop timing) always run. Ground-truth checks against the
+% matching Vicon capture (stim pulse placement, the Arduino's stride-
+% count deficit, toe-off reference error, true double support) run
+% only when options.C3DPath is given, since they need BTK
+% (btkReadAcquisition) and the C3D's stimulator sync + force-plate
+% analog channels.
 %
 %   The load-bearing ground-truth check is the Arduino stride-count
-%   deficit: diff(ardStep) between consecutive delivered pulses on a leg,
-%   compared against how many true single-stance strides that leg
-%   actually completed over the same span (from the C3D force plates).
-%   Unlike the ardStep-decreased regression sentinel already in
-%   NIRSHREFLEXARDUINOOPENLOOPWITHAUDIO (which only catches the counter
-%   resetting), this catches the counter silently falling behind -- the
-%   failure mode that produced the missed and wrong-stride stims in the
-%   2026-09-08 pilot (see studies/SpinalAdapt/README.md). It is what
-%   distinguishes a clean session (0 deficit) from that one (15% of
-%   strides lost by the firmware's gait-event state machine).
+% deficit: diff(ardStep) between consecutive delivered pulses on a leg,
+% compared against how many true single-stance strides that leg actually
+% completed over the same span (from the C3D force plates). Unlike the
+% ardStep-decreased regression sentinel already in
+% NIRSHREFLEXARDUINOOPENLOOPWITHAUDIO (which only catches the counter
+% resetting), this catches the counter silently falling behind, which
+% produces missed and wrong-stride stims (see
+% studies/SpinalAdapt/README.md).
 %
 %   Left/right force-plate channel identity is auto-detected (not
-%   assumed): whichever plate assignment gives higher stim-pulse
-%   containment inside that leg's single-stance intervals is used, and a
-%   low winning containment (<90%) is flagged rather than silently
-%   accepted, since it signals a channel-name or gait-detection problem
-%   rather than a genuine timing issue.
+% assumed): whichever plate assignment gives higher stim-pulse
+% containment inside that leg's single-stance intervals is used, and a
+% low winning containment (<90%) is flagged rather than silently
+% accepted, since it signals a channel-name or gait-detection problem
+% rather than a genuine timing issue.
 %
 % Inputs:
 %   datlogPath - path to a saved datlog .mat file from
@@ -62,6 +60,7 @@ function report = auditHreflexStimTiming(datlogPath, options)
 %
 % Outputs:
 %   report - struct:
+%          .datlogPath - the audited datlog path, as passed in
 %          .accounting - per-leg/total gates vs delivered vs dropped, with
 %                 a per-leg isFinalGateEchoLost flag for the known
 %                 teardown signature (one unaccounted gate, the leg's
@@ -118,14 +117,15 @@ else
         'already-unwrapped struct with a ''stim'' field).'], datlogPath);
 end
 
+% deviceEcho/deviceDrop columns, from the controller's header: 1 leg
+% (1 = L, 2 = R), 2 ardStep, 3 matStep, 4 stimMs, 5 toRefMs, 6 estSSms,
+% 7 dtStimMs, 8 durSSms, 9 pctSS, 10 matTimeSerial
 numEchoCols = 10; % width of the controller's deviceEcho/Drop schema
 
-% A trial with zero delivered pulses (e.g., the Arduino never responding
-% -- see the 2026-09-16 incident in studies/SpinalAdapt/README.md) leaves
-% deviceEcho.data 0x0 from the controller's own initializer, which fails
-% column indexing below (e.g., echo(:,7)) the same way an absent
-% deviceDrop already did before that field existed; both are normalized
-% to the shared 10-column schema once here rather than at each call site.
+% A trial with zero delivered pulses (e.g., an unresponsive Arduino)
+% leaves deviceEcho.data 0x0, and older datlogs lack deviceDrop. Both
+% break column indexing below, so normalize them to the shared schema once
+% here.
 if ~isfield(datlog.stim, 'deviceEcho') ...
         || isempty(datlog.stim.deviceEcho.data)
     datlog.stim.deviceEcho.data = zeros(0, numEchoCols);
@@ -170,10 +170,10 @@ function accounting = checkAccounting(datlog)
 %CHECKACCOUNTING Per-leg gates-sent vs delivered vs dropped bookkeeping.
 %
 %   Implements studies/SpinalAdapt/README.md acceptance check 2: every
-%   gate MATLAB sent should resolve to exactly one delivered pulse or one
-%   dropped-gate echo. datlog.stim.deviceDrop may be absent entirely on a
-%   datlog collected before the 2026-08-06 fix (see that README); this
-%   is treated as zero drops rather than an error.
+% gate MATLAB sent should resolve to exactly one delivered pulse or one
+% dropped-gate echo. datlog.stim.deviceDrop may be absent entirely on a
+% datlog collected before the 2026-08-06 fix (see that README); this
+% is treated as zero drops rather than an error.
 %
 % Inputs:
 %   datlog - struct with stim.L, stim.R, stim.deviceEcho.data, and
@@ -214,6 +214,9 @@ end
 function legOut = legAccounting(gateRows, echo, drop, legNum)
 %LEGACCOUNTING One leg's slice of CHECKACCOUNTING's bookkeeping.
 %
+%   Counts one leg's gates, delivered pulses and dropped gates, and flags
+% the one-short pattern left by a lost teardown echo.
+%
 % Inputs:
 %   gateRows - Nx3 datlog.stim.L or .R array
 %   echo     - Mx10 datlog.stim.deviceEcho.data (both legs)
@@ -235,13 +238,12 @@ legOut.nDropped     = sum(drop(:, 1) == legNum);
 legOut.nUnaccounted = legOut.nGates - legOut.nDelivered - legOut.nDropped;
 
 % A single unaccounted gate sent after the last echo MATLAB read for this
-% leg is the known teardown signature (2026-09-18 pilot, every bout
-% trial): the final bout's pulse fires during the controller's blocking
-% final rest, and before the 2026-09-22 teardown drain its echo was then
-% discarded by the closing flush(portArduino). A logging loss, not a
-% skipped stim -- confirm with the C3D trigger-sync edge count
-% (groundTruth.legL/R.nPulses). Needs the resolution timestamp column
-% (10), which datlogs before 2026-08-06 lack.
+% leg is the known teardown signature of datlogs from before the
+% 2026-09-22 teardown drain: the final bout's pulse fires during the
+% controller's blocking final rest, and the closing flush(portArduino)
+% discarded its echo. A logging loss, not a skipped stim -- confirm with
+% the C3D trigger-sync edge count (groundTruth.legL/R.nPulses). Needs the
+% resolution timestamp column (10), which datlogs before 2026-08-06 lack.
 legOut.isFinalGateEchoLost = false;
 if legOut.nUnaccounted == 1 && size(echo, 2) >= 10 && size(drop, 2) >= 10
     resolvedTimes = [echo(echo(:, 1) == legNum, 10); ...
@@ -256,14 +258,14 @@ function dropTable = classifyDrops(datlog)
 %CLASSIFYDROPS Split dropped gates into lateness vs gate-expiry.
 %
 %   A drop is classified against the two guards in the firmware's
-%   triggerStimulation(): the lateness guard drops a gate once dtStimMs
-%   exceeds ~(percentSS2Stim + pctSSLateTolerance)*estSSms (0.55*estSS by
-%   default), and the gate-expiry guard drops a gate whose single-stance
-%   onset never arrived. The expiry bound differs by firmware version
-%   (durGateMaxAgeFactor*estSSms post-2026-09, a fixed 2000 ms before
-%   it), so the boundary used here (min(1.5*estSSms, 1900)) is
-%   conservative for either: 1.5*estSSms never exceeds 1500 ms given the
-%   1000 ms EWMA outlier clamp, well under the old fixed 2000 ms bound.
+% triggerStimulation(): the lateness guard drops a gate once dtStimMs
+% exceeds ~(percentSS2Stim + pctSSLateTolerance)*estSSms (0.55*estSS by
+% default), and the gate-expiry guard drops a gate whose single-stance
+% onset never arrived. The expiry bound differs by firmware version
+% (durGateMaxAgeFactor*estSSms post-2026-09, a fixed 2000 ms before
+% it), so the boundary used here (min(1.5*estSSms, 1900)) is
+% conservative for either: 1.5*estSSms never exceeds 1500 ms given the
+% 1000 ms EWMA outlier clamp, well under the old fixed 2000 ms bound.
 %
 % Inputs:
 %   datlog - struct, optionally with stim.deviceDrop.data
@@ -313,12 +315,12 @@ function onTarget = checkOnTarget(datlog)
 %CHECKONTARGET Device-only on-target metric for every delivered pulse.
 %
 %   Computes studies/SpinalAdapt/README.md acceptance check 5's own
-%   metric, abs(dtStimMs - estSSms/2), for every delivered pulse. Unlike
-%   the stored pctSS column (which divides by durSSms, a MATLAB-measured
-%   value one stride stale -- see the pctSSLive comment in
-%   NirsHreflexArduinoOpenLoopWithAudio.m), this uses only Arduino-side,
-%   same-stride values, so it needs no C3D and carries no denominator
-%   lag.
+% metric, abs(dtStimMs - estSSms/2), for every delivered pulse. Unlike
+% the stored pctSS column (which divides by durSSms, a MATLAB-measured
+% value one stride stale -- see the pctSSLive comment in
+% NirsHreflexArduinoOpenLoopWithAudio.m), this uses only Arduino-side,
+% same-stride values, so it needs no C3D and carries no denominator
+% lag.
 %
 % Inputs:
 %   datlog - struct with stim.deviceEcho.data
@@ -357,11 +359,11 @@ function loopTiming = checkLoopTiming(datlog)
 %CHECKLOOPTIMING Loop-iteration timing and gate-lead-time summary.
 %
 %   Implements studies/SpinalAdapt/README.md acceptance checks 6-7:
-%   diagnostics.loopSegMs should stay near the documented baseline
-%   (median ~10-11 ms, p95 ~70-90 ms) and diagnostics.gateLeadMs* should
-%   stay positive (a gate that arrives at or after single-stance onset,
-%   rather than during the preceding double support, has lost its safety
-%   margin).
+% diagnostics.loopSegMs should stay near the documented baseline
+% (median ~10-11 ms, p95 ~70-90 ms) and diagnostics.gateLeadMs* should
+% stay positive (a gate that arrives at or after single-stance onset,
+% rather than during the preceding double support, has lost its safety
+% margin).
 %
 % Inputs:
 %   datlog - struct with diagnostics.loopSegMs, .gateLeadMsL, .gateLeadMsR
@@ -401,31 +403,28 @@ function fingerprint = checkFirmwareFingerprint(datlog)
 %CHECKFIRMWAREFINGERPRINT Infer which firmware build produced this datlog.
 %
 %   Distinguishes pre-2026-09-14 firmware (fixed 2000 ms gate-expiry
-%   bound) from the current firmware (durGateMaxAgeFactor * estSS, ~500-
-%   750 ms at typical single-stance durations) using only MATLAB-side
-%   timestamps already in the datlog -- no C3D or lab access to the
-%   Arduino needed. Per leg, deliveries and drops are merged and sorted
-%   into one chronological resolution sequence and matched positionally
-%   against that leg's gates (stim.L/R column 3, GateSendTime): gates
-%   resolve in the order sent, and CHECKACCOUNTING's nUnaccounted == 0 on
-%   a clean trial confirms this 1:1 pairing holds. Merging both kinds
-%   before matching (rather than matching drops alone against gates) is
-%   required whenever drops are a sparse subset of a mostly-successful
-%   trial -- otherwise the Nth drop lines up against the Nth GATE rather
-%   than the gate it actually resolves, which is wrong as soon as any
-%   earlier gate in that leg's sequence was delivered instead of dropped.
-%   Only the drop-derived latencies (deviceDrop.data column 10,
-%   matTimeSerial) are used for the fingerprint bands below -- a
-%   delivered pulse's latency reflects on-target ~50%-single-stance
-%   timing, a third band that is not diagnostic of firmware version. A
-%   trial with no drops on either leg cannot be fingerprinted this way
-%   and is reported inconclusive.
+% bound) from the current firmware (durGateMaxAgeFactor * estSS, ~500-
+% 750 ms at typical single-stance durations) using only MATLAB-side
+% timestamps already in the datlog -- no C3D or lab access to the
+% Arduino needed. Per leg, deliveries and drops are merged and sorted
+% into one chronological resolution sequence and matched positionally
+% against that leg's gates (stim.L/R column 3, GateSendTime): gates
+% resolve in the order sent, and CHECKACCOUNTING's nUnaccounted == 0 on
+% a clean trial confirms this 1:1 pairing holds. Merging both kinds
+% before matching (rather than matching drops alone against gates) is
+% required whenever drops are a sparse subset of a mostly-successful
+% trial -- otherwise the Nth drop lines up against the Nth GATE rather
+% than the gate it actually resolves, which is wrong as soon as any
+% earlier gate in that leg's sequence was delivered instead of dropped.
+% Only the drop-derived latencies (deviceDrop.data column 10,
+% matTimeSerial) are used for the fingerprint bands below -- a
+% delivered pulse's latency reflects on-target ~50%-single-stance
+% timing, a third band that is not diagnostic of firmware version. A
+% trial with no drops on either leg cannot be fingerprinted this way
+% and is reported inconclusive.
 %
-%   This is the direct generalization of the ad hoc check that diagnosed
-%   the 2026-09-16 pilot (see studies/SpinalAdapt/README.md): every
-%   dropped gate on both legs resolved at ~2000 ms, the old fixed bound,
-%   proving the 2026-09-14 per-leg-debounce fix had been committed to the
-%   repository but never re-flashed onto the physical Arduino.
+%   Drops clustered near 2000 ms mean the current firmware was never
+% flashed onto the physical Arduino (see studies/SpinalAdapt/README.md).
 %
 % Inputs:
 %   datlog - struct with stim.L, stim.R, and stim.deviceDrop.data
@@ -514,12 +513,12 @@ function groundTruth = checkGroundTruth(datlog, options)
 %CHECKGROUNDTRUTH C3D-referenced ground-truth timing and deficit checks.
 %
 %   Reads the C3D's stimulator trigger sync channels (exact stim pulse
-%   times) and treadmill force-plate channels (true gait events), then
-%   for each leg: auto-detects which force plate belongs to that leg,
-%   maps every delivered pulse onto the true single-stance stride it
-%   landed in, and compares the Arduino's own stride count (ardStep)
-%   against how many true strides actually elapsed between consecutive
-%   delivered pulses.
+% times) and treadmill force-plate channels (true gait events), then
+% for each leg: auto-detects which force plate belongs to that leg,
+% maps every delivered pulse onto the true single-stance stride it
+% landed in, and compares the Arduino's own stride count (ardStep)
+% against how many true strides actually elapsed between consecutive
+% delivered pulses.
 %
 % Inputs:
 %   datlog  - struct with stim.L, stim.R, stim.deviceEcho.data
@@ -563,9 +562,9 @@ pulseL = detectRisingEdges(trigL, options.StimTriggerThresholdV, fsHz, ...
 pulseR = detectRisingEdges(trigR, options.StimTriggerThresholdV, fsHz, ...
     pulseRefractorySec);
 
-% restrict gait-event extraction to the walking bout (padded 3 s around
-% the first/last stim pulse) so pre/post-trial standing does not corrupt
-% the double-support and single-stance interval statistics
+% restrict gait-event extraction to the walking bout (padded around the
+% first/last stim pulse) so pre/post-trial standing does not corrupt the
+% double-support and single-stance interval statistics
 nSamp  = numel(fz1);
 tSec   = (0:(nSamp - 1))' / fsHz;
 tStart = min(tSec(pulseL(1)), tSec(pulseR(1))) - boutPadSec;
@@ -578,10 +577,10 @@ load2 = (fz2 > options.ForceThresholdN) & inBout;
 doubleSupportSamples = extractIntervals(load1 & load2, fsHz, ...
     minDoubleSupportSec);
 doubleSupportMs = diff(doubleSupportSamples, 1, 2) / fsHz * msPerSec;
+% drop any interval spanning a full stride (a genuine gait-event miss
+% upstream of this tool, not a double-support period)
 doubleSupportMs = doubleSupportMs( ...
-    doubleSupportMs < maxDoubleSupportMs); % drop any
-% interval spanning a full stride (a genuine gait-event miss upstream of
-% this tool, not a double-support period)
+    doubleSupportMs < maxDoubleSupportMs);
 
 groundTruth.doubleSupportMs.meanMs = mean(doubleSupportMs, 'omitnan');
 groundTruth.doubleSupportMs.sdMs   = std(doubleSupportMs, 'omitnan');
@@ -617,15 +616,15 @@ function gateSteps = deliveredGateSteps(datlog, legNum)
 %DELIVEREDGATESTEPS Profile stride index of the gate behind each echo.
 %
 %   A delivered echo's own MATLAB step (deviceEcho column 3) is read when
-%   the echo is DRAINED, which for a bout's last pulse happens only after
-%   the controller's blocking rest -- by then the step count has already
-%   jumped to the next bout. The gate's step (stim.L/R column 1, logged
-%   when the gate is sent) is the stride the pulse actually belongs to.
-%   Gates resolve in the order sent, so deliveries and drops are merged
-%   chronologically (column 10, the echo read time) and matched
-%   positionally to the leg's gates -- the same pairing
-%   CHECKFIRMWAREFINGERPRINT uses. A datlog without column 10 (before
-%   2026-08-06) falls back to column 3.
+% the echo is DRAINED, which for a bout's last pulse happens only after
+% the controller's blocking rest -- by then the step count has already
+% jumped to the next bout. The gate's step (stim.L/R column 1, logged
+% when the gate is sent) is the stride the pulse actually belongs to.
+% Gates resolve in the order sent, so deliveries and drops are merged
+% chronologically (column 10, the echo read time) and matched
+% positionally to the leg's gates -- the same pairing
+% CHECKFIRMWAREFINGERPRINT uses. A datlog without column 10 (before
+% 2026-08-06) falls back to column 3.
 %
 % Inputs:
 %   datlog - struct with stim.L, stim.R, stim.deviceEcho.data, and
@@ -665,10 +664,10 @@ function chan = getAnalogChannel(analog, chanName)
 %GETANALOGCHANNEL Fetch one named field from a BTK analog struct.
 %
 %   Gives a clear, actionable error naming the available channels rather
-%   than MATLAB's generic "no such field" message, since a channel-name
-%   mismatch (different Nexus configuration, different number of force
-%   plates) is the expected failure mode when running this tool on a
-%   session it was not validated against.
+% than MATLAB's generic "no such field" message, since a channel-name
+% mismatch (different Nexus configuration, different number of force
+% plates) is the expected failure mode when running this tool on a
+% session it was not validated against.
 %
 % Inputs:
 %   analog   - struct returned by btkGetAnalogs, one field per channel
@@ -692,6 +691,9 @@ end
 
 function idx = detectRisingEdges(sig, thresholdV, fsHz, refractorySec)
 %DETECTRISINGEDGES Rising-edge sample indices, with a refractory period.
+%
+%   Returns the samples where the signal crosses above the threshold,
+% ignoring further crossings within the refractory period.
 %
 % Inputs:
 %   sig           - Nx1 analog signal (V)
@@ -725,6 +727,8 @@ end
 function iv = extractIntervals(mask, fsHz, minDurSec)
 %EXTRACTINTERVALS Start/end sample indices of each true-run in a mask.
 %
+%   Finds contiguous true runs and keeps those at least minDurSec long.
+%
 % Inputs:
 %   mask      - Nx1 logical
 %   fsHz      - sample rate (Hz)
@@ -755,18 +759,18 @@ function legOut = matchLegGroundTruth(echo, legNum, pulses, ss1, ss2, ...
 %MATCHLEGGROUNDTRUTH One leg's ground-truth checks against its stim pulses.
 %
 %   Auto-detects which of the two candidate single-stance interval sets
-%   (ss1 from force plate 1, ss2 from force plate 2) belongs to this leg
-%   by containment: whichever set holds more of this leg's stim pulses
-%   wins. A losing containment below 90% is flagged (lowConfidence) since
-%   it signals a channel-identity or gait-detection problem, not merely
-%   ordinary timing jitter.
+% (ss1 from force plate 1, ss2 from force plate 2) belongs to this leg
+% by containment: whichever set holds more of this leg's stim pulses
+% wins. A winning containment below 90% is flagged (lowConfidence) since
+% it signals a channel-identity or gait-detection problem, not merely
+% ordinary timing jitter.
 %
 %   The Arduino's millis() clock (echo columns stimMs/toRefMs) is
-%   regressed onto the C3D's sample clock using the matched delivered
-%   pulses themselves (stimMs vs. each pulse's true sample time), then
-%   that fit places toRefMs on the C3D timeline to compute
-%   toeOffRefErrMs. At least 2 matched pulses are required for the fit;
-%   with fewer, toeOffRefErrMs is returned all-NaN.
+% regressed onto the C3D's sample clock using the matched delivered
+% pulses themselves (stimMs vs. each pulse's true sample time), then
+% that fit places toRefMs on the C3D timeline to compute
+% toeOffRefErrMs. At least 2 matched pulses are required for the fit;
+% with fewer, toeOffRefErrMs is returned all-NaN.
 %
 % Inputs:
 %   echo   - Mx10 datlog.stim.deviceEcho.data (both legs)
@@ -874,6 +878,9 @@ end
 function [pct, pctSS] = containment(pulses, intervals)
 %CONTAINMENT Fraction of pulses landing inside a candidate interval set.
 %
+%   Finds the interval containing each pulse and the pulse's position
+% within that interval.
+%
 % Inputs:
 %   pulses    - Kx1 sample indices
 %   intervals - Px2 [startSample endSample]
@@ -904,18 +911,17 @@ function [deficit, totalStrides, restGaps] = strideCountDeficit( ...
 %STRIDECOUNTDEFICIT Strides the Arduino failed to count between pulses.
 %
 %   For each pair of consecutive delivered pulses, the number of true
-%   strides that elapsed (diff(strideIdx)) should equal the Arduino's own
-%   stride count increment (diff(ardSteps)). A positive difference is a
-%   stride the firmware's gait-event state machine silently missed (see
-%   the module doc comment). Only gaps WITHIN a walking bout count: a gap
-%   spans a rest when some rest-pad stride index lies between the two
-%   pulses' gate steps (deterministic, from the profile itself -- no
-%   time or ardStep-increment heuristic, which would misfire on the
-%   calibration profiles' 7-stride intensity gaps or on slow walking).
-%   Across a rest, standing weight shifts can register as a spurious
-%   stance change on either side, in either direction (the 2026-09-17
-%   and 2026-09-18 pilots show both signs), so those gaps are reported
-%   separately and excluded from the deficit.
+% strides that elapsed (diff(strideIdx)) should equal the Arduino's own
+% stride count increment (diff(ardSteps)). A positive difference is a
+% stride the firmware's gait-event state machine silently missed (see
+% the module doc comment). Only gaps WITHIN a walking bout count: a gap
+% spans a rest when some rest-pad stride index lies between the two
+% pulses' gate steps (deterministic, from the profile itself -- no
+% time or ardStep-increment heuristic, which would misfire on the
+% calibration profiles' 7-stride intensity gaps or on slow walking).
+% Across a rest, standing weight shifts can register as a spurious
+% stance change on either side, in either direction, so those gaps are
+% reported separately and excluded from the deficit.
 %
 % Inputs:
 %   ardSteps    - Nx1 Arduino ardStep at each delivered pulse, in order
@@ -964,6 +970,9 @@ end
 
 function printReport(report)
 %PRINTREPORT Print AUDITHREFLEXSTIMTIMING's report struct to the console.
+%
+%   Writes each report section, including the ground-truth section only
+% when it was computed.
 %
 % Inputs:
 %   report - struct produced by AUDITHREFLEXSTIMTIMING
@@ -1039,6 +1048,9 @@ end
 function printLegAccounting(legLabel, legOut)
 %PRINTLEGACCOUNTING One leg's accounting line for PRINTREPORT.
 %
+%   Prints the leg's counts, plus a note when the one unaccounted gate
+% matches the teardown signature.
+%
 % Inputs:
 %   legLabel - 'L' or 'R'
 %   legOut   - struct from CHECKACCOUNTING/LEGACCOUNTING
@@ -1063,6 +1075,9 @@ end
 
 function printLegGroundTruth(legLabel, legOut)
 %PRINTLEGGROUNDTRUTH One leg's ground-truth block for PRINTREPORT.
+%
+%   Prints the leg's pulse and echo counts, plate containment, true
+% placement, stride-count deficit and toe-off reference error.
 %
 % Inputs:
 %   legLabel - 'L' or 'R'
