@@ -171,7 +171,8 @@ function valsAtQuery = sampleAtNearestTime(tQuery, tSource, valsSource)
 %
 % Inputs:
 %   tQuery     - Px1 master timestamps (datenum)
-%   tSource    - Nx1 source timestamps (datenum), chronological
+%   tSource    - Nx1 source timestamps (datenum), chronological, N >= 1
+%          (the caller skips an empty source)
 %   valsSource - NxM source values aligned with tSource
 %
 % Outputs:
@@ -181,12 +182,6 @@ function valsAtQuery = sampleAtNearestTime(tQuery, tSource, valsSource)
 %
 % See also BUILDDATLOGFRAMETABLE, HOLDPREVIOUSVALUE,
 % COLLAPSEREPEATEDTIMES.
-
-numCols = size(valsSource, 2);
-if isempty(tSource)
-    valsAtQuery = nan(numel(tQuery), numCols);
-    return;
-end
 
 [tSource, valsSource] = collapseRepeatedTimes(tSource, valsSource);
 
@@ -212,7 +207,7 @@ function valsAtQuery = holdPreviousValue(tQuery, tSource, valsSource, ...
 % Inputs:
 %   tQuery          - Px1 master timestamps (datenum)
 %   tSource         - Nx1 source event timestamps (datenum),
-%          chronological
+%          chronological, N >= 1 (the caller skips an empty source)
 %   valsSource      - NxM source values aligned with tSource
 %   beforeFirstVals - 1xM value to use for query times before the first
 %          source event (e.g., the trial's first commanded speed)
@@ -225,23 +220,14 @@ function valsAtQuery = holdPreviousValue(tQuery, tSource, valsSource, ...
 % See also BUILDDATLOGFRAMETABLE, SAMPLEATNEARESTTIME,
 % COLLAPSEREPEATEDTIMES.
 
-if isempty(tSource)
-    valsAtQuery = repmat(beforeFirstVals, numel(tQuery), 1);
-    return;
-end
-
 [tSource, valsSource] = collapseRepeatedTimes(tSource, valsSource);
 
 % anchor with the pre-trial value so queries before the first event
-% hold it instead of extrapolating the first event's value backward
+% hold it instead of extrapolating the first event's value backward;
+% with the anchor, INTERP1 always has at least 2 points
 anchorTime = min([tQuery(1);tSource(1)]) - 1; % 1 day always earlier
 tSource    = [anchorTime;tSource];
 valsSource = [beforeFirstVals;valsSource];
-
-if isscalar(tSource)
-    valsAtQuery = repmat(valsSource, numel(tQuery), 1);
-    return;
-end
 
 valsAtQuery = interp1(tSource, valsSource, tQuery, 'previous', 'extrap');
 

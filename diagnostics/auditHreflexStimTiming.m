@@ -171,13 +171,13 @@ function accounting = checkAccounting(datlog)
 %
 %   Implements studies/SpinalAdapt/README.md acceptance check 2: every
 % gate MATLAB sent should resolve to exactly one delivered pulse or one
-% dropped-gate echo. datlog.stim.deviceDrop may be absent entirely on a
-% datlog collected before the 2026-08-06 fix (see that README); this
-% is treated as zero drops rather than an error.
+% dropped-gate echo. A datlog collected before the 2026-08-06 fix (see
+% that README) has no deviceDrop; the main function has already turned
+% that into zero drops.
 %
 % Inputs:
-%   datlog - struct with stim.L, stim.R, stim.deviceEcho.data, and
-%          optionally stim.deviceDrop.data
+%   datlog - struct with stim.L, stim.R, stim.deviceEcho.data and
+%          stim.deviceDrop.data (both normalized by the main function)
 %
 % Outputs:
 %   accounting - struct with fields L, R, total, each holding nGates,
@@ -189,15 +189,8 @@ function accounting = checkAccounting(datlog)
 %
 % See also AUDITHREFLEXSTIMTIMING, CLASSIFYDROPS.
 
-numEchoCols = 10; % width of the controller's deviceEcho/Drop schema
-
 echo = datlog.stim.deviceEcho.data;
-if isfield(datlog.stim, 'deviceDrop') ...
-        && ~isempty(datlog.stim.deviceDrop.data)
-    drop = datlog.stim.deviceDrop.data;
-else
-    drop = zeros(0, numEchoCols);
-end
+drop = datlog.stim.deviceDrop.data;
 
 accounting.L = legAccounting(datlog.stim.L, echo, drop, 1);
 accounting.R = legAccounting(datlog.stim.R, echo, drop, 2);
@@ -268,7 +261,8 @@ function dropTable = classifyDrops(datlog)
 % 1000 ms EWMA outlier clamp, well under the old fixed 2000 ms bound.
 %
 % Inputs:
-%   datlog - struct, optionally with stim.deviceDrop.data
+%   datlog - struct with stim.deviceDrop.data (normalized by the main
+%          function; 0 x 10 when there were no drops)
 %
 % Outputs:
 %   dropTable - Kx1 struct array (one row per dropped gate), each with
@@ -286,10 +280,6 @@ expiryFallbackMs  = 1900; % ms; conservative vs. pre-2026-09 fixed 2000 ms
 
 dropTable = struct('leg', {}, 'ardStep', {}, 'dtStimMs', {}, ...
     'estSSms', {}, 'kind', {});
-if ~isfield(datlog.stim, 'deviceDrop') ...
-        || isempty(datlog.stim.deviceDrop.data)
-    return;
-end
 
 drop = datlog.stim.deviceDrop.data;
 for rr = 1:size(drop, 1)
