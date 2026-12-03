@@ -63,7 +63,7 @@ arguments
     datlog (1,1) struct
 end
 
-if ~isfield(datlog,'forces') || ~isfield(datlog.forces,'data') ...
+if ~isfield(datlog, 'forces') || ~isfield(datlog.forces, 'data') ...
         || isempty(datlog.forces.data)
     error('buildDatlogFrameTable:MissingForces', ...
         'datlog.forces.data is required to build the frame table.');
@@ -71,68 +71,68 @@ end
 
 %% Master Timeline (Forces)
 forceData = datlog.forces.data;
-frameNum  = forceData(:,1);
-uTime     = forceData(:,2);
-Rfz       = forceData(:,3);
-Lfz       = forceData(:,4);
-relTime   = forceData(:,5);
+frameNum  = forceData(:, 1);
+uTime     = forceData(:, 2);
+Rfz       = forceData(:, 3);
+Lfz       = forceData(:, 4);
+relTime   = forceData(:, 5);
 
 %% Belt Speeds (Bertec-Reported, Read Path)
-if isfield(datlog,'TreadmillCommands') ...
-        && isfield(datlog.TreadmillCommands,'read') ...
+if isfield(datlog, 'TreadmillCommands') ...
+        && isfield(datlog.TreadmillCommands, 'read') ...
         && ~isempty(datlog.TreadmillCommands.read)
     readData     = datlog.TreadmillCommands.read;
-    beltReadVals = sampleAtNearestTime(uTime,readData(:,4), ...
-        readData(:,1:3));
+    beltReadVals = sampleAtNearestTime(uTime, readData(:, 4), ...
+        readData(:, 1:3));
 else
-    beltReadVals = nan(numel(uTime),3);
+    beltReadVals = nan(numel(uTime), 3);
 end
-beltSpeedRRead = beltReadVals(:,1);
-beltSpeedLRead = beltReadVals(:,2);
-inclineRead    = beltReadVals(:,3);
+beltSpeedRRead = beltReadVals(:, 1);
+beltSpeedLRead = beltReadVals(:, 2);
+inclineRead    = beltReadVals(:, 3);
 
 %% Belt Speeds (Commanded, Sent Path)
-if isfield(datlog,'TreadmillCommands') ...
-        && isfield(datlog.TreadmillCommands,'sent') ...
+if isfield(datlog, 'TreadmillCommands') ...
+        && isfield(datlog.TreadmillCommands, 'sent') ...
         && ~isempty(datlog.TreadmillCommands.sent)
     sentData = datlog.TreadmillCommands.sent;
-    if isfield(datlog.TreadmillCommands,'firstSent') ...
+    if isfield(datlog.TreadmillCommands, 'firstSent') ...
             && ~isempty(datlog.TreadmillCommands.firstSent)
-        firstCmd = datlog.TreadmillCommands.firstSent(1,1:2);
+        firstCmd = datlog.TreadmillCommands.firstSent(1, 1:2);
     else % no recorded first command; hold the earliest sent value
-        firstCmd = sentData(1,1:2);
+        firstCmd = sentData(1, 1:2);
     end
-    beltCmdVals = holdPreviousValue(uTime,sentData(:,4), ...
-        sentData(:,1:2),firstCmd);
+    beltCmdVals = holdPreviousValue(uTime, sentData(:, 4), ...
+        sentData(:, 1:2), firstCmd);
 else
-    beltCmdVals = nan(numel(uTime),2);
+    beltCmdVals = nan(numel(uTime), 2);
 end
-beltSpeedRCmd = beltCmdVals(:,1);
-beltSpeedLCmd = beltCmdVals(:,2);
+beltSpeedRCmd = beltCmdVals(:, 1);
+beltSpeedLCmd = beltCmdVals(:, 2);
 
 %% Gait Events
-isRHS = gaitEventMask(datlog,'RHSdata',frameNum);
-isLHS = gaitEventMask(datlog,'LHSdata',frameNum);
-isRTO = gaitEventMask(datlog,'RTOdata',frameNum);
-isLTO = gaitEventMask(datlog,'LTOdata',frameNum);
+isRHS = gaitEventMask(datlog, 'RHSdata', frameNum);
+isLHS = gaitEventMask(datlog, 'LHSdata', frameNum);
+isRTO = gaitEventMask(datlog, 'RTOdata', frameNum);
+isLTO = gaitEventMask(datlog, 'LTOdata', frameNum);
 
 %% H-Reflex Stim Gate Sends
-[stimGateL,stimDelayTargetL] = stimGateMask(datlog,'L',uTime);
-[stimGateR,stimDelayTargetR] = stimGateMask(datlog,'R',uTime);
+[stimGateL, stimDelayTargetL] = stimGateMask(datlog, 'L', uTime);
+[stimGateR, stimDelayTargetR] = stimGateMask(datlog, 'R', uTime);
 
 %% Assemble Frame Table
-rowTimes = datetime(uTime,'ConvertFrom','datenum');
-frameTable = timetable(rowTimes,frameNum,uTime,relTime,Rfz,Lfz, ...
-    beltSpeedRRead,beltSpeedLRead,inclineRead, ...
-    beltSpeedRCmd,beltSpeedLCmd, ...
-    isRHS,isLHS,isRTO,isLTO, ...
-    stimGateL,stimGateR,stimDelayTargetL,stimDelayTargetR);
+rowTimes = datetime(uTime, 'ConvertFrom', 'datenum');
+frameTable = timetable(rowTimes, frameNum, uTime, relTime, Rfz, Lfz, ...
+    beltSpeedRRead, beltSpeedLRead, inclineRead, ...
+    beltSpeedRCmd, beltSpeedLCmd, ...
+    isRHS, isLHS, isRTO, isLTO, ...
+    stimGateL, stimGateR, stimDelayTargetL, stimDelayTargetR);
 
 end
 
 %% Local Functions
 
-function [tOut,valsOut] = collapseRepeatedTimes(tIn,valsIn)
+function [tOut, valsOut] = collapseRepeatedTimes(tIn, valsIn)
 %COLLAPSEREPEATEDTIMES Keep the last row of each run of equal timestamps.
 %
 %   Interpolation requires strictly increasing sample times; datlog
@@ -155,11 +155,11 @@ function [tOut,valsOut] = collapseRepeatedTimes(tIn,valsIn)
 
 keepRow = [diff(tIn) ~= 0; true];
 tOut    = tIn(keepRow);
-valsOut = valsIn(keepRow,:);
+valsOut = valsIn(keepRow, :);
 
 end
 
-function valsAtQuery = sampleAtNearestTime(tQuery,tSource,valsSource)
+function valsAtQuery = sampleAtNearestTime(tQuery, tSource, valsSource)
 %SAMPLEATNEARESTTIME Zero-order-hold join by nearest source timestamp.
 %
 %   For each query time, returns the source row whose timestamp is
@@ -180,24 +180,24 @@ function valsAtQuery = sampleAtNearestTime(tQuery,tSource,valsSource)
 % See also BUILDDATLOGFRAMETABLE, HOLDPREVIOUSVALUE,
 % COLLAPSEREPEATEDTIMES.
 
-numCols = size(valsSource,2);
+numCols = size(valsSource, 2);
 if isempty(tSource)
-    valsAtQuery = nan(numel(tQuery),numCols);
+    valsAtQuery = nan(numel(tQuery), numCols);
     return;
 end
 
-[tSource,valsSource] = collapseRepeatedTimes(tSource,valsSource);
+[tSource, valsSource] = collapseRepeatedTimes(tSource, valsSource);
 
 if isscalar(tSource) % INTERP1 requires >= 2 points; hold the constant
-    valsAtQuery = repmat(valsSource,numel(tQuery),1);
+    valsAtQuery = repmat(valsSource, numel(tQuery), 1);
     return;
 end
 
-valsAtQuery = interp1(tSource,valsSource,tQuery,'nearest','extrap');
+valsAtQuery = interp1(tSource, valsSource, tQuery, 'nearest', 'extrap');
 
 end
 
-function valsAtQuery = holdPreviousValue(tQuery,tSource,valsSource, ...
+function valsAtQuery = holdPreviousValue(tQuery, tSource, valsSource, ...
     beforeFirstVals)
 %HOLDPREVIOUSVALUE Causal (zero-order-hold) join onto a query timeline.
 %
@@ -224,11 +224,11 @@ function valsAtQuery = holdPreviousValue(tQuery,tSource,valsSource, ...
 % COLLAPSEREPEATEDTIMES.
 
 if isempty(tSource)
-    valsAtQuery = repmat(beforeFirstVals,numel(tQuery),1);
+    valsAtQuery = repmat(beforeFirstVals, numel(tQuery), 1);
     return;
 end
 
-[tSource,valsSource] = collapseRepeatedTimes(tSource,valsSource);
+[tSource, valsSource] = collapseRepeatedTimes(tSource, valsSource);
 
 % anchor with the pre-trial value so queries before the first event
 % hold it instead of extrapolating the first event's value backward
@@ -237,15 +237,15 @@ tSource    = [anchorTime;tSource];
 valsSource = [beforeFirstVals;valsSource];
 
 if isscalar(tSource)
-    valsAtQuery = repmat(valsSource,numel(tQuery),1);
+    valsAtQuery = repmat(valsSource, numel(tQuery), 1);
     return;
 end
 
-valsAtQuery = interp1(tSource,valsSource,tQuery,'previous','extrap');
+valsAtQuery = interp1(tSource, valsSource, tQuery, 'previous', 'extrap');
 
 end
 
-function rowIdx = nearestFrameIndex(tEvent,tMaster)
+function rowIdx = nearestFrameIndex(tEvent, tMaster)
 %NEARESTFRAMEINDEX Map event timestamps onto the closest master frame.
 %
 %   Used to place sparse, non-per-frame events (H-reflex stim gate
@@ -264,20 +264,20 @@ function rowIdx = nearestFrameIndex(tEvent,tMaster)
 % See also BUILDDATLOGFRAMETABLE, STIMGATEMASK, COLLAPSEREPEATEDTIMES.
 
 frameIdxAll = (1:numel(tMaster))';
-[tMasterDedup,idxDedup] = collapseRepeatedTimes(tMaster,frameIdxAll);
+[tMasterDedup, idxDedup] = collapseRepeatedTimes(tMaster, frameIdxAll);
 
 if isscalar(tMasterDedup)
-    rowIdx = repmat(idxDedup,numel(tEvent),1);
+    rowIdx = repmat(idxDedup, numel(tEvent), 1);
     return;
 end
 
-nearestDedupPos = interp1(tMasterDedup,1:numel(tMasterDedup),tEvent, ...
-    'nearest','extrap');
+nearestDedupPos = interp1(tMasterDedup, 1:numel(tMasterDedup), tEvent, ...
+    'nearest', 'extrap');
 rowIdx = idxDedup(round(nearestDedupPos));
 
 end
 
-function isEvent = frameNumToMasterMask(masterFrameNum,eventFrameNum)
+function isEvent = frameNumToMasterMask(masterFrameNum, eventFrameNum)
 %FRAMENUMTOMASTERMASK Mark master rows whose frame# matches an event.
 %
 %   Drops non-positive event frame numbers before matching, since a
@@ -297,11 +297,11 @@ function isEvent = frameNumToMasterMask(masterFrameNum,eventFrameNum)
 % See also BUILDDATLOGFRAMETABLE, GAITEVENTMASK.
 
 eventFrameNum = eventFrameNum(eventFrameNum > 0);
-isEvent = ismember(masterFrameNum,eventFrameNum);
+isEvent = ismember(masterFrameNum, eventFrameNum);
 
 end
 
-function isEvent = gaitEventMask(datlog,fieldName,masterFrameNum)
+function isEvent = gaitEventMask(datlog, fieldName, masterFrameNum)
 %GAITEVENTMASK Exact frame-number join for one stepdata event array.
 %
 %   stepdata.(fieldName) logs the Vicon frame# (column 3) each gait
@@ -322,18 +322,18 @@ function isEvent = gaitEventMask(datlog,fieldName,masterFrameNum)
 %
 % See also BUILDDATLOGFRAMETABLE, FRAMENUMTOMASTERMASK.
 
-if ~isfield(datlog,'stepdata') || ~isfield(datlog.stepdata,fieldName) ...
+if ~isfield(datlog, 'stepdata') || ~isfield(datlog.stepdata, fieldName) ...
         || isempty(datlog.stepdata.(fieldName))
     isEvent = false(size(masterFrameNum));
     return;
 end
 
-eventFrameNum = datlog.stepdata.(fieldName)(:,3);
-isEvent = frameNumToMasterMask(masterFrameNum,eventFrameNum);
+eventFrameNum = datlog.stepdata.(fieldName)(:, 3);
+isEvent = frameNumToMasterMask(masterFrameNum, eventFrameNum);
 
 end
 
-function [isGate,delayTarget] = stimGateMask(datlog,side,masterUTime)
+function [isGate, delayTarget] = stimGateMask(datlog, side, masterUTime)
 %STIMGATEMASK Nearest-frame join for one side's stim gate sends.
 %
 %   datlog.stim.(side) logs [step#, delayTarget(ms), gateSendTime] with
@@ -359,14 +359,14 @@ function [isGate,delayTarget] = stimGateMask(datlog,side,masterUTime)
 isGate      = false(size(masterUTime));
 delayTarget = nan(size(masterUTime));
 
-if ~isfield(datlog,'stim') || ~isfield(datlog.stim,side) ...
+if ~isfield(datlog, 'stim') || ~isfield(datlog.stim, side) ...
         || isempty(datlog.stim.(side))
     return;
 end
 
 stimData             = datlog.stim.(side);
-rowIdx               = nearestFrameIndex(stimData(:,3),masterUTime);
+rowIdx               = nearestFrameIndex(stimData(:, 3), masterUTime);
 isGate(rowIdx)       = true;
-delayTarget(rowIdx)  = stimData(:,2);
+delayTarget(rowIdx)  = stimData(:, 2);
 
 end

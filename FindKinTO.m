@@ -21,20 +21,21 @@ function TO = FindKinTO(start, stop, ankdata, n)
 
 for ii = start:stop
     if ii == 1
-        a = 1;
+        beforeIdx = 1;
     elseif (ii - n) < 1
-        a = 1:ii - 1;
+        beforeIdx = 1:ii - 1;
     else
-        a = ii - n:ii - 1;
+        beforeIdx = ii - n:ii - 1;
     end
     if ii == stop
-        b = stop;
+        afterIdx = stop;
     elseif (ii + n) > stop
-        b = ii + 1:stop;
+        afterIdx = ii + 1:stop;
     else
-        b = ii + 1:ii + n;
+        afterIdx = ii + 1:ii + n;
     end
-    if all(ankdata(ii) <= ankdata(a)) && all(ankdata(ii) <= ankdata(b))
+    if all(ankdata(ii) <= ankdata(beforeIdx)) ...
+            && all(ankdata(ii) <= ankdata(afterIdx))
         break;
     end
 end
