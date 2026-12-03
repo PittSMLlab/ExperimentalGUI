@@ -15,8 +15,9 @@
 %   hard-coded)
 %
 % Outputs:
-%   None returned; saves histogram .png and .fig files and leaves the
-%   figures open
+%   None returned; saves histogram .png and .fig files (creating the
+%   Histograms folder if missing; a rerun overwrites them) and leaves
+%   the figures open
 %
 % Toolbox Dependencies:
 %   Statistics and Machine Learning Toolbox (range)
@@ -24,8 +25,13 @@
 % See also READMATRIX, HISTOGRAM, POLYFIT.
 
 %% Identify All CSV Files to Process & Analyze
-cd(['Z:\Nathan\BertecTreadmillAndForcePlates\' ...
-    '20250510_BertecTreadmillForcePlatesTest\Vicon']);
+% NOTE: the data are read from the 20250510 test folder but the
+% histograms are saved under 20250517 (FUTURE U-8)
+dirBertec     = 'Z:\Nathan\BertecTreadmillAndForcePlates';
+dirHistograms = fullfile(dirBertec, ...
+    '20250517_BertecTreadmillForcePlatesTest', 'Results', 'Histograms');
+cd(fullfile(dirBertec, '20250510_BertecTreadmillForcePlatesTest', ...
+    'Vicon'));
 filesCSV    = dir('*.csv');
 numFilesCSV = numel(filesCSV);
 
@@ -46,6 +52,11 @@ colPin3      = 29;   % CSV column: Pin 3 voltage (V)
 mVPerV       = 1000; % unit conversion
 sampleRateHz = 1000; % Vicon Nexus recording rate (Hz)
 numHdrLines  = 5;    % number of header lines in Vicon CSV export
+namesPlate = {'LFz', 'RFz'};      % histogram order: left, then right
+colsPlate  = [colLFz colRFz];
+if ~isfolder(dirHistograms)
+    mkdir(dirHistograms);
+end
 for fi = 1:numFilesCSV
     nameFile = fullfile(filesCSV(fi).folder, filesCSV(fi).name);
     csv = readmatrix(nameFile, 'NumHeaderLines', numHdrLines);
@@ -57,33 +68,22 @@ for fi = 1:numFilesCSV
     voltStd(1, fi)   = std(csv(:, colPin10), 'omitnan')  .* mVPerV;
     voltStd(2, fi)   = std(csv(:, colPin3), 'omitnan')   .* mVPerV;
 
-    figure;
-    histogram(csv(:, colLFz), 'BinEdges', -7.5:0.5:7.5, ...
-        'Normalization', 'probability', 'EdgeColor', 'none');
-    axis([-7.5 7.5 0 0.25]);
-    xlabel('Force (N)', 'FontSize', 16);
-    ylabel('Proportion of Samples', 'FontSize', 16);
-    title(['LFz - ' conditions(fi)], 'FontSize', 16);
-    saveas(gcf, ['Z:\Nathan\BertecTreadmillAndForcePlates\' ...
-        '20250517_BertecTreadmillForcePlatesTest\Results\Histograms\' ...
-        '20250517_TM_LFz_' erase(conditions{fi},' ') '_Histogram'], 'png');
-    saveas(gcf, ['Z:\Nathan\BertecTreadmillAndForcePlates\' ...
-        '20250517_BertecTreadmillForcePlatesTest\Results\Histograms\' ...
-        '20250517_TM_LFz_' erase(conditions{fi},' ') '_Histogram'], 'fig');
-
-    figure;
-    histogram(csv(:, colRFz), 'BinEdges', -7.5:0.5:7.5, ...
-        'Normalization', 'probability', 'EdgeColor', 'none');
-    axis([-7.5 7.5 0 0.25]);
-    xlabel('Force (N)', 'FontSize', 16);
-    ylabel('Proportion of Samples', 'FontSize', 16);
-    title(['RFz - ' conditions(fi)], 'FontSize', 16);
-    saveas(gcf, ['Z:\Nathan\BertecTreadmillAndForcePlates\' ...
-        '20250517_BertecTreadmillForcePlatesTest\Results\Histograms\' ...
-        '20250517_TM_RFz_' erase(conditions{fi},' ') '_Histogram'], 'png');
-    saveas(gcf, ['Z:\Nathan\BertecTreadmillAndForcePlates\' ...
-        '20250517_BertecTreadmillForcePlatesTest\Results\Histograms\' ...
-        '20250517_TM_RFz_' erase(conditions{fi},' ') '_Histogram'], 'fig');
+    % one histogram per plate, saved as .png and .fig; commas in the
+    % condition names stay in the file names
+    nameCond = erase(conditions{fi}, ' ');
+    for pl = 1:numel(namesPlate)
+        figure;
+        histogram(csv(:, colsPlate(pl)), 'BinEdges', -7.5:0.5:7.5, ...
+            'Normalization', 'probability', 'EdgeColor', 'none');
+        axis([-7.5 7.5 0 0.25]);
+        xlabel('Force (N)', 'FontSize', 16);
+        ylabel('Proportion of Samples', 'FontSize', 16);
+        title([[namesPlate{pl} ' - '] conditions(fi)], 'FontSize', 16);
+        nameHist = fullfile(dirHistograms, ...
+            ['20250517_TM_' namesPlate{pl} '_' nameCond '_Histogram']);
+        saveas(gcf, nameHist, 'png');
+        saveas(gcf, nameHist, 'fig');
+    end
 end
 
 %% Plot the Standard Deviation of the Force Plate Signals (in mV) Over Time
