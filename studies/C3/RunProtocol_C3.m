@@ -1,10 +1,34 @@
-% author: NWB
-% date (created): 04 Sep. 2024
-% purpose: to 1) generate speed profiles for the C3 study, which requires
-% the experimenter to manually input the participant ID, speeds, and slow
-% leg at the top of this script, 2) automate the experimental flow by
-% choosing the correct order of the conditions / trials and the correct
-% controllers and profiles.
+%RUNPROTOCOL_C3 Run one C3 study session of 17 trials.
+%
+%   Generates the speed profiles (session 1, participant with stroke) or
+% retrieves existing ones, then runs the trials in order, setting the
+% controller and profile for each in AdaptationGUI: tied-belt treadmill
+% mid and fast baselines, overground mid baseline, negative and positive
+% short exposures, a second treadmill mid baseline, six split-belt
+% adaptation trials (7-12), and post-adaptation trials (13-17). Trials
+% 13-15 are overground and 16-17 on the treadmill in session 1; session 2
+% reverses this. In session 1, a participant with stroke has profiles
+% generated for either leg on the slow belt; after the overground
+% baseline the experimenter picks the leg and the unused profile folder
+% is deleted. A matched control uses the profiles of the participant with
+% stroke. After the last trial the PC1 data are transferred to the server
+% and the server copy is reconstructed, labeled, and gap filled. See
+% RUNPROTOCOL_C3_SESSION2BOUTS for the split-walking-bout session 2.
+%
+% Inputs:
+%   None (script; the participant ID, session number, matched
+%   participant ID, walk-test results, and starting trial are entered by
+%   dialog)
+%
+% Outputs:
+%   None (writes and deletes speed profiles in session 1, runs trials
+%   through AdaptationGUI, and transfers the session's data to the server)
+%
+% Toolbox Dependencies:
+%   None (external: AdaptationGUI, Vicon Nexus, labTools dataMotion)
+%
+% See also GENERATEPROFILES_C3, TRANSFERDATA_PC1_C3,
+%   RUNPROTOCOL_C3_SESSION2BOUTS, UTILS.EXTRACTSPEEDSNMWT.
 
 %% Retrieve Participant Data from Experimenter
 prompt = { ...
@@ -73,7 +97,8 @@ if isSession1                               % if session 1, ...
         switch shouldGenProfiles
             case 'Yes'
                 % generate speed profiles for both legs as slow leg since
-                % decide later which leg will be fast/slow based on step length
+                % decide later which leg will be fast/slow based on step
+                % length
                 dirProfileR = generateProfiles_C3(participantID, 'R', ...
                     speedOGMid, speedOGFast);
                 dirProfileL = generateProfiles_C3(participantID, 'L', ...
@@ -142,7 +167,7 @@ end
 [audio_data, audio_fs] = audioread('TimeToWalk.mp3');
 AudioTimeUp = audioplayer(audio_data, audio_fs);
 
-% load AdapationGUI and get the GUI figure handle
+% load AdaptationGUI and get the GUI figure handle
 handles = guidata(AdaptationGUI);
 
 global profilename
@@ -367,7 +392,8 @@ while currTrial < maxTrials % while more trials left to collect, ...
             AdaptationGUI('Execute_button_Callback', ...
                 handles.Execute_button, [], handles);
             if currTrial == 16              % if trial 16, ...
-                % do not care about break after last walking trial
+                % break after trial 16 only; no break is needed after the
+                % last walking trial (17)
                 pause(pauseTime2min);
                 play(AudioTimeUp);
             end

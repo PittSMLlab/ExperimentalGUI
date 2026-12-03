@@ -1,13 +1,29 @@
 function transferData_PC1_C3(participantID, isSession1, threshTime)
-%TRANSFERDATA_PC1_C3 Transfer PC1 data for the C3 study
-%   This function accepts the participant ID and a boolean indicating the
-% session as input arguments and recursively transfers all data to the
-% server (including creating non-existant folders if necessary) and creates
-% folders that will be needed for future processing and analysis.
+%TRANSFERDATA_PC1_C3 Transfer one C3 session's PC1 data to the server.
 %
-% input(s):
-%   participantID: string or character array of the ID (e.g., 'C3S15')
-%   isSession1: boolean indicating whether the current session is session 1
+%   Recursively copies files newer than threshTime to W:\Nathan\C3,
+% creating non-existent folders and skipping files already there, then
+% creates the session's Figures folder for later analysis:
+%     Vicon folder   -> Data\<participantID>\Session#\PC1 and
+%                       RawBackupData\<participantID>\Session#\PC1
+%     speed profiles -> Data\<participantID>\Profiles
+%     datlogs        -> Data\<participantID>\Session#\DataLogsUnsyncd
+% Errors if the PC1 Vicon folder or its Data copy is missing; a source
+% that fails to transfer only warns.
+%
+% Inputs:
+%   participantID - char or string; participant ID (e.g., 'C3S15')
+%   isSession1    - logical; true for session 1, false for session 2
+%   threshTime    - datetime; only files modified after this time are
+%                   copied ([] copies all files)
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies:
+%   None (calls utils.transferDataSess in this repository's +utils)
+%
+% See also TRANSFERDATAANDSAVEC3D_PC2_C3, UTILS.TRANSFERDATASESS.
 
 % TODO: update function to open a GUI for user input if no inputs provided
 narginchk(3, 3);        % verify correct number of input arguments
@@ -37,7 +53,7 @@ dests = {fullfile(dirSrvrData, sess,'PC1') ...
     fullfile(dirSrvrData,'Profiles') fullfile(dirSrvrRaw,'PC1') ...
     fullfile(dirSrvrData, sess,'DataLogsUnsyncd')};
 
-% check if PC1 data directory exists, else raise a warning
+% check if PC1 data directory exists, else raise an error
 if ~isfolder(dirPC1Data)
     error('PC1 data directory does not exist: %s\n', dirPC1Data);
 end

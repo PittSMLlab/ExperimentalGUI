@@ -112,6 +112,12 @@ GIT
   protocols, treated as C. **Superseded at the batch 6 plan gate
   (2026-12-03):** they are frozen archives of a previous protocol version;
   skip them entirely and never edit them. Their tier rows still read C.
+- **Other experimenters' completed studies (batch 7 plan gate,
+  2026-12-03):** `studies/NirsAutomaticityProtocol/`,
+  `studies/Perceptual Adaptation/` and `studies/Weber Perception/` are
+  completed, historical records that have not been approved for updating:
+  skip them entirely and never edit them, including their `README.md`
+  files in batch 8. Their tier rows still read C or O.
 - **Line-endings hazard, clarified:** the index is LF for every text file
   (`.gitattributes`: `* text=auto`); the working tree is CRLF through
   `core.autocrlf=true`, except the 18 files listed under
@@ -3374,8 +3380,8 @@ milestone; style and documentation changes in separate commits.
 | 4 | `AdaptationGUI.m` alone | L | 1 | doc blocks, comments, W list; frozen BrainWalk interface; GUIDE exemptions per CLAUDE.md — **done** (M1, 2026-12-02) |
 | 5 | `HreflexMappingTool/HreflexMappingTool.m`, `HreflexStimArduino/LogForcesArduinoSerial.m`, SpeedIndependent `.ino` | L, O | 3 | `.ino`: comments and leading indentation only (no `arduino-cli`) — **done** (M1, 2026-12-03) |
 | 6 | `studies/SpinalAdapt/` current `.m` (`History-PilotStudy1/2` skipped: frozen archive) | L | 5 | doc blocks, comments, W list — **done** (M1, 2026-12-03) |
-| 7 | Completed studies: `studies/C3`, `NirsAutomaticityProtocol`, `Perceptual Adaptation`, `Weber Perception` | C | 21 `.m` (+ `UDPPythonExample.txt`) | doc blocks, comments, W list; no compaction |
-| 8 | Documentation: all O/D `.md` (fix [Contradictions](#contradictions); log D deltas against [Branch doc deltas](#branch-doc-deltas); link `+utils/README.md` from `README.md` and `CONTRIBUTING.md`) | O, D | 16 | documentation-only commits |
+| 7 | Completed studies: `studies/C3` only (`NirsAutomaticityProtocol`, `Perceptual Adaptation`, `Weber Perception` and `UDPPythonExample.txt` skipped by user; see [decisions](#decisions-recorded-at-the-m0-plan-gate-2026-12-02)) | C | 5 `.m` | doc blocks, comments, W list; no compaction — **done** (M1, 2026-12-03) |
+| 8 | Documentation: all O/D `.md` except the three skipped study folders (fix [Contradictions](#contradictions); log D deltas against [Branch doc deltas](#branch-doc-deltas); link `+utils/README.md` from `README.md` and `CONTRIBUTING.md`) | O, D | 13 | documentation-only commits |
 | 9 | After the spinaladapt merge: `controllers/NirsHreflexArduinoOpenLoopWithAudio.m` + V3/V4 scripts | D → L | 4 | re-tier at the merge, then L rules; carry batch 6's doc and comment fixes into the V3/V4 runners, which copy `RunProtocol_SpinalAdaptBouts.m` |
 | 10 | **F batch (last):** the 22 F files | F | 22 | full-line comments, leading indentation, trailing whitespace, blank lines only |
 
@@ -3477,6 +3483,24 @@ nothing was run on hardware. `spinaladapt-v3-v4-protocols` was still at
 `5e7a4ea` on origin: it modifies none of the five files, and its V3/V4
 scripts call the four helpers, whose signatures are unchanged.
 
+**M1 batch 7 results.** `style(M1-C3)` (`d3fe9fa`), then `doc(M1-C3)`.
+Only the five `studies/C3/` `.m` files and this file changed; no F, D or X
+file was edited, added, renamed or deleted. The code already met the W
+list, so the style commit holds only items approved at the batch 7 plan
+gate: space after 404 commas, 5 wraps inside `()`, re-indenting 2
+continuation lines, and one end-of-line comment space. The doc commit
+completes the doc blocks of the 3 functions and 2 scripts, corrects wrong
+comments, and, approved at the same gate, deletes the author and creation
+date lines of the two runners (04 Sep. 2024 and 30 Mar. 2025, NWB), deletes
+a stale TODO in `transferDataAndSaveC3D_PC2_C3` and renames one `%%` header
+in `RunProtocol_C3_Session2Bouts`. Verified in R2024a: parse trees of both
+commits identical to `d27e8fa`; `git diff -w` of the style commit shows only
+the 5 wraps; the doc commit's non-comment lines are identical to `d3fe9fa`;
+checkcode unchanged (2 `GVMIS` in each runner, 0 elsewhere); the only
+over-long `.m` lines in the batch are the 2 in
+[Style residue](#style-residue); line endings unchanged. No test suite
+covers these files and nothing was run on hardware.
+
 **Comma spacing (later batches).**
 
 - Comma spacing is not on the W list. The user approved it for the tier O
@@ -3485,7 +3509,8 @@ scripts call the four helpers, whose signatures are unchanged.
   Batch 4 requested it, but no live code line in `AdaptationGUI.m` needed
   it. Batch 5 applied it to `LogForcesArduinoSerial.m` (O); the L
   mapping tool needed none, and `.ino` code may not be edited. Batch 6
-  needed none (its only unspaced commas are size specs).
+  needed none (its only unspaced commas are size specs). Batch 7 applied
+  it to the C3 files (tier C), approved at the batch 7 plan gate.
 - Convention used in batches 1–3: `arguments`-block size specs stay
   tight (`(1,1)`, `(:,1)`), as in CONTRIBUTING's example; other commas
   take a space, except before `+`, `-` or a quote inside `[]` or `{}`
@@ -3493,8 +3518,8 @@ scripts call the four helpers, whose signatures are unchanged.
 
 ## Style residue
 
-Known style items left in place. M1 batches 1–6 edited no F files. In
-batches 1, 2, 4 and 6 no W-list item was skipped as unsafe; batch 5
+Known style items left in place. M1 batches 1–7 edited no F files. In
+batches 1, 2, 4, 6 and 7 no W-list item was skipped as unsafe; batch 5
 skipped the `.GetState` calls (row below). Batch 3 skipped as
 unsafe the wraps that would fall inside `[]`, `{}` or a string, and the
 wraps of 10 `%#ok` pragma lines (rows below); the commas it skipped
@@ -3535,6 +3560,11 @@ wraps of 10 `%#ok` pragma lines (rows below); the commas it skipped
 | 6 | `generateProfiles_SpinalAdaptBouts.m` | Unnamed stim-schedule literals in `stimSteps` | 1 line | Explained by the comment above; the V4 generator on the branch copies them |
 | 6 | `generateProfile_SixMinuteWalk.m` | No `arguments` block | 1 file | Adding validation changes behavior |
 | 6 | `RunProtocol_SpinalAdaptBouts.m` | Unnamed dialog size and visit numbers; literal `\` in hard-coded paths | — | Not on the W list |
+| 7 | The four C3 files with `{...}` lists | No space after commas next to a quote inside `{}` (participant-ID lists, `{'.','..'}`, dialog defaults, `fullfile` calls in `srcs`/`dests`/`pathsCreate`) | 50 commas skipped (`RunProtocol_C3` 1, `Session2Bouts` 37, PC2 6, PC1 6) | Hazard rule |
+| 7 | `generateProfiles_C3.m` (8 `linspace` lines), `transferDataAndSaveC3D_PC2_C3.m` (1 dialog line) | No space after commas where the line would pass 76 characters and cannot wrap | 25 commas skipped (24 and 1) | Wrap rule |
+| 7 | `RunProtocol_C3.m` (a `disp` string), `transferDataAndSaveC3D_PC2_C3.m` (the `inputdlg` prompts) | Code lines over 76 characters inside `[]` or `{}` | 2 lines | Wrap rule |
+| 7 | C3 files | `=` not aligned in assignment groups; unnamed literals (speed fractions, stride and ramp counts, break durations, slot numbers); literal `\` in hard-coded paths; no `arguments` blocks | — | Declined at the plan gate or not on the W list |
+| 7 | Both C3 runners | Near-duplicate `switch` cases; the C3S24–C3S28 list repeated 9 times in `Session2Bouts` | — | Tier C: no compaction |
 
 ## Removed history
 
@@ -3560,6 +3590,7 @@ full text is at `42abfc7`.
 | `HreflexStimArduino/LogForcesArduinoSerial.m` | `%% ACQUIRE, LOG, AND PLOT`, empty-read checks | An earlier guard threw on the 0x0 `readline` result and masked a genuine timeout; aborting on one late record skipped the summary and plot. Kept as the reasons for the current checks |
 | `studies/SpinalAdapt/generateProfiles_SpinalAdaptBouts.m` | header | Revisions of 2026-09-18: familiarization removed; tied fastest-speed trial added (150% of 6MWT, 125% with a 3-stride ramp from 2026-09-29); control bouts split into PreAdaptFast/PreAdaptSlow; split bouts renamed AdaptSplit; PostAdaptSlow added; both fast-leg split profiles generated for the two-visit protocol |
 | `studies/SpinalAdapt/generateProfiles_SpinalAdaptBouts.m` | `%% Build Tied Fastest Trial Profile` | The 2026-09-29 ramp addition; kept as the reason for ramping in the profile rather than changing the shared controller |
+| `studies/C3/RunProtocol_C3.m`, `RunProtocol_C3_Session2Bouts.m` | header | Author and creation-date tags (NWB; 04 Sep. 2024 and 30 Mar. 2025). The first runner's header said the ID, speeds and slow leg were typed in at the top of the script; dialogs replaced that. Full text at `d27e8fa` |
 
 ## Lab verification
 
@@ -3623,6 +3654,10 @@ Per batch: each L file changed, and what to dry-run.
     the script through the end-of-visit calibration and note whether it
     connects to Oxysoft and whether the L/R calibration cues play (they
     should play in the start-of-visit calibrations).
+
+- **M1 batch 7:** none; the batch has no L files. The C3 code-line edits
+  (comma spacing, wraps, indentation) leave the parse trees identical to
+  `d27e8fa` and were not run on hardware.
 
 ## FUTURE candidates
 
@@ -3725,6 +3760,20 @@ S-1 to S-3 and S-6 are in `RunProtocol_SpinalAdaptBouts.m` or
 | S-4 | `threshTime` is set at script start, so a script rerun mid-visit does not transfer files written before the rerun (including speed profiles already generated in Visit 1) | S | High | Low |
 | S-5 | Transfer failures only warn: `transferDataSess` catches them and `transferData_SpinalAdaptBouts` ignores its status; the one check is that the server Vicon folder exists, which is created before any file is copied | S | High | Low |
 | S-6 | Closing the calibration speed dialog prints "quit the script now" but returns true: the start-of-visit loop asks again, and at the end of the visit the script goes on to the transfer | S | Low | Low |
+
+### C3 scripts (M1 batch 7)
+
+All are in `studies/C3/` and verified from code only. C3 collection is
+complete, so these matter mainly if the scripts are reused.
+
+| ID | Item | Effort | Value | Risk |
+|---|---|---|---|---|
+| T-1 | `RunProtocol_C3`: in session 1, answering *No, I generated them already* does not set `dirProfileR`/`dirProfileL`, which the leg choice after the overground baseline reads. In a fresh MATLAB session that errors. Otherwise, because the script shares the base workspace, it uses whatever an earlier run left there (this participant's or another's), and `rmdir` deletes the folder named | S | Low | Low |
+| T-2 | `RunProtocol_C3`: closing the leg dialog matches no case, so both profile folders are kept and session 2 then quits on finding two | S | Low | Low |
+| T-3 | Both runners: cancelling the trial-number dialog errors at `currTrial{1}`; a non-numeric entry ends the loop and goes on to the transfer | S | Low | Low |
+| T-4 | Both runners: `threshTime` is set at script start, so a rerun mid-session does not transfer files written before it | S | Low | Low |
+| T-5 | Transfer failures only warn (`transferDataSess` catches them and its status is ignored). For matched controls, `transferData_PC1_C3` looks for a profile folder under the control's own ID, which the runners do not create, so that pair warns | S | Low | Low |
+| T-6 | `transferDataAndSaveC3D_PC2_C3`: runs `eval` on dialog text and errors at `answer{1}` on cancel; the prompt says *Trials to copy*, but the list only limits the C3D export | S | Low | Low |
 
 ## Open questions
 

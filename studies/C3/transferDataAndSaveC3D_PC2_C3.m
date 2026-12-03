@@ -1,16 +1,30 @@
 function transferDataAndSaveC3D_PC2_C3(participantID, isSession1, ...
     indsTrials)
-%TRANSFERDATAANDSAVEC3D_PC2_C3 Transfer PC2 data and save C3D files for C3
-%   This function accepts the participant ID and a boolean indicating the
-% session as input arguments and recursively transfers all data to the
-% server (including creating non-existant folders if necessary) and exports
-% the transferred files to the C3D format using the Vicon Nexus SDK.
+%TRANSFERDATAANDSAVEC3D_PC2_C3 Transfer C3 PC2 data and export C3Ds.
 %
-% input(s):
-%   participantID: string or character array of the ID (e.g., 'C3S15')
-%   isSession1: boolean indicating whether the current session is session 1
-%   indsTrials: (optional) indices of the trials to export to C3D; if
-%       omitted, all trials are processed
+%   Recursively copies one session's PC2 Vicon folder to the server, to
+% both W:\Nathan\C3\Data\<participantID>\Session#\PC2 and
+% W:\Nathan\C3\RawBackupData\<participantID>\Session#\PC2, creating
+% non-existent folders and skipping files already there, then exports the
+% trials of the Data copy to C3D with the Vicon Nexus SDK. Called with no
+% arguments, it asks for all three inputs by dialog. Errors if the PC2
+% folder or the copied folder is missing; a failed transfer or export
+% only warns.
+%
+% Inputs:
+%   participantID - char or string; participant ID (e.g., 'C3S15')
+%   isSession1    - logical; true for session 1, false for session 2
+%   indsTrials    - (optional) trial numbers to export to C3D; if empty
+%                   or omitted, all trials are exported (every file is
+%                   copied either way)
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies:
+%   None (external: labTools dataMotion, Vicon Nexus SDK)
+%
+% See also TRANSFERDATA_PC1_C3, UTILS.TRANSFERDATASESS.
 
 if nargin == 0 % no input provided
     answer = inputdlg({'SubjectID (e.g., C3S01)','Session (1 or 2)','Trials to copy (default empty, integer vector, e.g., [1,3,5]))'},...
@@ -24,7 +38,6 @@ if nargin == 0 % no input provided
         isSession1 = false;
     end
 else
-    % TODO: update function to open a GUI for user input if no inputs provided
     narginchk(2, 3);        % verify correct number of input arguments
     % set default for indsTrials if not provided
     if nargin < 3
@@ -49,7 +62,7 @@ dirSrvrRaw = fullfile(dirSrvrC3, 'RawBackupData', participantID, sess);
 srcs = {dirPC2Data dirPC2Data};
 dests = {fullfile(dirSrvrData, sess,'PC2') fullfile(dirSrvrRaw,'PC2')};
 
-% check if PC2 data directory exists, else raise a warning
+% check if PC2 data directory exists, else raise an error
 if ~isfolder(dirPC2Data)
     error('PC2 data directory does not exist: %s\n', dirPC2Data);
 end

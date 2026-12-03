@@ -1,7 +1,30 @@
-% author: NWB
-% date (created): 30 Mar. 2025
-% purpose: to automate the experimental flow by choosing the correct order
-% of the conditions / trials and the correct controllers and profiles.
+%RUNPROTOCOL_C3_SESSION2BOUTS Run C3 session 2 with split-walking bouts.
+%
+%   Retrieves the profiles kept after session 1, then runs 17 trials in
+% order, setting the controller and profile for each in AdaptationGUI.
+% The default order is: tied-belt treadmill mid and fast baselines (1-2),
+% overground mid baseline (3), negative and positive short exposures
+% (4-5), a second treadmill mid baseline (6), split-walking bouts (7-14),
+% a short split bout (15), and two overground post-adaptation trials, the
+% first one long (16-17). Matched controls of C3S24-C3S28 instead follow
+% the order used before the switch to overground post-adaptation:
+% baselines (1-2), short exposures (3-4), the second mid baseline (5),
+% split-walking bouts (6-14), and treadmill post-adaptation (15-17).
+% After the last trial the PC1 data are transferred to the server and the
+% server copy is reconstructed, labeled, and gap filled.
+%
+% Inputs:
+%   None (script; the participant ID, matched participant ID, and
+%   starting trial are entered by dialog)
+%
+% Outputs:
+%   None (runs trials through AdaptationGUI and transfers the session's
+%   data to the server)
+%
+% Toolbox Dependencies:
+%   None (external: AdaptationGUI, Vicon Nexus, labTools dataMotion)
+%
+% See also RUNPROTOCOL_C3, GENERATEPROFILES_C3, TRANSFERDATA_PC1_C3.
 
 %% Retrieve Participant Data from Experimenter
 prompt = {['Enter the participant ID (''C3S##'' for participants with ' ...
@@ -37,7 +60,7 @@ if isCtrl
     participantID_Stroke = answer{1};
 end
 
-%% Generate Speed Profiles or Retrieve Profile Directory
+%% Retrieve Profile Directory
 dirBase = ['C:\Users\Public\Documents\MATLAB\ExperimentalGUI\' ...
     'profiles\Stroke_CCC'];
 if isCtrl                                   % if control participant, ...
@@ -70,7 +93,7 @@ end
 [audio_data, audio_fs] = audioread('TimeToWalk.mp3');
 AudioTimeUp = audioplayer(audio_data, audio_fs);
 
-% load AdapationGUI and get the GUI figure handle
+% load AdaptationGUI and get the GUI figure handle
 handles = guidata(AdaptationGUI);
 
 global profilename
