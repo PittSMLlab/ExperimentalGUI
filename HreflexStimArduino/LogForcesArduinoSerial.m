@@ -1,27 +1,40 @@
-% -------------------------------------------------------------------------
-% This script connects to an Arduino running
-% triggerStimWithGaitStateMachine_SpeedIndependent.ino to read left and
-% right force-plate Z-axis values, logs them into a subject-tagged CSV
-% file, displays a real-time plot of the last 2 seconds of data with
-% dynamic y-axis scaling and threshFzUp/threshFzDown reference lines,
-% and prints a signal-quality summary (baseline noise vs. threshFzUp) on
-% completion.
+%LOGFORCESARDUINOSERIAL Log and plot Arduino force-plate readings.
 %
-% Bench-check prerequisite: the firmware's logForceData() call is
-% commented out in production (line 297 of the .ino, inside
-% updateGaitEventStateMachine()) so it never runs during a real trial.
-% Before running this script, uncomment that ONE line -- not the
-% differently named, argument-less logForceCSV() stub near the top of
-% loop() (line 170), which does not exist as a function and will not
-% compile -- then re-flash the sketch. Re-comment the line and re-flash
-% the production build again before any participant session: left
-% streaming on, logForceData() sends a CSV record every intervalLog
-% (5 ms) from inside the stim control loop, and Serial.print blocks
-% once the 64-byte UART TX buffer fills, which can stall loop() and
+%   Connects to an Arduino running
+% triggerStimWithGaitStateMachine_SpeedIndependent.ino, reads the left
+% and right force-plate Z-axis values, logs them to a subject-tagged CSV
+% file, plots the last durationPlot seconds with dynamic y-axis limits
+% and threshFzUp/threshFzDown reference lines, and prints a
+% signal-quality summary (baseline noise vs. threshFzUp) on completion.
+%
+% NOTE: bench-check prerequisite. The firmware's logForceData() call is
+% commented out in production (inside updateGaitEventStateMachine()) so
+% it never runs during a real trial. Before running this script,
+% uncomment that ONE line -- not the differently named, argument-less
+% logForceCSV() stub in loop(), which does not exist as a function and
+% will not compile -- then re-flash the sketch. Re-comment the line and
+% re-flash the production build again before any participant session:
+% left streaming on, logForceData() sends a CSV record every intervalLog
+% (5 ms) from inside the stim control loop, and Serial.print blocks once
+% the 64-byte UART TX buffer fills, which can stall loop() and
 % triggerStimulation() -- the same failure class documented in
 % HreflexStimArduino/README.md's H-reflex timing history. Run with the
 % DS8R disconnected or at zero output current.
-% -------------------------------------------------------------------------
+%
+% Inputs:
+%   None (settings are in the USER PARAMETERS section; the subject ID is
+%   asked for by dialog)
+%
+% Outputs:
+%   None (writes forces_<subjectID>_<yyyyMMddHHmmss>.csv, and a .png of
+%   the plot if any record was logged, to the forceChecks folder beside
+%   this script)
+%
+% Toolbox Dependencies:
+%   None (external: Arduino running the sketch above)
+%
+% See also PARSEFORCELINE, CLOSEARDUINOANDFILE, PRINTFORCESUMMARY.
+
 %% USER PARAMETERS
 % Adjust these values before running
 namePort     = "COM4"; % "COM4" Windows, "/dev/ttyACM0" Linux/Mac
@@ -56,8 +69,8 @@ timeoutSerial            = 2; % s; readline timeout
 maxConsecutiveEmptyReads = 3; % readline timeouts (~6 s of silence)
                               % tolerated before aborting
 msPerSec                 = 1000; % unit conversion: ms -> s
-numSDMargin              = 3; % bits; conservative multiplier for the
-                              % noise-margin summary printed at teardown
+numSDMargin              = 3; % baseline SDs; conservative multiplier for
+                              % the noise-margin summary at teardown
 intervalMalformedWarn    = 100; % lines; rate-limit the malformed-line
                                 % warning so a baud mismatch does not
                                 % flood the console
@@ -167,20 +180,16 @@ try
         rawLine = readline(portArduino);
 
         % readline does not throw on timeout -- it warns and returns a
-        % 0x0 string -- so a genuine "no data" condition must be checked
-        % explicitly, and isempty must come first: ismissing() and ==""
-        % both throw on a 0x0 operand to || ("Operands to the logical
-        % and (&&) and or (||) operators must be convertible to logical
-        % scalar values") before the intended message below is ever
-        % reached -- this masked, rather than caused, a genuine timeout.
+        % 0x0 string -- so "no data" must be checked explicitly, and
+        % isempty must come first: ismissing() and =="" give a 0x0
+        % result, which || rejects with an unrelated error
         if isempty(rawLine) || ismissing(rawLine) || rawLine == ""
             numConsecutiveEmptyReads = numConsecutiveEmptyReads + 1;
             % Fail fast if the firmware truly isn't streaming (no data
             % has arrived at all) or once a run of empty reads is too
             % long to be a transient hiccup. A single late record after
-            % data has already flowed is tolerated instead of aborting
-            % the whole run and discarding everything logged so far --
-            % printForceSummary/saveas below never ran on that path.
+            % data has flowed is tolerated, since aborting would skip the
+            % summary and plot save below.
             if isempty(timeBuf) || ...
                     numConsecutiveEmptyReads > maxConsecutiveEmptyReads
                 error(['No data received from the Arduino for the ' ...
@@ -300,12 +309,12 @@ function [recordType, nums] = parseForceLine(rawLine)
 %PARSEFORCELINE Classify and parse one line of Arduino serial output.
 %
 %   Distinguishes a force-data record (3 or 6 comma-separated fields,
-%   depending on firmware build) from a stim-echo record (leading 'S,'
-%   or 'D,' tag -- see echoStimRecord() in
-%   triggerStimWithGaitStateMachine_SpeedIndependent.ino) and from a
-%   malformed line. Tolerating the 6-field form supports a lab-PC build
-%   that also streams numStepsL, numStepsR, and phase; the shipped
-%   firmware's logForceData() emits only the 3-field form.
+% depending on firmware build) from a stim-echo record (leading 'S,' or
+% 'D,' tag -- see echoStimRecord() in
+% triggerStimWithGaitStateMachine_SpeedIndependent.ino) and from a
+% malformed line. Tolerating the 6-field form supports a lab-PC build
+% that also streams numStepsL, numStepsR, and phase; the shipped
+% firmware's logForceData() emits only the 3-field form.
 %
 % Inputs:
 %   rawLine - one line of text read from the serial port (terminator
@@ -313,10 +322,11 @@ function [recordType, nums] = parseForceLine(rawLine)
 %
 % Outputs:
 %   recordType - 'force3', 'force6', 'echo', or 'invalid'
-%   nums - numeric row vector of the parsed force fields (3 or 6
-%          elements); empty for 'echo' or 'invalid'
+%   nums       - numeric row vector of the parsed force fields (3 or 6
+%                elements); empty for 'echo' or 'invalid'
 %
-% Toolbox Dependencies: None
+% Toolbox Dependencies:
+%   None
 %
 % See also LOGFORCESARDUINOSERIAL.
 
@@ -353,25 +363,26 @@ function closeArduinoAndFile(portArduino, fid, cmdArduinoStop)
 %CLOSEARDUINOANDFILE Stop the Arduino state machine and close the CSV.
 %
 %   Called on both normal completion and error teardown (a script's
-%   cleanup object binds to a base-workspace variable and only runs
-%   when that variable is cleared, not at script end, so onCleanup is
-%   not used here) so the Arduino is never left with its gait-event
-%   state machine running and the CSV file handle is never left open.
-%   Safe to call against partially initialized state -- an invalid
-%   serial object or an unopened file -- since each step is guarded
-%   individually. A state machine left running by an interrupted run is
-%   harmless: the next cmdArduinoStart resets it, as does a power cycle.
+% cleanup object binds to a base-workspace variable and only runs when
+% that variable is cleared, not at script end, so onCleanup is not used
+% here) so the Arduino is never left with its gait-event state machine
+% running and the CSV file handle is never left open. Safe to call
+% against partially initialized state -- an invalid serial object or an
+% unopened file -- since each step is guarded individually. A state
+% machine left running by an interrupted run is harmless: the next
+% cmdArduinoStart resets it, as does a power cycle.
 %
 % Inputs:
-%   portArduino - serialport object connected to the Arduino
-%   fid - file identifier from fopen, or -1 if not opened
+%   portArduino    - serialport object connected to the Arduino
+%   fid            - file identifier from fopen, or -1 if not opened
 %   cmdArduinoStop - command byte value that stops the Arduino state
-%             machine (must match the frozen serial protocol)
+%                    machine (must match the frozen serial protocol)
 %
 % Outputs:
 %   None
 %
-% Toolbox Dependencies: None
+% Toolbox Dependencies:
+%   None
 %
 % See also LOGFORCESARDUINOSERIAL.
 
@@ -395,34 +406,34 @@ function printForceSummary(leftBuf, rightBuf, threshFzDown, threshFzUp, ...
 %PRINTFORCESUMMARY Report signal-quality metrics for this bench run.
 %
 %   Answers the question this script exists to answer: is the force
-%   signal clean enough to drive the Arduino's gait-event state
-%   machine? Baseline noise is computed only from samples below
-%   threshFzDown -- the firmware's own swing-phase criterion -- so the
-%   metric stays commensurable with the threshold it is compared
-%   against; selecting the "quietest" samples by amplitude instead
-%   would bias the estimated sd low, in exactly the direction that
-%   makes a noisy plate look acceptable. No filtering or smoothing is
-%   applied here or in the firmware (logForceData() streams raw
-%   analogRead values, unfiltered), so this reflects exactly what the
-%   state machine sees.
+% signal clean enough to drive the Arduino's gait-event state machine?
+% Baseline noise is computed only from samples below threshFzDown -- the
+% firmware's own swing-phase criterion -- so the metric stays
+% commensurable with the threshold it is compared against; selecting the
+% "quietest" samples by amplitude instead would bias the estimated sd
+% low, in exactly the direction that makes a noisy plate look
+% acceptable. No filtering or smoothing is applied here or in the
+% firmware (logForceData() streams raw analogRead values, unfiltered),
+% so this reflects exactly what the state machine sees.
 %
 % Inputs:
-%   leftBuf - 1xN raw left Fz samples (bits)
-%   rightBuf - 1xN raw right Fz samples (bits)
+%   leftBuf      - 1xN raw left Fz samples (bits)
+%   rightBuf     - 1xN raw right Fz samples (bits)
 %   threshFzDown - firmware's stance-exit threshold (bits); must match
-%             threshFzDown in the .ino
-%   threshFzUp - firmware's stance-entry threshold (bits); must match
-%             threshFzUp in the .ino
-%   numSDMargin - conservative multiplier applied to the baseline sd
-%             when computing the margin to threshFzUp
-%   timeBuf - 1xN raw Arduino millis() timestamps, used to report the
-%             achieved sample rate
-%   msPerSec - unit conversion constant (1000)
+%                  threshFzDown in the .ino
+%   threshFzUp   - firmware's stance-entry threshold (bits); must match
+%                  threshFzUp in the .ino
+%   numSDMargin  - conservative multiplier applied to the baseline sd
+%                  when computing the margin to threshFzUp
+%   timeBuf      - 1xN raw Arduino millis() timestamps, used to report
+%                  the achieved sample rate
+%   msPerSec     - unit conversion constant (1000)
 %
 % Outputs:
 %   None
 %
-% Toolbox Dependencies: None
+% Toolbox Dependencies:
+%   None
 %
 % See also LOGFORCESARDUINOSERIAL.
 

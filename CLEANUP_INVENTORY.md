@@ -2778,7 +2778,7 @@ Each claim resolved from code at `7d38294` (V unless marked).
 | **Vicon polling.** CLAUDE.md: `NexusGetFrame`. EXPERIMENT_SETUP: `NexusGetFrame` presumed dead. **Code: `MyClient.GetFrame()` (DataStream .NET SDK) in every active controller.** | `GetFrame()` in `HreflexOGWithAudio`, `NirsAutomaticityAssessment`, `OGNBackTask`, `controlSpeedWithSteps_edit1(_AudioCountDown)`, `_selfSelect`, `_selfSelect_OneClick`, `_PercAdap`, `_WeberPerceptionFaster`, `NirsHreflexArduinoOpenLoopWithAudio`. Live `NexusGetFrame`/`openNexusIface` only in `SelfSelectedSpeed` (slot 5), `SelfSelectedSpeed_NumPad` (slot 6), `Dulce_grad_betarev2` (slot 12) and 6 Deprecated files; neither function exists in this repo or labTools, so slots 5/6/12 cannot run | `CLAUDE.md` Processing Pipeline (Initialize, Main loop). `EXPERIMENT_SETUP.md` Vicon note: list omits slot 6 (`SelfSelectedSpeed_NumPad`) |
 | **CLAUDE.md Processing Pipeline, other steps.** "heel strike via `FindKinHS`"; teardown "call `utils.transferData`". | No active controller calls `FindKinHS`/`FindKinTO` (only `archive/ghjkgjhh.m`, `controllers/Deprecated/SL_BF_findtargets_OG.m`). No controller calls `utils.transferData`; study transfer scripts call `utils.transferDataSess` after the trial | `CLAUDE.md` Processing Pipeline; `README.md`/`CLAUDE.md` mentions of FindKinHS/TO as active helpers |
 | **Where `nirsEvent` and `generate*EventString` live.** **Code: `controllers/`.** | `controllers/nirsEvent.m`, `controllers/generateNirsRestEventString.m`, `controllers/generateNbackRestEventString.m`; `nirsEvent` called by `NirsAutomaticityAssessment`, `OGNBackTask`, `NirsHreflexArduinoOpenLoopWithAudio` | `EXPERIMENT_SETUP.md` Code Style Compliance section calls them, `NBackHelper` and `ISIRandMethod` "top-level helpers" (the last two are in `studies/BrainWalk/`). `EXPERIMENT_SETUP.md` controller reference and `controllers/README.md` helper table omit `parseStimEcho.m` (called by slot 14) and `testParseStimEcho.m`. `CONTRIBUTING.md` says `+utils/` holds "Packet formatting, gait detection, archival"; it holds `buildDatlogFrameTable`, `extractSpeedsNMWT`, `transferData`, `transferDataSess` |
-| **Line-number references in docs.** | `EXPERIMENT_SETUP.md`: "`Execute_button_Callback` (AdaptationGUI.m lines 374–544)" — stale; the `switch(selection)` now spans 401–658 (slots 12–16 fall outside the quoted range). `HreflexStimArduino/README.md`: `logForceData()` "currently line 297" of the SpeedIndependent `.ino` — still correct (inside `updateGaitEventStateMachine`). `studies/SpinalAdapt/README.md`: "`.ino:31-33`'s own TODO" — still correct. `studies/SpinalAdapt/README.md`: "`loadTrials.m:196`" — labTools file (U). `studies/BrainWalk/DataSheetPageToPrint.m` comment: "NirsAutomaticityAssessment.m line 10 randomization_order" — correct | Replace every line number with a function or section anchor: `EXPERIMENT_SETUP.md`, `HreflexStimArduino/README.md` (`updateGaitEventStateMachine`), `studies/SpinalAdapt/README.md` (2), `DataSheetPageToPrint.m` comment (F, comment edit allowed) |
+| **Line-number references in docs.** | `EXPERIMENT_SETUP.md`: "`Execute_button_Callback` (AdaptationGUI.m lines 374–544)" — stale; the `switch(selection)` now spans 401–658 (slots 12–16 fall outside the quoted range). `HreflexStimArduino/README.md`: `logForceData()` "currently line 297" of the SpeedIndependent `.ino` — correct at `7d38294`, **stale since M1 batch 5** (the call is still inside `updateGaitEventStateMachine`, now at line 299); fix in batch 8. (`LogForcesArduinoSerial.m`'s `.ino` line numbers became function names in batch 5.) `studies/SpinalAdapt/README.md`: "`.ino:31-33`'s own TODO" — still correct. `studies/SpinalAdapt/README.md`: "`loadTrials.m:196`" — labTools file (U). `studies/BrainWalk/DataSheetPageToPrint.m` comment: "NirsAutomaticityAssessment.m line 10 randomization_order" — correct | Replace every line number with a function or section anchor: `EXPERIMENT_SETUP.md`, `HreflexStimArduino/README.md` (`updateGaitEventStateMachine`), `studies/SpinalAdapt/README.md` (2), `DataSheetPageToPrint.m` comment (F, comment edit allowed) |
 | **Links/references to things that don't exist.** | All markdown `[..](path#anchor)` links resolve (V). Prose references that don't: `EXPERIMENT_SETUP.md` "see the H-reflex timing contract in [README.md](README.md)" — the contract is only in `CLAUDE.md`; `CLAUDE.md` "(see `GetInfoGUI.m`)" — the exemplar is `labTools/gui/importc3d/GetInfoGUI.m`, not in this repo; `EXPERIMENT_SETUP.md` "set `handles.popupmenu1` (profile)" — no `popupmenu1` exists (scripts set global `profilename` and call `manualLoadProfile`); `EXPERIMENT_SETUP.md` "no file-based loading at runtime" — `Execute_button_Callback` runs `load(profilename)` | `EXPERIMENT_SETUP.md` (3 items), `CLAUDE.md` (say "labTools' `GetInfoGUI.m`") |
 | **Datlog folder location.** README: `datlogs/` "relative to the working directory". **Code: relative to `controllers/..` (repo root).** | Controllers build the path from `which(mfilename)`: `[d '\..\datlogs\']` or `fullfile(d,'..','datlogs',…)` | `README.md` |
 | **Controller table claims.** | EXPERIMENT_SETUP slot 8 "with H-reflex triggers": slot 8 passes `hreflex_present = false` (triggers are slot 16). EXPERIMENT_SETUP says slot 14 is used by NirsAutomaticityProtocol: those scripts only set slots 8 and 11; slot 14 is SpinalAdapt (current, calibrations, pilots) | `EXPERIMENT_SETUP.md` controller reference table |
@@ -3370,7 +3370,7 @@ milestone; style and documentation changes in separate commits.
 | 2 | Top level + `+utils` + `diagnostics`, non-F: `FindKinHS.m`, `FindKinTO.m`, `testBuildDatlogFrameTable.m`, `+utils/buildDatlogFrameTable.m`, `+utils/extractSpeedsNMWT.m`, `parseEventsFromSpeeds.m`, `diagnostics/*` | O, L | 8 | O full; L doc blocks, comments, W list — **done** (M1, 2026-12-02) |
 | 3 | `controllers/`, non-F and non-D: 9 L controllers/helpers + `testParseStimEcho.m` | L, O | 10 | L doc blocks, comments, W list — **done** (M1, 2026-12-02) |
 | 4 | `AdaptationGUI.m` alone | L | 1 | doc blocks, comments, W list; frozen BrainWalk interface; GUIDE exemptions per CLAUDE.md — **done** (M1, 2026-12-02) |
-| 5 | `HreflexMappingTool/HreflexMappingTool.m`, `HreflexStimArduino/LogForcesArduinoSerial.m`, SpeedIndependent `.ino` | L, O | 3 | `.ino`: comments and leading indentation only (no `arduino-cli`) |
+| 5 | `HreflexMappingTool/HreflexMappingTool.m`, `HreflexStimArduino/LogForcesArduinoSerial.m`, SpeedIndependent `.ino` | L, O | 3 | `.ino`: comments and leading indentation only (no `arduino-cli`) — **done** (M1, 2026-12-03) |
 | 6 | `studies/SpinalAdapt/` current `.m` + `History-PilotStudy1/2` | L, C | 9 | doc blocks, comments, W list; no compaction for C |
 | 7 | Completed studies: `studies/C3`, `NirsAutomaticityProtocol`, `Perceptual Adaptation`, `Weber Perception` | C | 21 `.m` (+ `UDPPythonExample.txt`) | doc blocks, comments, W list; no compaction |
 | 8 | Documentation: all O/D `.md` (fix [Contradictions](#contradictions); log D deltas against [Branch doc deltas](#branch-doc-deltas); link `+utils/README.md` from `README.md` and `CONTRIBUTING.md`) | O, D | 16 | documentation-only commits |
@@ -3440,13 +3440,32 @@ opens and closes under `matlab -batch`; line endings are unchanged. 22
 lines, all commented-out code, exceed 76 characters outside the
 initialization block.
 
+**M1 batch 5 results.** `style(M1-hreflex-tools)` (`3fdc89e`), then
+`doc(M1-hreflex-tools)`. Only the three batch files and this file changed;
+no F, D or X file was edited, added, renamed or deleted. Approved at the
+batch 5 plan gate: space after commas and `=` alignment in
+`LogForcesArduinoSerial.m`; function names in place of `.ino` line numbers
+in its no-data error message; moving two over-long end-of-line comments in
+the `.ino` above their lines; full doc blocks on the mapping tool's 6
+nested dialog callbacks. `HreflexMappingTool.m` had no W-list item, so its
+edits are all in the doc commit. Verified in R2024a: the `LogForces` code
+tokens differ from `c3634fe` only by the 3 new named constants and the
+error string, and are identical between the two commits; `.ino` code lines
+with comments stripped are identical to `c3634fe` (no `arduino-cli`, so no
+compiled-hash check); the mapping tool's non-comment lines are identical to
+`42abfc7`; checkcode is unchanged (mapping tool 5 `MEXCEP`, `LogForces`
+0); no test suite covers these files and none was run on hardware; the
+only over-long `.m` or `.ino` lines are the 5 `.ino` lines in
+[Style residue](#style-residue); line endings are unchanged.
+
 **Comma spacing (later batches).**
 
 - Comma spacing is not on the W list. The user approved it for the tier O
   files of batches 1 and 2, and at the batch 3 plan gate for that batch's L
   files. Ask again at a later gate before applying it to other L files.
   Batch 4 requested it, but no live code line in `AdaptationGUI.m` needed
-  it.
+  it. Batch 5 applied it to `LogForcesArduinoSerial.m` (O); the L
+  mapping tool needed none, and `.ino` code may not be edited.
 - Convention used in batches 1–3: `arguments`-block size specs stay
   tight (`(1,1)`, `(:,1)`), as in CONTRIBUTING's example; other commas
   take a space, except before `+`, `-` or a quote inside `[]` or `{}`
@@ -3454,8 +3473,9 @@ initialization block.
 
 ## Style residue
 
-Known style items left in place. M1 batches 1–4 edited no F files. In
-batches 1, 2 and 4 no W-list item was skipped as unsafe. Batch 3 skipped as
+Known style items left in place. M1 batches 1–5 edited no F files. In
+batches 1, 2 and 4 no W-list item was skipped as unsafe; batch 5 skipped
+the `.GetState` calls (row below). Batch 3 skipped as
 unsafe the wraps that would fall inside `[]`, `{}` or a string, and the
 wraps of 10 `%#ok` pragma lines (rows below); the commas it skipped
 (approved beyond the W list) fall under the same hazard rule.
@@ -3484,6 +3504,13 @@ wraps of 10 `%#ok` pragma lines (rows below); the commas it skipped
 | 4 | `AdaptationGUI.m` | Commented-out code lines over 76 characters, including two GUIDE hint lines inside a `%{ %}` block | 22 lines | Commented-out code is never rewrapped |
 | 4 | `AdaptationGUI.m` | Commas without a space in commented-out code and GUIDE hint comments | — | Comments; left at the plan gate |
 | 4 | `AdaptationGUI.m` | Unnamed constants (pauses, font sizes, button gray, keypress preallocation, perception step, COM ports); literal `\` in the profile folder and `regexp` paths; unaligned `=`; redundant brackets (checkcode `NBRAK2`); lowercase `'single'` value string | — | Not on the W list |
+| 5 | `HreflexMappingTool.m` | DS8R COM `GetState` read without `()` | 4 calls | Not verifiably a method; the file's NOTE says COM members are called as lab-validated |
+| 5 | `HreflexMappingTool.m` | Unnamed plot colors, font and marker sizes and annotation position; no `arguments` blocks; checkcode `MEXCEP` | 5 messages | Not on the W list |
+| 5 | SpeedIndependent `.ino` | Code lines over 76 characters: the two debounce `if` lines in `updateGaitEventStateMachine`, the two `durGateMaxAge` lines in `triggerStimulation` | 4 lines | `.ino` rule: no layout changes without `arduino-cli` |
+| 5 | SpeedIndependent `.ino` | Commented-out `int freqStim` line over 76 characters | 1 line | Commented-out code is never rewrapped |
+| 5 | SpeedIndependent `.ino` | Command bytes as `case` literals; unnamed constants (baud rate, sample count and delay, initial estimates) | — | Code changes (FUTURE H-6) |
+| 5 | `LogForcesArduinoSerial.m` | No space after commas in `{'Left Fz','Right Fz'}`, `{'force3','force6'}`, `{'S','D'}`, `{'Left','Right'}` | 4 commas skipped | Hazard rule |
+| 5 | `LogForcesArduinoSerial.m` | No `arguments` blocks; upper-case `%%` header text | — | Adding validation changes behavior; headers are inventory anchors |
 
 ## Removed history
 
@@ -3505,6 +3532,8 @@ full text is at `42abfc7`.
 | `controllers/controlSpeedWithSteps_edit1.m` | `%% Convert Datlog Times and Save` | A 200k-sample test found datetime subtraction differs from `etime(datevec())` by up to about 5e-5 s; the bit-identical constraint is kept |
 | `controllers/controlSpeedWithSteps_PercAdap.m`, `_WeberPerceptionFaster.m` | familiarization look-back | The look-back was 9 strides when the response window was set in strides; kept as a TODO |
 | `AdaptationGUI.m` | `Execute_button_Callback`, case 9 | Dated (06/20/24) note that the perception trial became time-limited with no ramp-down and logs forces; kept as a two-line description |
+| SpeedIndependent `.ino` | `timeDebounce` | The cross-leg debounce term removed 2026-09 discarded genuine toe-offs (15% of strides at fast speed with a light participant, 2026-09-08 pilot); kept as a do-not-add constraint |
+| `HreflexStimArduino/LogForcesArduinoSerial.m` | `%% ACQUIRE, LOG, AND PLOT`, empty-read checks | An earlier guard threw on the 0x0 `readline` result and masked a genuine timeout; aborting on one late record skipped the summary and plot. Kept as the reasons for the current checks |
 
 ## Lab verification
 
@@ -3548,6 +3577,17 @@ Per batch: each L file changed, and what to dry-run.
   comment and doc edits. A dry run is confirmation only: with the
   treadmill empty, launch the GUI, browse a profile, run slot 11, press
   STOP, and check that the Nexus pulse and the saved datlog are as usual.
+- **M1 batch 5:** two L files, neither with a code change; no dry run is
+  required.
+  - SpeedIndependent `.ino`: comment-only, so no re-flash is needed. It was
+    not compiled here; optionally run Verify in the Arduino IDE, or compare
+    its reported sketch size with a build of `c3634fe`.
+  - `HreflexMappingTool.m`: comment-only. Optional confirmation: one manual
+    or low-current Center trial, plus the Tab, Enter and Ctrl+C checks
+    still pending in its README.
+  - Not L, optional: `LogForcesArduinoSerial.m` has code edits (spacing,
+    indentation, named constants, error text) and was not run. At the next
+    bench check, confirm the ID prompt, live plot, CSV, PNG and summary.
 
 ## FUTURE candidates
 
@@ -3621,6 +3661,21 @@ interface need a BrainWalk plan gate.
 | G-11 | Redundant nested EMGWorks `if` (unreachable `else`); `global` repeated inside `switch` cases; `clear all` in `Exit_button_Callback` | S | Low | Low |
 | G-12 | Old plot lines are deleted only when the Nexus checkbox is selected | S | Low | Low |
 
+### H-reflex tools (M1 batch 5)
+
+H-1 to H-4 are in `HreflexMappingTool.m`, H-5 and H-6 in the
+SpeedIndependent firmware (any change needs a re-upload and lab
+validation).
+
+| ID | Item | Effort | Value | Risk |
+|---|---|---|---|---|
+| H-1 | A current under 0.05 mA passes the greater-than-0 check, then `clampDemand` rounds it to 0, so the trial waits for the timeout. Rounding after capping can also exceed a cap that is not a multiple of 0.1 mA | S | Low | Low |
+| H-2 | With no save folder, `logTrial` is skipped, so `trials` is returned empty | S | Low | Low |
+| H-3 | `connectDS8R` always takes `Items(0)`, whatever leg was selected (README Known Risks) | S | Med | Med |
+| H-4 | DS8R demand, pulse width and demand limit stay on the device after exit (README Known Risks) | S | Med | Med |
+| H-5 | `resetStateMachine` leaves the event flags, event times and single-stance estimates. A stale toe-off flag on a leg unloaded at restart could advance phase 0 at once if the board was not reset between trials (U, from code only) | S | Med | Med |
+| H-6 | Tidy the firmware: name the command bytes as `const int`; remove or use `medianFilter`, `timeSinceLTO`/`timeSinceRTO` and `alphaLPF`/`filtL`/`filtR` (the last three only in commented-out code) | S | Low | Med |
+
 ## Open questions
 
 1. **CLAUDE.md "the repo is CRLF".** The index is LF; only the working
@@ -3660,3 +3715,9 @@ interface need a BrainWalk plan gate.
     from the C3 version, and `processOnly` is undefined when it is called
     with arguments (BrainWalk calls it with none). H1 is a comment line
     (allowed in F); the logic is record-only.
+13. **R2021a and axes-target constant lines.** `HreflexMappingTool.m` ›
+    `vline` says R2021a lacks the `xline(ax, …)` form (marked
+    `% TODO: confirm`; R2024a help lists it), while
+    `LogForcesArduinoSerial.m` calls `yline(hAx, …)`. Settle on an R2021a
+    install: either the comment is wrong or `LogForces` breaks the R2021a
+    rule.
