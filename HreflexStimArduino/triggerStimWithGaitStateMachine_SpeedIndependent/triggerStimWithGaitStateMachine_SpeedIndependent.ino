@@ -247,7 +247,8 @@ void resetStateMachine()
 // median. numSamples is clamped to [1, 9] to prevent stack overflow.
 int medianFilter(int pin, int numSamples = 9)
 {
-  int samples[9];                           // use an odd number for a simple median
+  // use an odd number for a simple median
+  int samples[9];
   numSamples = constrain(numSamples, 1, 9); // prevent overflow
   for (int i = 0; i < numSamples; i++)
   {
@@ -285,7 +286,8 @@ void updateGaitEventStateMachine()
   // instead of being silently lost.
 
   // read z-axis force plate sensor values to detect new stance phase
-  // TODO: consider updating a force data buffer rather than current approach
+  // TODO: consider updating a force data buffer rather than current
+  // approach
   // use median filter for force readings to reduce noise
   int leftForce  = analogRead(pinInFzL);
   int rightForce = analogRead(pinInFzR);
@@ -465,7 +467,8 @@ void triggerStimulation()
   }
 
   // left leg stimulation trigger conditions
-  // use contralateral leg (i.e., RHS - RTO) to determine L mid-single stance
+  // use contralateral leg (i.e., RHS - RTO) to determine L mid-single
+  // stance
   // Use following conditions if troubleshooting:
   // canStimL
   // numStepsL % freqStim == 0
@@ -485,7 +488,8 @@ void triggerStimulation()
     {
       digitalWrite(pinOutStimL, HIGH);
       digitalWrite(pinOutViconL, HIGH);
-      timeStimStartL = millis(); // TODO: use 'timeNow' if temporally precise enough
+      // TODO: use 'timeNow' if temporally precise enough
+      timeStimStartL = millis();
       isStimmingL  = true;
       // canStimL = false;
       shouldStimL = false; // reset trigger for next cycle
@@ -494,7 +498,8 @@ void triggerStimulation()
   }
 
   // right leg stimulation trigger conditions
-  // use contralateral leg (i.e., LHS - LTO) to determine R mid-single stance
+  // use contralateral leg (i.e., LHS - LTO) to determine R mid-single
+  // stance
   // Use following conditions if troubleshooting:
   // canStimR
   // numStepsR % freqStim == 0

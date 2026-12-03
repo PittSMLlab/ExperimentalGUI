@@ -44,24 +44,27 @@ cmdArduinoStop  = 3; % stop the gait-event state machine
 threshFzUp   = 30;
 threshFzDown = 2;
 % Timing constants
-settleDelaySec = 2; % s; time for the Uno's DTR-triggered reset to
-                     % finish before writing or flushing the port
-timeoutSerial  = 2; % s; readline timeout. Short enough to fail fast if
-                     % no data ever arrives (see the no-data check
-                     % below); long enough to tolerate normal jitter
-                     % between the ~5 ms records logForceData() sends
+settleDelaySec           = 2; % s; time for the Uno's DTR-triggered reset
+                              % to finish before writing or flushing
+% Short enough to fail fast if no data ever arrives (see the no-data
+% check below); long enough to tolerate normal jitter between the ~5 ms
+% records logForceData() sends
+timeoutSerial            = 2; % s; readline timeout
+% Applies once real data has started arriving, to tell a genuine stall
+% from a transient hiccup; the no-data check below still fails on the
+% very first timeout if no data has arrived yet
 maxConsecutiveEmptyReads = 3; % readline timeouts (~6 s of silence)
-                     % tolerated once real data has started arriving,
-                     % before treating a gap as a genuine stall rather
-                     % than a transient hiccup; see the no-data check
-                     % below, which still fails on the very first
-                     % timeout if no data has arrived yet
-msPerSec = 1000; % unit conversion: ms -> s
-numSDMargin = 3; % bits; conservative multiplier for the noise-margin
-                  % summary printed at teardown
-intervalMalformedWarn = 100; % lines; rate-limit the malformed-line
-                              % warning so a baud mismatch does not
-                              % flood the console
+                              % tolerated before aborting
+msPerSec                 = 1000; % unit conversion: ms -> s
+numSDMargin              = 3; % bits; conservative multiplier for the
+                              % noise-margin summary printed at teardown
+intervalMalformedWarn    = 100; % lines; rate-limit the malformed-line
+                                % warning so a baud mismatch does not
+                                % flood the console
+% Display constants
+dialogFieldSize = [1 50]; % [lines characters] of the ID prompt field
+yMarginFrac     = 0.1;    % y-limit padding, fraction of the data range
+flatMarginBits  = 1;      % bits; y-limit padding when traces are flat
 
 %% SUBJECT ID PROMPT
 % Determines the output file basenames. Bench runs commonly use an
@@ -69,7 +72,7 @@ intervalMalformedWarn = 100; % lines; rate-limit the malformed-line
 % against the study ID formats below is a warning, not a rejection.
 subjectIdPrompt = inputdlg( ...
     'Enter Subject ID (or initials for a bench check):', ...
-    'LogForcesArduinoSerial',[1 50]);
+    'LogForcesArduinoSerial', dialogFieldSize);
 if isempty(subjectIdPrompt) % Cancel pressed
     disp('Subject ID prompt cancelled. Exiting.');
     return;
@@ -78,22 +81,22 @@ subjectIdRaw = strtrim(subjectIdPrompt{1});
 if isempty(subjectIdRaw)
     error('Subject ID cannot be empty.');
 end
-subjectID = regexprep(subjectIdRaw,'[^A-Za-z0-9_-]','_'); % filename-safe
+subjectID = regexprep(subjectIdRaw, '[^A-Za-z0-9_-]', '_'); % filename-safe
 % SpinalAdapt formats: SAYA## (young adults), SAST## (stroke), SAMC##
 % (matched controls), each optionally with its _V01/_V02 visit suffix,
 % plus the historical SABH## (Pilot Study 2) and SAS## / SAS##V##
 studyIdPattern = ['^((SAYA|SAST|SAMC)\d{2}(_V0[12])?|SABH\d{2}|' ...
     'SAS\d{2}(V\d{2})?)$'];
-if isempty(regexpi(subjectID,studyIdPattern,'once'))
+if isempty(regexpi(subjectID, studyIdPattern, 'once'))
     warning(['Subject ID "%s" does not match a recognized study ID ' ...
         'format (SAYA##, SAST##, SAMC##, optionally _V01/_V02; ' ...
         'historical SABH##, SAS##). Proceeding anyway -- expected ' ...
-        'for a bench check using initials.'],subjectID);
+        'for a bench check using initials.'], subjectID);
 end
 
 %% OUTPUT PATHS
 scriptFolder = fileparts(mfilename('fullpath'));
-outputFolder = fullfile(scriptFolder,'forceChecks');
+outputFolder = fullfile(scriptFolder, 'forceChecks');
 if ~isfolder(outputFolder)
     mkdir(outputFolder);
 end
@@ -102,48 +105,48 @@ dt.Format = 'yyyyMMddHHmmss';
 dateString = string(dt);
 outputFile = fullfile(outputFolder, ...
     "forces_" + subjectID + "_" + dateString + ".csv");
-plotFile = fullfile(outputFolder, ...
+plotFile   = fullfile(outputFolder, ...
     "forces_" + subjectID + "_" + dateString + ".png");
 
 %% INITIALIZE SERIAL CONNECTION
 % create serialport object (R2019b and newer)
 try
-    portArduino = serialport(namePort,baudRate,'Timeout',timeoutSerial);
+    portArduino = serialport(namePort, baudRate, 'Timeout', timeoutSerial);
 catch ME
     error("Failed to open serial port %s at %d baud.\n%s", ...
-        namePort,baudRate,ME.message);
+        namePort, baudRate, ME.message);
 end
-configureTerminator(portArduino,"LF");
+configureTerminator(portArduino, "LF");
 pause(settleDelaySec); % let the Uno finish its DTR-triggered reset
 flush(portArduino);    % flush any boot-time garbage before starting
 
 %% SET UP REAL-TIME PLOT
-hFig = figure('Name','Force Plate Z-Axis','NumberTitle','off');
-hAx = axes(hFig);
-hold(hAx,'on');
-hLeft  = plot(hAx,nan,nan,'b-','DisplayName','Left Fz');
-hRight = plot(hAx,nan,nan,'r-','DisplayName','Right Fz');
-yline(hAx,threshFzUp,'k--','threshFzUp');
-yline(hAx,threshFzDown,'k:','threshFzDown');
-legend(hAx,[hLeft hRight],{'Left Fz','Right Fz'},'Location','best');
-xlabel(hAx,'Time (s)');
-ylabel(hAx,'Force Z (bits)');
-grid(hAx,'on');
+hFig = figure('Name', 'Force Plate Z-Axis', 'NumberTitle', 'off');
+hAx  = axes(hFig);
+hold(hAx, 'on');
+hLeft  = plot(hAx, nan, nan, 'b-', 'DisplayName', 'Left Fz');
+hRight = plot(hAx, nan, nan, 'r-', 'DisplayName', 'Right Fz');
+yline(hAx, threshFzUp, 'k--', 'threshFzUp');
+yline(hAx, threshFzDown, 'k:', 'threshFzDown');
+legend(hAx, [hLeft hRight], {'Left Fz','Right Fz'}, 'Location', 'best');
+xlabel(hAx, 'Time (s)');
+ylabel(hAx, 'Force Z (bits)');
+grid(hAx, 'on');
 
 %% ACQUIRE, LOG, AND PLOT
 fid = -1;
 try
-    fid = fopen(outputFile,'w');
+    fid = fopen(outputFile, 'w');
     if fid == -1
-        error("Could not open output file: %s",outputFile);
+        error("Could not open output file: %s", outputFile);
     end
 
-    write(portArduino,cmdArduinoStart,'uint8'); % start gait-event SM;
+    write(portArduino, cmdArduinoStart, 'uint8'); % start gait-event SM;
                                                  % logForceData() only
                                                  % runs while this is on
 
     fprintf(['Logging force data and updating plot for %.1f ' ...
-        'seconds...\n'],durationLog);
+        'seconds...\n'], durationLog);
     tStart = tic;
 
     % data buffers (timeBuf keeps the raw Arduino millis() for the CSV;
@@ -153,10 +156,11 @@ try
     leftBuf  = [];
     rightBuf = [];
 
-    recordTypeLocked = ''; % set once the first valid line establishes
-                            % the CSV column format ('force3'/'force6')
-    timeFirstMs   = [];
-    numMalformed  = 0;
+    % recordTypeLocked is set once the first valid line establishes the
+    % CSV column format ('force3'/'force6')
+    recordTypeLocked         = '';
+    timeFirstMs              = [];
+    numMalformed             = 0;
     numConsecutiveEmptyReads = 0;
 
     while toc(tStart) < durationLog
@@ -181,7 +185,8 @@ try
                     numConsecutiveEmptyReads > maxConsecutiveEmptyReads
                 error(['No data received from the Arduino for the ' ...
                     'last %.0f s. Most likely cause: logForceData(...)' ...
-                    ' is commented out at line 297 of triggerStimWith' ...
+                    ' is commented out inside ' ...
+                    'updateGaitEventStateMachine() of triggerStimWith' ...
                     'GaitStateMachine_SpeedIndependent.ino (the ' ...
                     'production default) and the sketch has not been ' ...
                     're-flashed with it uncommented -- this is NOT a ' ...
@@ -190,40 +195,40 @@ try
                     'monitor) would have failed at serialport() above,' ...
                     ' not here. (Do not confuse the disabled function' ...
                     ' with the misnamed, argument-less logForceCSV()' ...
-                    ' stub at line 170 -- that function does not' ...
-                    ' exist.)'],numConsecutiveEmptyReads*timeoutSerial);
+                    ' stub in loop() -- that function does not' ...
+                    ' exist.)'], numConsecutiveEmptyReads*timeoutSerial);
             end
             continue; % transient gap; keep waiting for the next line
         end
         numConsecutiveEmptyReads = 0;
 
-        [recordType,nums] = parseForceLine(rawLine);
+        [recordType, nums] = parseForceLine(rawLine);
 
         switch recordType
-        case 'echo'
-            continue; % this script never gates a stim; defensive only
-        case {'force3','force6'}
-            if isempty(recordTypeLocked)
-                recordTypeLocked = recordType;
-                if strcmp(recordTypeLocked,'force6')
-                    fprintf(fid,['Timestamp,LeftFz,RightFz,' ...
-                        'LeftStepCount,RightStepCount,Phase\n']);
-                else
-                    fprintf(fid,'Timestamp,LeftFz,RightFz\n');
+            case 'echo'
+                continue; % this script never gates a stim; defensive only
+            case {'force3','force6'}
+                if isempty(recordTypeLocked)
+                    recordTypeLocked = recordType;
+                    if strcmp(recordTypeLocked, 'force6')
+                        fprintf(fid, ['Timestamp,LeftFz,RightFz,' ...
+                            'LeftStepCount,RightStepCount,Phase\n']);
+                    else
+                        fprintf(fid, 'Timestamp,LeftFz,RightFz\n');
+                    end
                 end
-            end
-            if ~strcmp(recordType,recordTypeLocked)
-                numMalformed = numMalformed + 1; % field count changed
-                continue;                        % mid-run; skip it
-            end
-        otherwise
-            numMalformed = numMalformed + 1;
-            if numMalformed == 1 ...
-                    || mod(numMalformed,intervalMalformedWarn) == 0
-                fprintf(['Warning: could not parse data (x%d so ' ...
-                    'far): "%s"\n'],numMalformed,rawLine);
-            end
-            continue;
+                if ~strcmp(recordType, recordTypeLocked)
+                    numMalformed = numMalformed + 1; % field count changed
+                    continue;                        % mid-run; skip it
+                end
+            otherwise
+                numMalformed = numMalformed + 1;
+                if numMalformed == 1 ...
+                        || mod(numMalformed, intervalMalformedWarn) == 0
+                    fprintf(['Warning: could not parse data (x%d so ' ...
+                        'far): "%s"\n'], numMalformed, rawLine);
+                end
+                continue;
         end
 
         if isempty(timeFirstMs)
@@ -243,55 +248,55 @@ try
         rPlot = rightBuf(idx);
 
         % update plot data
-        set(hLeft,'XData',tPlot,'YData',lPlot);
-        set(hRight,'XData',tPlot,'YData',rPlot);
+        set(hLeft, 'XData', tPlot, 'YData', lPlot);
+        set(hRight, 'XData', tPlot, 'YData', rPlot);
 
         % dynamic y-axis limits (include the threshold lines so they
         % never fall outside the visible range)
         allY = [lPlot rPlot threshFzUp threshFzDown];
-        yMin = min(allY,[],'omitnan');
-        yMax = max(allY,[],'omitnan');
+        yMin   = min(allY, [], 'omitnan');
+        yMax   = max(allY, [], 'omitnan');
         yRange = yMax - yMin;
         if yRange == 0
-            margin = 1;
+            margin = flatMarginBits;
         else
-            margin = 0.1 * yRange;
+            margin = yMarginFrac * yRange;
         end
-        ylim(hAx,[yMin - margin yMax + margin]);
-        xlim(hAx,[max(0,tNow - durationPlot) tNow]);
+        ylim(hAx, [yMin - margin yMax + margin]);
+        xlim(hAx, [max(0, tNow - durationPlot) tNow]);
         drawnow limitrate;
 
-        if strcmp(recordType,'force6')
-            fprintf(fid,'%lu,%d,%d,%d,%d,%d\n',nums(1),nums(2), ...
-                nums(3),nums(4),nums(5),nums(6));
+        if strcmp(recordType, 'force6')
+            fprintf(fid, '%lu,%d,%d,%d,%d,%d\n', nums(1), nums(2), ...
+                nums(3), nums(4), nums(5), nums(6));
         else
-            fprintf(fid,'%lu,%d,%d\n',nums(1),nums(2),nums(3));
+            fprintf(fid, '%lu,%d,%d\n', nums(1), nums(2), nums(3));
         end
     end
 
     if isempty(timeBuf)
         warning('No valid force records were logged during this run.');
     else
-        printForceSummary(leftBuf,rightBuf,threshFzDown,threshFzUp, ...
-            numSDMargin,timeBuf,msPerSec);
+        printForceSummary(leftBuf, rightBuf, threshFzDown, threshFzUp, ...
+            numSDMargin, timeBuf, msPerSec);
         try
-            saveas(hFig,plotFile);
-            fprintf('Final plot saved to %s\n',plotFile);
+            saveas(hFig, plotFile);
+            fprintf('Final plot saved to %s\n', plotFile);
         catch
-            warning('Could not save plot to %s',plotFile);
+            warning('Could not save plot to %s', plotFile);
         end
     end
 
-    closeArduinoAndFile(portArduino,fid,cmdArduinoStop);
-    fprintf('Logging complete. CSV saved to %s\n',outputFile);
+    closeArduinoAndFile(portArduino, fid, cmdArduinoStop);
+    fprintf('Logging complete. CSV saved to %s\n', outputFile);
 catch ME
-    closeArduinoAndFile(portArduino,fid,cmdArduinoStop);
+    closeArduinoAndFile(portArduino, fid, cmdArduinoStop);
     rethrow(ME);
 end
 
 %% Local Functions
 
-function [recordType,nums] = parseForceLine(rawLine)
+function [recordType, nums] = parseForceLine(rawLine)
 %PARSEFORCELINE Classify and parse one line of Arduino serial output.
 %
 %   Distinguishes a force-data record (3 or 6 comma-separated fields,
@@ -317,22 +322,22 @@ function [recordType,nums] = parseForceLine(rawLine)
 
 firstField = '';
 if strlength(rawLine) > 0
-    firstField = extractBefore(rawLine + ',',',');
+    firstField = extractBefore(rawLine + ',', ',');
 end
-if any(strcmpi(firstField,{'S','D'}))
+if any(strcmpi(firstField, {'S','D'}))
     recordType = 'echo';
     nums = [];
     return;
 end
 
-nums6 = sscanf(rawLine,'%lu,%d,%d,%d,%d,%d');
+nums6 = sscanf(rawLine, '%lu,%d,%d,%d,%d,%d');
 if numel(nums6) == 6
     recordType = 'force6';
     nums = nums6';
     return;
 end
 
-nums3 = sscanf(rawLine,'%lu,%d,%d');
+nums3 = sscanf(rawLine, '%lu,%d,%d');
 if numel(nums3) == 3
     recordType = 'force3';
     nums = nums3';
@@ -344,7 +349,7 @@ nums = [];
 
 end
 
-function closeArduinoAndFile(portArduino,fid,cmdArduinoStop)
+function closeArduinoAndFile(portArduino, fid, cmdArduinoStop)
 %CLOSEARDUINOANDFILE Stop the Arduino state machine and close the CSV.
 %
 %   Called on both normal completion and error teardown (a script's
@@ -372,7 +377,7 @@ function closeArduinoAndFile(portArduino,fid,cmdArduinoStop)
 
 if isvalid(portArduino)
     try
-        write(portArduino,cmdArduinoStop,'uint8');
+        write(portArduino, cmdArduinoStop, 'uint8');
         flush(portArduino);
     catch
         warning('Could not cleanly stop the Arduino state machine.');
@@ -385,8 +390,8 @@ end
 
 end
 
-function printForceSummary(leftBuf,rightBuf,threshFzDown,threshFzUp, ...
-    numSDMargin,timeBuf,msPerSec)
+function printForceSummary(leftBuf, rightBuf, threshFzDown, threshFzUp, ...
+    numSDMargin, timeBuf, msPerSec)
 %PRINTFORCESUMMARY Report signal-quality metrics for this bench run.
 %
 %   Answers the question this script exists to answer: is the force
@@ -431,29 +436,29 @@ end
 
 fprintf('\n--- Force Signal Summary ---\n');
 fprintf('Achieved sample rate: %.1f Hz (nominal %.0f Hz)\n', ...
-    achievedRateHz,nominalRateHz);
+    achievedRateHz, nominalRateHz);
 
 legLabels = {'Left','Right'};
-legBufs   = {leftBuf,rightBuf};
+legBufs   = {leftBuf, rightBuf};
 for legIdx = 1:numel(legBufs)
     buf = legBufs{legIdx};
     baseline = buf(buf < threshFzDown);
     if isempty(baseline)
         fprintf(['%s leg: no samples below threshFzDown (%d) -- ' ...
             'signal may never reach swing baseline\n'], ...
-            legLabels{legIdx},threshFzDown);
+            legLabels{legIdx}, threshFzDown);
         continue;
     end
-    baselineMean = mean(baseline,'omitnan');
-    baselineSD   = std(baseline,'omitnan');
-    baselinePP   = max(baseline,[],'omitnan') ...
-        - min(baseline,[],'omitnan');
-    peakStance   = max(buf,[],'omitnan');
+    baselineMean = mean(baseline, 'omitnan');
+    baselineSD   = std(baseline, 'omitnan');
+    baselinePP   = max(baseline, [], 'omitnan') ...
+        - min(baseline, [], 'omitnan');
+    peakStance   = max(buf, [], 'omitnan');
     marginBits   = threshFzUp - (baselineMean + numSDMargin * baselineSD);
     fprintf(['%s leg: baseline %.1f +/- %.1f bits (peak-to-peak ' ...
         '%.0f), peak stance %.0f bits, margin to threshFzUp (%d) ' ...
-        '= %.1f bits\n'],legLabels{legIdx},baselineMean,baselineSD, ...
-        baselinePP,peakStance,threshFzUp,marginBits);
+        '= %.1f bits\n'], legLabels{legIdx}, baselineMean, baselineSD, ...
+        baselinePP, peakStance, threshFzUp, marginBits);
 end
 
 end
