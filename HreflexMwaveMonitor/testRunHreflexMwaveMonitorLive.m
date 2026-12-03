@@ -132,6 +132,35 @@ verifyEqual(testCase, monitorLog.invalidOnsetTimes, onset, 'AbsTol', 0.02);
 
 end
 
+function testCreatesMissingOutputDir(testCase)
+%TESTCREATESMISSINGOUTPUTDIR A missing log folder is created.
+%
+%   The log is saved from onCleanup, where a failed save is only a
+% warning, so the monitor must create a missing outputDir up front.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies:
+%   None (external: labTools +Hreflex namespace)
+%
+% See also RUNHREFLEXMWAVEMONITORLIVE.
+
+trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim', 2);
+[source, ~] = buildFakeSource(trial, []);
+missingDir = fullfile(setUpRun(testCase), 'missing', 'logs');
+assertFalse(testCase, isfolder(missingDir));
+
+runUntilSourceEnds(testCase, source, missingDir);
+
+monitorLog = loadOnlyLog(testCase, missingDir);
+verifyEqual(testCase, monitorLog.leg, 'R');
+
+end
+
 %% Local Functions
 
 function outDir = setUpRun(testCase)
