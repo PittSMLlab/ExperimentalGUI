@@ -62,7 +62,7 @@ pipeline also needs labTools' `+Hreflex` namespace on the path.
 | `testComputeMwaveTolerance.m` | 2 (test) | Tolerance-bound arithmetic. |
 | `testAssembleLiveChunk.m` | 3 (test) | Lost-frame padding, trigger repetition, repeats, and restarts. |
 | `testComputeMwaveAlert.m` | 3 (test) | Consecutive out-of-window rule. |
-| `testRunHreflexMwaveMonitorLive.m` | 3 (test) | Live loop against a fake source: exit path, log file, lost frames, and amplitudes. Vicon SDK calls are not covered. |
+| `testRunHreflexMwaveMonitorLive.m` | 3 (test) | Live loop against a fake source: exit path, log file (including a missing log folder, which the monitor creates), lost frames, and amplitudes. Vicon SDK calls are not covered. |
 
 ## Real-Data Validation (2026-08-14)
 
