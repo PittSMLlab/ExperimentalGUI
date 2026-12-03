@@ -109,7 +109,9 @@ GIT
 - **Markdown tier rule:** every `.md` is O unless it is D (branch-touched)
   or X (under `archive/`). F/L/C restrictions are code rules.
 - **SpinalAdapt `History-PilotStudy1/2`** scripts are historical pilot
-  protocols, treated as C.
+  protocols, treated as C. **Superseded at the batch 6 plan gate
+  (2026-12-03):** they are frozen archives of a previous protocol version;
+  skip them entirely and never edit them. Their tier rows still read C.
 - **Line-endings hazard, clarified:** the index is LF for every text file
   (`.gitattributes`: `* text=auto`); the working tree is CRLF through
   `core.autocrlf=true`, except the 18 files listed under
@@ -3371,10 +3373,10 @@ milestone; style and documentation changes in separate commits.
 | 3 | `controllers/`, non-F and non-D: 9 L controllers/helpers + `testParseStimEcho.m` | L, O | 10 | L doc blocks, comments, W list — **done** (M1, 2026-12-02) |
 | 4 | `AdaptationGUI.m` alone | L | 1 | doc blocks, comments, W list; frozen BrainWalk interface; GUIDE exemptions per CLAUDE.md — **done** (M1, 2026-12-02) |
 | 5 | `HreflexMappingTool/HreflexMappingTool.m`, `HreflexStimArduino/LogForcesArduinoSerial.m`, SpeedIndependent `.ino` | L, O | 3 | `.ino`: comments and leading indentation only (no `arduino-cli`) — **done** (M1, 2026-12-03) |
-| 6 | `studies/SpinalAdapt/` current `.m` + `History-PilotStudy1/2` | L, C | 9 | doc blocks, comments, W list; no compaction for C |
+| 6 | `studies/SpinalAdapt/` current `.m` (`History-PilotStudy1/2` skipped: frozen archive) | L | 5 | doc blocks, comments, W list — **done** (M1, 2026-12-03) |
 | 7 | Completed studies: `studies/C3`, `NirsAutomaticityProtocol`, `Perceptual Adaptation`, `Weber Perception` | C | 21 `.m` (+ `UDPPythonExample.txt`) | doc blocks, comments, W list; no compaction |
 | 8 | Documentation: all O/D `.md` (fix [Contradictions](#contradictions); log D deltas against [Branch doc deltas](#branch-doc-deltas); link `+utils/README.md` from `README.md` and `CONTRIBUTING.md`) | O, D | 16 | documentation-only commits |
-| 9 | After the spinaladapt merge: `controllers/NirsHreflexArduinoOpenLoopWithAudio.m` + V3/V4 scripts | D → L | 4 | re-tier at the merge, then L rules |
+| 9 | After the spinaladapt merge: `controllers/NirsHreflexArduinoOpenLoopWithAudio.m` + V3/V4 scripts | D → L | 4 | re-tier at the merge, then L rules; carry batch 6's doc and comment fixes into the V3/V4 runners, which copy `RunProtocol_SpinalAdaptBouts.m` |
 | 10 | **F batch (last):** the 22 F files | F | 22 | full-line comments, leading indentation, trailing whitespace, blank lines only |
 
 **M1 batch 1 results.** Two `style(M1-HreflexMwaveMonitor)` /
@@ -3458,6 +3460,23 @@ compiled-hash check); the mapping tool's non-comment lines are identical to
 only over-long `.m` or `.ino` lines are the 5 `.ino` lines in
 [Style residue](#style-residue); line endings are unchanged.
 
+**M1 batch 6 results.** `style(M1-SpinalAdapt)` (`a3b3ee2`), then
+`doc(M1-SpinalAdapt)`. Only the five current SpinalAdapt `.m` files and
+this file changed; no F, D or X file was edited, added, renamed or
+deleted, and the four `History-PilotStudy1/2` files were not touched. No
+live code line needed a W-list or comma edit, so the style commit only
+rewrites one end-of-line comment that split an identifier. The doc commit
+completes the doc blocks (3-space first line, 1-space continuation lines,
+one-line H1s), trims comments, corrects wrong ones, and adds NOTEs on the
+end-of-visit calibration flag (FUTURE S-1). Verified in R2024a: parse
+trees identical to `450ea22` apart from comments; checkcode unchanged
+(`RunProtocol_SpinalAdaptBouts` 3 `GVMIS`, `runWalkingCalibrations` 1
+`GVMIS`, the other three 0); no `.m` line in the batch exceeds 76
+characters; line endings unchanged. No test suite covers these files and
+nothing was run on hardware. `spinaladapt-v3-v4-protocols` was still at
+`5e7a4ea` on origin: it modifies none of the five files, and its V3/V4
+scripts call the four helpers, whose signatures are unchanged.
+
 **Comma spacing (later batches).**
 
 - Comma spacing is not on the W list. The user approved it for the tier O
@@ -3465,7 +3484,8 @@ only over-long `.m` or `.ino` lines are the 5 `.ino` lines in
   files. Ask again at a later gate before applying it to other L files.
   Batch 4 requested it, but no live code line in `AdaptationGUI.m` needed
   it. Batch 5 applied it to `LogForcesArduinoSerial.m` (O); the L
-  mapping tool needed none, and `.ino` code may not be edited.
+  mapping tool needed none, and `.ino` code may not be edited. Batch 6
+  needed none (its only unspaced commas are size specs).
 - Convention used in batches 1–3: `arguments`-block size specs stay
   tight (`(1,1)`, `(:,1)`), as in CONTRIBUTING's example; other commas
   take a space, except before `+`, `-` or a quote inside `[]` or `{}`
@@ -3473,9 +3493,9 @@ only over-long `.m` or `.ino` lines are the 5 `.ino` lines in
 
 ## Style residue
 
-Known style items left in place. M1 batches 1–5 edited no F files. In
-batches 1, 2 and 4 no W-list item was skipped as unsafe; batch 5 skipped
-the `.GetState` calls (row below). Batch 3 skipped as
+Known style items left in place. M1 batches 1–6 edited no F files. In
+batches 1, 2, 4 and 6 no W-list item was skipped as unsafe; batch 5
+skipped the `.GetState` calls (row below). Batch 3 skipped as
 unsafe the wraps that would fall inside `[]`, `{}` or a string, and the
 wraps of 10 `%#ok` pragma lines (rows below); the commas it skipped
 (approved beyond the W list) fall under the same hazard rule.
@@ -3511,6 +3531,10 @@ wraps of 10 `%#ok` pragma lines (rows below); the commas it skipped
 | 5 | SpeedIndependent `.ino` | Command bytes as `case` literals; unnamed constants (baud rate, sample count and delay, initial estimates) | — | Code changes (FUTURE H-6) |
 | 5 | `LogForcesArduinoSerial.m` | No space after commas in `{'Left Fz','Right Fz'}`, `{'force3','force6'}`, `{'S','D'}`, `{'Left','Right'}` | 4 commas skipped | Hazard rule |
 | 5 | `LogForcesArduinoSerial.m` | No `arguments` blocks; upper-case `%%` header text | — | Adding validation changes behavior; headers are inventory anchors |
+| 6 | `generateProfiles_SpinalAdaptBouts.m` | `=` not aligned in two assignment groups (calibration vectors, split profiles) | 2 groups | Declined at the plan gate; not on the W list |
+| 6 | `generateProfiles_SpinalAdaptBouts.m` | Unnamed stim-schedule literals in `stimSteps` | 1 line | Explained by the comment above; the V4 generator on the branch copies them |
+| 6 | `generateProfile_SixMinuteWalk.m` | No `arguments` block | 1 file | Adding validation changes behavior |
+| 6 | `RunProtocol_SpinalAdaptBouts.m` | Unnamed dialog size and visit numbers; literal `\` in hard-coded paths | — | Not on the W list |
 
 ## Removed history
 
@@ -3534,6 +3558,8 @@ full text is at `42abfc7`.
 | `AdaptationGUI.m` | `Execute_button_Callback`, case 9 | Dated (06/20/24) note that the perception trial became time-limited with no ramp-down and logs forces; kept as a two-line description |
 | SpeedIndependent `.ino` | `timeDebounce` | The cross-leg debounce term removed 2026-09 discarded genuine toe-offs (15% of strides at fast speed with a light participant, 2026-09-08 pilot); kept as a do-not-add constraint |
 | `HreflexStimArduino/LogForcesArduinoSerial.m` | `%% ACQUIRE, LOG, AND PLOT`, empty-read checks | An earlier guard threw on the 0x0 `readline` result and masked a genuine timeout; aborting on one late record skipped the summary and plot. Kept as the reasons for the current checks |
+| `studies/SpinalAdapt/generateProfiles_SpinalAdaptBouts.m` | header | Revisions of 2026-09-18: familiarization removed; tied fastest-speed trial added (150% of 6MWT, 125% with a 3-stride ramp from 2026-09-29); control bouts split into PreAdaptFast/PreAdaptSlow; split bouts renamed AdaptSplit; PostAdaptSlow added; both fast-leg split profiles generated for the two-visit protocol |
+| `studies/SpinalAdapt/generateProfiles_SpinalAdaptBouts.m` | `%% Build Tied Fastest Trial Profile` | The 2026-09-29 ramp addition; kept as the reason for ramping in the profile rather than changing the shared controller |
 
 ## Lab verification
 
@@ -3588,6 +3614,15 @@ Per batch: each L file changed, and what to dry-run.
   - Not L, optional: `LogForcesArduinoSerial.m` has code edits (spacing,
     indentation, named constants, error text) and was not run. At the next
     bench check, confirm the ID prompt, live plot, CSV, PNG and summary.
+- **M1 batch 6:** five L files, comment and doc edits only, with parse
+  trees identical to `450ea22`; no dry run is required for them:
+  `RunProtocol_SpinalAdaptBouts.m`, `generateProfiles_SpinalAdaptBouts.m`,
+  `generateProfile_SixMinuteWalk.m`, `runWalkingCalibrations.m`,
+  `transferData_SpinalAdaptBouts.m`.
+  - Recommended at the next SpinalAdapt dry run, to check FUTURE S-1: run
+    the script through the end-of-visit calibration and note whether it
+    connects to Oxysoft and whether the L/R calibration cues play (they
+    should play in the start-of-visit calibrations).
 
 ## FUTURE candidates
 
@@ -3675,6 +3710,21 @@ validation).
 | H-4 | DS8R demand, pulse width and demand limit stay on the device after exit (README Known Risks) | S | Med | Med |
 | H-5 | `resetStateMachine` leaves the event flags, event times and single-stance estimates. A stale toe-off flag on a leg unloaded at restart could advance phase 0 at once if the board was not reset between trials (U, from code only) | S | Med | Med |
 | H-6 | Tidy the firmware: name the command bytes as `const int`; remove or use `medianFilter`, `timeSinceLTO`/`timeSinceRTO` and `alphaLPF`/`filtL`/`filtR` (the last three only in commented-out code) | S | Low | Med |
+
+### SpinalAdapt scripts (M1 batch 6)
+
+S-1 to S-3 and S-6 are in `RunProtocol_SpinalAdaptBouts.m` or
+`runWalkingCalibrations.m`; the V3/V4 runners on
+`spinaladapt-v3-v4-protocols` copy S-1. All are verified from code only.
+
+| ID | Item | Effort | Value | Risk |
+|---|---|---|---|---|
+| S-1 | **For the study lead.** The end-of-visit calibration runs with the global `isCalibration` false: the start-of-visit loop leaves it false, and `isCalibration = runWalkingCalibrations(...)` assigns it only after the trial. Slot 14 therefore does not disable fNIRS and plays no L/R calibration cues. Intent unconfirmed | S | High | Low |
+| S-2 | The walk-test prompt's *Cancel* button continues the visit like *No*; only closing the dialog ends the script | S | Low | Low |
+| S-3 | *Cancel* on a condition-number dialog errors at `currCon{1}`; a non-numeric entry, or 14 or more, ends the loop and goes straight to the end calibration and transfer | S | Med | Low |
+| S-4 | `threshTime` is set at script start, so a script rerun mid-visit does not transfer files written before the rerun (including speed profiles already generated in Visit 1) | S | High | Low |
+| S-5 | Transfer failures only warn: `transferDataSess` catches them and `transferData_SpinalAdaptBouts` ignores its status; the one check is that the server Vicon folder exists, which is created before any file is copied | S | High | Low |
+| S-6 | Closing the calibration speed dialog prints "quit the script now" but returns true: the start-of-visit loop asks again, and at the end of the visit the script goes on to the transfer | S | Low | Low |
 
 ## Open questions
 
