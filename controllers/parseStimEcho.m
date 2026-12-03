@@ -1,4 +1,4 @@
-function [bufOut,recs] = parseStimEcho(buf)
+function [bufOut, recs] = parseStimEcho(buf)
 %PARSESTIMECHO Parse Arduino H-reflex stim-echo records from a byte buffer.
 %
 %   Extracts every complete, newline-terminated stim-echo record of the
@@ -33,7 +33,7 @@ arguments
     buf (1,:) char
 end
 
-recs = zeros(0,6);
+recs = zeros(0, 6);
 bufOut = buf;
 
 % split off complete (newline-terminated) lines; keep any partial remainder
@@ -42,7 +42,7 @@ if isempty(idxNL)
     return;
 end
 lastNL = idxNL(end);
-lines = strsplit(buf(1:lastNL),newline);
+lines = strsplit(buf(1:lastNL), newline);
 bufOut = buf(lastNL+1:end);  % partial line for next call (may be empty)
 
 for k = 1:numel(lines)
@@ -50,20 +50,20 @@ for k = 1:numel(lines)
     if isempty(ln)
         continue;
     end
-    parts = strsplit(ln,',');
+    parts = strsplit(ln, ',');
     if numel(parts) ~= 6
         continue;               % not a stim-echo record
     end
-    if strcmp(parts{1},'S')
+    if strcmp(parts{1}, 'S')
         isDelivered = 1;
-    elseif strcmp(parts{1},'D')
+    elseif strcmp(parts{1}, 'D')
         isDelivered = 0;
     else
         continue;               % not a stim-echo record
     end
-    if strcmpi(parts{2},'L')
+    if strcmpi(parts{2}, 'L')
         legNum = 1;
-    elseif strcmpi(parts{2},'R')
+    elseif strcmpi(parts{2}, 'R')
         legNum = 2;
     else
         continue;
@@ -72,7 +72,7 @@ for k = 1:numel(lines)
     if any(isnan(vals))
         continue;               % unparseable numeric field; skip record
     end
-    recs(end+1,:) = [legNum vals isDelivered];  %#ok<AGROW>
+    recs(end+1, :) = [legNum vals isDelivered];  %#ok<AGROW>
 end
 
 end
