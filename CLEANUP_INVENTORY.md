@@ -127,6 +127,15 @@ GIT
   an EOL change does **not** show up as a whole-file diff. Check
   `git ls-files --eol` before and after each milestone instead.
 
+### Decisions recorded at the M2 plan gate (2026-12-03)
+
+- **Scope:** all tier O files; tier L only for items approved one by one.
+  No L proposal was approved, so they are FUTURE K-1 to K-4 (and M-10).
+- **Commits:** one item group per commit, `cleanup(M2-<item>)`; the
+  inventory update is a separate `doc(M2-inventory)` commit.
+- **Helper rule:** a new helper needs 3 or more call sites, and this
+  includes a new local function within one file.
+
 ## Branch overlap
 
 Refs as of 2026-12-02 (`git fetch --prune origin`). Neither branch has a
@@ -2886,6 +2895,32 @@ trial's datlog.
 | `studies/{Weber Perception,Perceptual Adaptation}/GeneratePartialProfile.m` | `%% Run if the Wii controller stopped working` | `[newFolder '\' listCond{indx} num2str(j) '.mat']` (`newFolder` from a dialog) | first-time branch `j = 1` can overwrite; else count + 1 |
 | `studies/Weber Perception/participantEligibility{,Faster,Slowest,V2_Backup…,_Backup…}.m` | `%% Select the file and summarize the information on the datalog.` | `writetable` → `C:\Users\Public\…\datlogs\<subID>_interimResults.csv` | overwrite |
 
+### Final behavior after M2 (2026-12-03)
+
+The tables above are evidence at `7d38294`. This table gives each site's
+behavior after M2 against the five defect classes. "By design" means the
+overwrite is intended: deterministic output, or a fixed "last run" file.
+Only tier O sites were changed; the rest are recorded, with FUTURE IDs.
+
+| Site | Tier | Rerun overwrite | Name collision | Absolute path | Folder created | Figure format | M2 |
+|---|---|---|---|---|---|---|---|
+| Controller datlogs (the 10 controllers above) | F, L, D | No (timestamp to the second); same file within a run | Only if two trials start in the same second | No (relative to the repo) | **No**; a missing `datlogs/` loses the trial silently (Open question 3) | n/a | unchanged; proposal K-1 |
+| `lastDatlog.mat`, `lastCalibration.mat` | F, L | Yes, by design | n/a | No | No (`calibrations/` is git-ignored; see K-5) | n/a | unchanged |
+| `SYNCH.dat` (edit1 family, slot 14) | F, L, D | Truncated and deleted each run | n/a | `tempdir` | n/a | n/a | unchanged; K-17 |
+| `SelfSelectedSpeed` record | L | Yes (current folder) | n/a | No | n/a | n/a | unchanged; slot cannot run |
+| `AdaptationGUI` › `SaveAs_button_Callback` | L | Yes (current folder) | n/a | No | n/a | n/a | unchanged; unreachable |
+| `+utils/transferData` | F | No (skip-if-exists; a changed file is never refreshed) | n/a | Destinations are absolute server paths (from callers) | Yes | n/a | unchanged |
+| `HreflexMappingTool` (folder, Center figures, log) | L | No; log rewritten per trial by design | Only within the same second | No (`uigetdir`) | Yes | `.fig` + `.png` (150 dpi) | unchanged; sound |
+| `runHreflexMwaveMonitorLive` › `finishRun` | O | No | Same leg, same folder, same second only (K-16) | No | **Yes, from M2** (before the source connects) | n/a (`.mat`) | **fixed** (`f23712d`) |
+| `testRunHreflexMwaveMonitorLive` | O | No (temp folder) | No | No | Yes | n/a | new test case |
+| `LogForcesArduinoSerial` | O | No | Only within the same second | No | Yes | `.png` (+ `.csv`) | unchanged; sound (empty CSV on a no-data run: K-12) |
+| `TroubleshootBertecTreadmillForcePlateDrift` | O | Yes, by design (deterministic one-off analysis) | No | Yes, but built once from `dirBertec` (the data are on `Z:`) | **Yes, from M2** | `.png` + `.fig` histograms; the 6 summary figures are not saved (K-15) | **fixed** (`91fe2c2`) |
+| BrainWalk generators | F | Yes (fixed seeds); Option 5 overwrites `OGNBackTask`'s input | `_3back` names shadow root files | Some (`C:\Users\Public\…`, `W:\`) | No | `.png` + `.fig` | unchanged (F) |
+| C3 generator, `rmdir`, transfers | C | Generator overwrites behind a dialog; transfers skip-if-exists | n/a | Yes (`C:\…\profiles`, `W:\Nathan\C3`) | Yes | n/a | unchanged (C) |
+| SpinalAdapt generators and transfer | L | Generators overwrite behind dialogs, by design; transfer skip-if-exists | n/a | Yes (`C:\Users\Public\…`, `W:\Chase\SpinalAdapt`); the transfer reads a different `datlogs` path than the controllers write (K-6) | Yes | n/a | unchanged |
+| SpinalAdapt `History-PilotStudy1/2` | C (frozen) | Yes, behind dialogs | Names overlap the current generator's `Calibration*` | Yes | Some | n/a | unchanged |
+| NirsAuto `testHeadphoneVolume`, Weber/PercAdap `GeneratePartialProfile`, `participantEligibility*` | C | Yes | First-time branch can overwrite | Yes (`C:\Users\Public\…`) | No | n/a | unchanged (C) |
+
 ## labTools touchpoints
 
 Checked against the labTools working tree at
@@ -3550,6 +3585,38 @@ unchanged; trial merge with `spinaladapt-v3-v4-protocols` (`5e7a4ea`)
 clean. checkcode and the test suites were not run, since no `.m` file
 changed.
 
+**M2 results (compaction and save sites).** Three tier O commits, then
+`doc(M2-inventory)`; no F, D, L, C or X file was edited, added, renamed
+or deleted.
+
+- `cleanup(M2-monitor-outputdir)` (`f23712d`): `runHreflexMwaveMonitorLive`
+  creates a missing `outputDir` before the source connects. Before, the
+  log was saved from `onCleanup`, where a failed `save` is only a
+  warning (checked in R2024a), so the log was lost. New test
+  `testCreatesMissingOutputDir` fails on the old code and passes now.
+- `cleanup(M2-bertec)` (`91fe2c2`): the Bertec drift script builds its
+  `Z:` paths once and creates the Histograms folder; the two per-plate
+  histogram blocks are one loop. Old and new runs on 10 synthetic CSVs
+  save the same 40 file names (commas kept), draw the same 25 figures
+  (data, titles, order) and leave the same workspace apart from the new
+  variables and temp paths. Net line count unchanged (31/31).
+- `cleanup(M2-dead-guards)` (`c3fc9f6`): removed guards whose condition
+  the same file's main function already guarantees (two in
+  `auditHreflexStimTiming`, three in `buildDatlogFrameTable`); 24 lines
+  fewer. The audit's report and printed text are identical to `91fe2c2`
+  on three synthetic datlogs (no `deviceDrop` field, empty, with drops).
+
+Verified in R2024a: suites 3 and 4 gave 21 and 18 passed, 0 failed, 1
+incomplete (the lab-only C3D test), replay parity included;
+`testBuildDatlogFrameTable` 10 passed; checkcode on the changed files is
+unchanged (the monitor's 1 `NASGU` and its test's 2 `NASGU`, all false
+positives: each writes into a `containers.Map`, a handle; the others 0);
+no changed `.m` line exceeds 76 characters; `git ls-files --eol` is
+unchanged. checkcode found no unused local functions in tier O, and
+discovery found no copy-paste block in tier O that could be shared at 3
+or more equivalent call sites. Deferred and rejected items are FUTURE
+K-1 to K-17.
+
 **Comma spacing (later batches).**
 
 - Comma spacing is not on the W list. The user approved it for the tier O
@@ -3723,6 +3790,18 @@ Per batch: each L file changed, and what to dry-run.
   the lab the restructured Oxysoft procedure and the new protocol-script
   steps in `EXPERIMENT_SETUP.md`.
 
+- **M2:** none; no L file changed (no L proposal was approved at the
+  gate). Optional, tier O:
+  - `runHreflexMwaveMonitorLive`: at the next live run (FUTURE M-2), pass
+    an `outputDir` that does not exist yet and confirm the log is saved
+    there.
+  - `TroubleshootBertecTreadmillForcePlateDrift`: verified only on
+    synthetic CSVs; at its next real run, confirm the histograms land in
+    the same `Z:` folder as before.
+  - If K-1 is approved later, add `AdaptationGUI.m` here with the
+    `studies/SpinalAdapt/README.md` Dummy-Profile Dry Run, and check
+    that a run with `datlogs/` absent saves its datlog.
+
 ## FUTURE candidates
 
 Behavior changes and open work found during the cleanup; nothing here is
@@ -3846,6 +3925,34 @@ complete, so these matter mainly if the scripts are reused.
 | W-1 | Fill the `[TODO]` hardware sections of `EXPERIMENT_SETUP.md` and the wiring TODO in `HreflexStimArduino/README.md` | M | Med | Low |
 | W-2 | At the spinaladapt merge, reconcile the SpinalAdapt status sentences (`CLAUDE.md`, `EXPERIMENT_SETUP.md`, `README.md`, `studies/README.md`, SpinalAdapt README) with the V3/V4 protocols | S | Med | Low |
 
+### Compaction and save sites (M2)
+
+Rejected or deferred at the M2 plan gate (2026-12-03). The gate IDs
+(P1–P5 = L proposals, D1–D7 = tier O deferrals) are in brackets. The
+Vicon SDK helper (P3) is M-10 and is not repeated here. Related existing
+items: C-2 to C-4 (closing-routine columns), C-10 (literal `\` paths),
+U-7 and U-8 (Bertec script), U-6 (audit), Open question 3.
+
+| ID | Item | Effort | Value | Risk |
+|---|---|---|---|---|
+| K-1 | **Recommended** [P1]. `AdaptationGUI_OpeningFcn` creates `<repo>\datlogs` if missing (path from `mfilename('fullpath')`, the folder the controllers' `[d '\..\datlogs\']` resolves to). Covers every controller, F and D included, with no controller or loop edit; BrainWalk runs would create it too. The folder is git-ignored, so a fresh checkout loses every trial's datlog silently today. Whether the lab PC has it is unverified | S | High | Low |
+| K-6 | Controllers write `<repo>\datlogs`; `transferData_SpinalAdaptBouts` reads `C:\Users\Public\Documents\MATLAB\ExperimentalGUI\datlogs`. They agree only when the repo is checked out there; derive one from the other | S | Med | Low |
+| K-2 | [P4] `RunProtocol_SpinalAdaptBouts`: the trial block repeated per condition (set slot 14, build `profilename`, load, confirm, Execute, pause, time-up audio; 5 sites, ~40 lines) as a local function. After the spinaladapt merge, since the V3/V4 runners copy this file | S | Med | Med |
+| K-5 | Slots 2, 3, 7, 9 and 15 always `load` `..\calibrations\lastCalibration.mat` with no `try`; `calibrations/` is git-ignored, so on a fresh checkout these slots error before the datlog is set up | S | Low | Low |
+| K-3 | [P2] Remove the six no-op `regexp` lines after `datestr(...,30)` in `selfSelect`, `OneClick`, `PercAdap`, `Weber` (format 30 has no `-`, `:` or space) | S | Low | Low |
+| K-4 | [P5] The closing routine of `controlSpeedWithSteps_WeberPerceptionFaster` (from `%% Closing routine` to the end, 261 lines) is byte-identical to `PercAdap`'s, and `OneClick`'s is near-identical; `PercAdap` also ends with a 192-line commented-out copy. One helper would serve 3 dormant controllers with no test | M | Low | High |
+| K-7 | [D1] `FindKinTO` as `FindKinHS(start, stop, -x, n)` (as labTools' local copy does): not equivalent for unsigned integers; decide together with the dead-file seed | S | Low | Low |
+| K-8 | [D2] `auditHreflexStimTiming` merges delivered and dropped gates twice (`checkFirmwareFingerprint`, `deliveredGateSteps`); the two order an echo and a drop with equal time differently (stable `sortrows`, opposite stacking) | S | Low | Med |
+| K-9 | [D3] Right/left duplicate test pairs: `testDetectStimArtifactOnline` parity tests, `testHreflexMwaveMonitorReplay` amplitude-parity tests, `testParseStimEcho` split-record tests (~75 lines). Blocked by the 3-call-site rule, which the user confirmed covers local functions | S | Low | Low |
+| K-10 | [D4] Chunk-replay loop in 5 places (`runHreflexMwaveMonitor`, 2 in `testHreflexMwaveMonitorReplay`, `testRunHreflexMwaveMonitorLive`, `testDetectStimArtifactOnline`), not equivalent (the live test drops the trailing partial chunk); the 0.5 ms sample period written in 4 files; the SDK path literal (see M-10) | S | Low | Low |
+| K-11 | [D5] Monitor state written but never read: `state.detect.trig`, `state.muscle`, `state.legSlot` (removing `state.muscle` leaves the `muscle` input of `stepHreflexMonitor` unused, 5 callers); `generateSyntheticHreflexTrial`'s `onsetTimesL` | S | Low | Low |
+| K-12 | [D6] `LogForcesArduinoSerial`: the `flatMarginBits` branch cannot run (the thresholds are always in the y data), the `strlength` guard in `parseForceLine` is redundant, a run with no valid record leaves an empty CSV, and the catch path calls `closeArduinoAndFile` a second time after it fails | S | Low | Low |
+| K-13 | [D7] `auditHreflexStimTiming` › `printReport` hard-codes "30 ms", "+/-5 ms", "<100ms", "~2000ms" and "~595ms" apart from their constants ("~595" is not the centre of its 400-800 ms band); also `doubleSupportMs.minMs` and the `pctSS` min/max have no empty guard, so `fprintf` shifts its later fields | S | Low | Low |
+| K-14 | Unused audit report fields: `dropClassification.estSSms`, `onTarget.errMs`, `groundTruth.legL/R.strideMap` | S | Low | Low |
+| K-15 | `TroubleshootBertecTreadmillForcePlateDrift` saves only the histograms; the six summary figures stay open, unsaved. Its condition labels are listed twice with different punctuation, and the mean-over-time plot places the RFz equation from `min(y1_fit)` | S | Low | Low |
+| K-16 | The monitor log name is timestamped to the second; two runs of the same leg ending in the same second in one folder would overwrite (the name is a saved-file format) | S | Low | Low |
+| K-17 | `controlSpeedWithSteps_edit1`: the final `save` and `delete(syncname)` share one `try`, so a failed save leaves `SYNCH.dat` in `tempdir` | S | Low | Low |
+
 ## Open questions
 
 1. _Resolved in M1 batch 8:_ no document outside this file says the repo
@@ -3855,7 +3962,8 @@ complete, so these matter mainly if the scripts are reused.
    participant. How should that per-participant edit coexist with F?
 3. **Silent datlog loss.** Every controller's datlog `save` is wrapped in
    a `try/catch` that only displays the error, and nothing creates
-   `datlogs/`. Proposal-only for F/L/D (FUTURE candidate?).
+   `datlogs/`. Proposal-only for F/L/D. M2 proposed creating the folder
+   once in `AdaptationGUI_OpeningFcn` (FUTURE K-1); not yet approved.
 4. **Unreachable GUI paths.** Remove slots 5/6/12 (undefined Nexus
    functions) and the 5 dead GUIDE callbacks? Needs a `.fig` change and a
    BrainWalk check (slot numbers 8/10/11/13 must not shift).
