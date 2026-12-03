@@ -1,13 +1,61 @@
 
 function [RatioR, RatioL, RatiomeanR, RatiomeanL, Rstd, Lstd, alphaR, alphaL, alphaRmean, alphaLmean, alphaRstd, alphaLstd, betameanR, betameanL, Rsci, Lsci, XmeanR, XmeanL, RatioXmeanR, RatioXmeanL, RsciX, LsciX] = ...
     Dulce_grad_betarev2(velL, velR, FzThreshold)
-%This function takes two vectors of speeds (one for each treadmill belt)
-%and succesively updates the belt speed upon ipsilateral Toe-Off
-%The function only updates the belts alternatively, i.e., a single belt
-%speed cannot be updated twice without the other being updated
-%The first value for velL and velR is the initial desired speed, and new
-%speeds will be sent for the following N-1 steps, where N is the length of
-%velL
+%DULCE_GRAD_BETAREV2 Run a speed profile and compute step geometry.
+%
+%   Follows velL and velR stride by stride, sending at most one command
+% per 200 ms after a toe-off, and at gait events records the y distance
+% between the hip midpoint (markers LGT and RGT) and each ankle (LANK,
+% RANK). At heel strike it stores alpha and at toe-off beta; after the run
+% it returns their ratios, means, standard deviations and the derived
+% scale factors. The run ends when either leg reaches length(velL) steps
+% or STOP is set.
+% TODO: confirm the meaning of the scale factors Rsci, Lsci, RsciX, LsciX.
+%
+% NOTE: controller slot 12 cannot run: openNexusIface and NexusGetFrame
+% are not defined in this repository.
+%
+% Inputs:
+%   velL - left belt speed for each stride (mm/s)
+%   velR - right belt speed for each stride (mm/s); a length mismatch
+%          returns early
+%   FzThreshold - force-plate stance threshold (N); optional, default 30.
+%          A lower value is still used.
+%
+% Outputs:
+%   RatioR - per-stride -beta/alpha ratios, right leg, zeros removed
+%   RatioL - the same for the left leg
+%   RatiomeanR - mean of RatioR
+%   RatiomeanL - mean of RatioL
+%   Rstd - standard deviation of RatiomeanR (a scalar)
+%   Lstd - standard deviation of RatiomeanL (a scalar)
+%   alphaR - right alpha values at heel strike, zeros removed
+%   alphaL - left alpha values at heel strike, zeros removed
+%   alphaRmean - mean of alphaR
+%   alphaLmean - mean of alphaL
+%   alphaRstd - standard deviation of alphaR
+%   alphaLstd - standard deviation of alphaL
+%   betameanR - mean right beta at toe-off
+%   betameanL - mean left beta at toe-off
+%   Rsci - right scale factor from the mean alpha, beta and ratio
+%   Lsci - left scale factor, the same way
+%   XmeanR - mean distance of the other ankle at right heel strike
+%   XmeanL - the same at left heel strike
+%   RatioXmeanR - mean right ratio using those distances
+%   RatioXmeanL - mean left ratio using those distances
+%   RsciX - right scale factor using those distances
+%   LsciX - left scale factor using those distances
+%
+% Toolbox Dependencies:
+%   None. Needs openNexusIface and NexusGetFrame (see NOTE) and the
+%   external functions openTreadmillComm, getPayload, sendTreadmillPacket,
+%   getCurrentData, closeNexusIface and closeTreadmillComm.
+% TODO: confirm getCurrentData still exists; it is not in this
+% repository (SMOOTHSTOP now uses readTreadmillPacket).
+%
+% See also ADAPTATIONGUI, SMOOTHSTOP.
+
+%% Initialize Globals and Parameters
 % global listbox%the text inside the log list on the GUI
 global PAUSE %pause button value
 global STOP
@@ -41,7 +89,7 @@ alphaL = 0;
 % get handle to the GUI so displayed data can be updated
 ghandle = guidata(AdaptationGUI);
 
-%Intiate timing
+%Initiate timing
 baseTime = clock;
 curTime = baseTime;
 lastCommandTime = baseTime;
@@ -66,7 +114,7 @@ if length(velL) ~= length(velR)
     return
 end
 
-%Initialize nexus & treadmill comm
+%% Connect to Nexus and Treadmill
 try
     MyClient = openNexusIface();
     t = openTreadmillComm();
@@ -133,7 +181,7 @@ while ~STOP %only runs if stop button is not pressed
     
     %Read frame, update necessary structures
     [FrameNo, TimeStamp, SubjectCount, LabeledMarkerCount, UnlabeledMarkerCount, DeviceCount, DeviceOutputCount] = NexusGetFrame(MyClient);
-    %Assuming there is only 1 subject, and that I care about a marker called MarkerA (e.g. Subject=Wand)
+    % Read the force-plate channels
     Fz_R = MyClient.GetDeviceOutputValue( 'Right Treadmill', 'Fz' );
     Fz_L = MyClient.GetDeviceOutputValue( 'Left Treadmill', 'Fz' );
     % failed to find the devices, try the alternate name convention
@@ -170,7 +218,8 @@ while ~STOP %only runs if stop button is not pressed
 %     set(ghandle.LBeltSpeed_textbox,'String',num2str(LBS/1000));
 %     set(ghandle.RBeltSpeed_textbox,'String',num2str(RBS/1000));
     
-    new_stanceL = Fz_L.Value < -FzThreshold; %20N Threshold
+    % Stance: Fz below -FzThreshold (N)
+    new_stanceL = Fz_L.Value < -FzThreshold;
     new_stanceR = Fz_R.Value < -FzThreshold;
     
     LHS = new_stanceL && ~old_stanceL;
@@ -178,8 +227,8 @@ while ~STOP %only runs if stop button is not pressed
     LTO = ~new_stanceL && old_stanceL;
     RTO = ~new_stanceR && old_stanceR;
     
-    %Maquina de estados: 0 = initial, 1 = single L, 2= single R, 3 = DS from
-    %single L, 4= DS from single R
+    % State machine: 0 = initial, 1 = single L, 2 = single R, 3 = DS from
+    % single L, 4 = DS from single R
     switch phase
         case 0 %DS, only initial phase
             if RTO
@@ -325,7 +374,7 @@ catch ME
     disp(log);
 end
 
-%Finally, prepare the data to be returned
+%% Compute Gait Summary Outputs
 RatioR(RatioR == 0) = [];
 RatioL(RatioL == 0) = [];
 RatiomeanR = mean(RatioR, 'omitnan');

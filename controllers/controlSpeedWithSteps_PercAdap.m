@@ -1,14 +1,56 @@
 function [RTOTime, LTOTime, RHSTime, LHSTime, commSendTime, commSendFrame] = ...
     controlSpeedWithSteps_PercAdap(velL, velR, FzThreshold, profilename, ...
         mode, signList, paramComputeFunc, paramCalibFunc)
-%This function takes two vectors of speeds (one for each treadmill belt)
-%and succesively updates the belt speed upon ipsilateral Toe-Off
-%The function only updates the belts alternatively, i.e., a single belt
-%speed cannot be updated twice without the other being updated
-%The first value for velL and velR is the initial desired speed, and new
-%speeds will be sent for the following N-1 steps, where N is the length of
-%velL
+%CONTROLSPEEDWITHSTEPS_PERCADAP Perception trial with timed responses.
+%
+%   Variant of CONTROLSPEEDWITHSTEPS_SELFSELECT_ONECLICK in which the
+% response window is also limited in time: it closes on a click, after
+% 8 s, or when the profile leaves the NaN block, and a repeating beep
+% starts 6 s after the opening tone. A click or time-out skips both step
+% counts to the end of the block, and the speed does not ramp back
+% (M = 0). Marker reading is commented out, so the logged gait parameters
+% carry no information. Force-plate Fz is logged in datlog.forces. When
+% STOP is pressed with the stop-on-STOP checkbox set, an audio countdown
+% precedes the stop. A profilename containing "familiarization" or
+% "famnofb" counts correct responses and reports them at the end; only
+% "familiarization" gives feedback after each response.
+%
+% Inputs:
+%   velL - left belt speed for each stride (mm/s); NaN = response window
+%   velR - right belt speed for each stride (mm/s), same length as velL
+%   FzThreshold - force-plate stance threshold (N); raised to 40 if lower
+%   profilename - profile name, used in the datlog file name and to
+%          select the familiarization options
+%   mode - control mode as in CONTROLSPEEDWITHSTEPS_SELFSELECT. The speed
+%          update for NaN strides is disabled here; mode 2 disables
+%          keypress logging.
+%   signList - optional signs for the mode 0 sign convention; default []
+%   paramComputeFunc - optional gait-parameter handle, as in
+%          CONTROLSPEEDWITHSTEPS_SELFSELECT
+%   paramCalibFunc - optional calibration handle, as in
+%          CONTROLSPEEDWITHSTEPS_SELFSELECT (same file load and save)
+%
+% Outputs:
+%   RTOTime - right toe-off times (serial date numbers), indexed by the
+%          right step count
+%   LTOTime - left toe-off times, same layout
+%   RHSTime - right heel-strike times, same layout
+%   LHSTime - left heel-strike times, same layout
+%   commSendTime - (2N-1)x6 array, N = length(velL)+1; only row 1 (clock
+%          time of the first command) is filled
+%   commSendFrame - (2N-1)x1 array of zeros (never filled)
+%
+% Toolbox Dependencies:
+%   None. Needs ViconDataStreamSDK_DotNET.dll, the audio cue files
+%   TMStartIn3, TMStopIn3, TMChangeIn3, 2, 1 and now (.mp3), and the
+%   external functions openTreadmillComm, getPayload,
+%   sendTreadmillPacket, readTreadmillPacket, closeTreadmillComm and
+%   closeNexusIface.
+%
+% See also CONTROLSPEEDWITHSTEPS_SELFSELECT_ONECLICK,
+% CONTROLSPEEDWITHSTEPS_WEBERPERCEPTIONFASTER, ADAPTATIONGUI.
 
+%% Initialize Globals and Parameters
 %close all
 global feedbackFlag
 global RFBClicker
@@ -21,11 +63,11 @@ global addStepsNaN
 global counter
 global numAudioCountDown
 
-% Change this parameter to determine the response time
-responseWindow = 8; % This means 8 seconds
+% Response window and warning lead time (s)
+responseWindow = 8;
 warnTime = 2;
 
-% -1 has to be included, if not throw error
+% numAudioCountDown must include -1
 if ~ismember(-1, numAudioCountDown)
     error('Incorrect input given. -1 must be included.\n')
 end
@@ -115,7 +157,6 @@ lastRANK = nan(1, 6);
 lastRHIP = nan(1, 6);
 lastLHIP = nan(1, 6);
 toneplayed = false;
-%MGR 11/08/2019
 countRaux = 0;
 countLaux = 0;
 Raux = [];
@@ -149,7 +190,7 @@ global enableMemory
 global firstPress
 STOP = false;
 
-if numAudioCountDown %Added by Shuqi, 01/19/2022
+if numAudioCountDown
     [audio_data, audio_fs] = audioread('TMStartIn3.mp3');
     AudioTMStart3 = audioplayer(audio_data, audio_fs);
     [audio_data, audio_fs] = audioread('TMStopIn3.mp3');
@@ -166,15 +207,16 @@ end
 
 fo = 4000;
 signS = 0; %Initialize
-% .5 sec tone at 100Hz, even with noise cancelling this is heard
+% 0.5 s tone at 100 Hz; heard even with noise cancelling
 endTone = 3*sin(2*pi*[1:2048]*fo*0.025/4096);
-% .5 sec tone at 5kHz, even with noise cancelling this is heard
+% 0.5 s tone; the nominal 5 kHz is above the 2048 Hz Nyquist limit of
+% sound(..., 4096), so it plays at about 900 Hz
 tone = sin(2*pi*[1:2048]*1.25*fo/4096);
 
 % get handle to the GUI so displayed data can be updated
 ghandle = guidata(AdaptationGUI);
 
-%Initialize some graphical objects:
+%% Initialize Plots
 ppp1 = animatedline('Parent', ghandle.profileaxes, 'LineStyle', 'none', ...
     'Marker', 'o', 'MarkerFaceColor', [0.68 0.92 1], 'MarkerEdgeColor', ...
     'none');
@@ -198,7 +240,7 @@ aux1 = diff(isnan(velL));
 iL = find(aux1 == 1);
 iL2 = find(aux1 == -1);
 
-%Temporal Fix Marcela :S 11/08/2019
+% Close the last patch if the profile ends inside a NaN block
 if length(iL)-length(iL2) == 1
     iL2 = [iL2 length(aux1)];
 end
@@ -282,7 +324,7 @@ iL = find(aux1 == 1);
 iL2 = find(aux1 == -1);
 counterTemp = 1;
 
-%Temporal Fix Marcela :S 11/08/2019
+% Close the last patch if the profile ends inside a NaN block
 if length(iL)-length(iL2) == 1
     iL2 = [iL2 length(aux1)];
 end
@@ -309,7 +351,7 @@ for ii = 1:length(iL)
 %     text(iL(ii),yl(1)+.1*diff(yl),[num2str(auxT)],'Color',[1 0 0])
 end
 
-%initialize a data structure that saves information about the trial
+%% Initialize Trial Log
 datlog = struct();
 datlog.buildtime = now;%timestamp
 % Using ISO 8601 for date/time string format
@@ -402,7 +444,7 @@ end
 velL(end+1) = 0;
 velR(end+1) = 0;
 
-%Initialize nexus & treadmill communications
+%% Connect to Nexus and Treadmill
 try
 %     % [MyClient] = openNexusIface();
 %     Client.LoadViconDataStreamSDK();
@@ -451,7 +493,7 @@ end
 try
     %     t = openTreadmillComm();
     
-    if numAudioCountDown %Added by Shuqi, 01/19/2022
+    if numAudioCountDown
         fprintf(['Ready to count down. Date Time: ', datestr(now,'yyyy-mm-dd HH:MM:SS:FFF') '\n'])
         play(AudioTMStart3);
         pause(2.5);
@@ -531,12 +573,12 @@ try %So that if something fails, communications are closed properly
     frameind = libpointer('doublePtr', 1);
     framenum = libpointer('doublePtr', 0);
     
-    if numAudioCountDown %Added by Shuqi, 01/19/2022
+    if numAudioCountDown
         countDownPlayed = repmat(false, 1, 5*length(numAudioCountDown)-3);
-        %count down 3 times: 3-2, the last 1 will only run once (code will break out the loop)
-        %and the "now" will only be said once at the end no need to
-        %track; if there are speed changes in between, will have 4 counts for
-        %each: 3-2-1-now
+        % Count down 3 times: 3-2; the last 1 runs only once (the code
+        % breaks out of the loop) and "now" is said once at the end, so
+        % neither is tracked. Each speed change in between has its own
+        % counts: 3-2-1-now.
         countDownIdx = 1;
         countDownIdxOffset = 0;
         if length(numAudioCountDown) > 1 % there is speed change in between
@@ -554,7 +596,8 @@ try %So that if something fails, communications are closed properly
         % This ms pause is required to allow Matlab to process callbacks
         % from the GUI.
         pause(0.001)
-        %It actually takes ~2ms, as Matlab seems to be incapable of pausing for less than that (overhead of the pause() function, I presume)
+        %It actually takes ~2 ms, as MATLAB seems unable to pause for less
+        %than that (presumably the overhead of pause())
         while PAUSE %only runs if pause button is pressed
             pause(0.2);
             datlog.messages{end+1} = ['Loop paused at ' num2str(now)];
@@ -577,7 +620,7 @@ try %So that if something fails, communications are closed properly
         old_stanceL = new_stanceL;
         old_stanceR = new_stanceR;
         
-        %Read frame, update necessary structures4
+        %Read frame, update necessary structures
         MyClient.GetFrame();
         framenum.Value = MyClient.GetFrameNumber().FrameNumber;
         % Frame num value changed, reading data
@@ -751,14 +794,13 @@ try %So that if something fails, communications are closed properly
             %                 end
             %             end
             
-            % DMMO
+            % Fall back to the alternate force-plate device names
             if ~strcmp(Fz_R.Result, 'Success') ...
                     || ~strcmp(Fz_L.Result, 'Success')
                 %Fz_L.Result
                 Fz_R = MyClient.GetDeviceOutputValue( 'Right', 'Fz' );
                 Fz_L = MyClient.GetDeviceOutputValue( 'Left', 'Fz' );
                 %                 if (Fz_R.Result.Value ~= 2) || (Fz_L.Result.Value ~= 2)
-                % DMMO
                 if ~strcmp(Fz_R.Result, 'Success') ...
                         || ~strcmp(Fz_L.Result, 'Success')
                     %Fz_L.Result
@@ -770,7 +812,8 @@ try %So that if something fails, communications are closed properly
                     datlog.errormsgs{end+1} = 'Adaptation GUI unable to read forceplate data, check device names and function';
                 end
             end
-            new_stanceL = Fz_L.Value < -FzThreshold; %20N Threshold
+            % Stance: Fz below -FzThreshold (N)
+            new_stanceL = Fz_L.Value < -FzThreshold;
             new_stanceR = Fz_R.Value < -FzThreshold;
         end
         
@@ -779,8 +822,8 @@ try %So that if something fails, communications are closed properly
         LTO = ~new_stanceL && old_stanceL;
         RTO = ~new_stanceR && old_stanceR;
         
-        %Maquina de estados: 0 = initial, 1 = single L, 2= single R, 3 = DS from
-        %single L, 4= DS from single R
+        % State machine: 0 = initial, 1 = single L, 2 = single R, 3 = DS
+        % from single L, 4 = DS from single R
         switch phase
             case 0 %DS, only initial phase
                 if RTO
@@ -793,9 +836,10 @@ try %So that if something fails, communications are closed properly
                     set(ghandle.RBeltSpeed_textbox, 'String', ...
                         num2str(velR(RstepCount)/1000));
                     
-                    %NO LONGER ALLOWING SINGLE L AS START PHASE, FOR UNIFORMITY
-                    %ACROSS SUBJECTS. THIS MEANS WE MAY MISS THE VERY FIRST
-                    %STEP IN GUI COUNTING, WHICH MAY OR MAY NOT BE DESIRABLE:
+                    %NO LONGER ALLOWING SINGLE L AS START PHASE, FOR
+                    %UNIFORMITY ACROSS SUBJECTS. THIS MEANS WE MAY MISS THE
+                    %VERY FIRST STEP IN GUI COUNTING, WHICH MAY OR MAY NOT
+                    %BE DESIRABLE:
                     %elseif LTO %Go to single R
                     %    phase=2;
                     %    LstepCount=LstepCount+1;
@@ -892,7 +936,7 @@ try %So that if something fails, communications are closed properly
             case 3 %DS, coming from single L
                 if LTO
                     phase = 2; %To single R
-                    LstepCount = LstepCount+1; %MGR 11/08/2019
+                    LstepCount = LstepCount+1;
                     %                 LTOTime(LstepCount) = TimeStamp;
                     LTOTime(LstepCount) = now;
                     datlog.stepdata.LTOdata(LstepCount-1, :) = ...
@@ -920,7 +964,7 @@ try %So that if something fails, communications are closed properly
                 end
         end
         
-        if numAudioCountDown %Added by Shuqi, 01/19/2022
+        if numAudioCountDown
             % there is speed change in the middle and there is more change
             % incoming (if -1 means next is TM end)
             if length(numAudioCountDown) > 1 && speedChangeStride ~= -1
@@ -930,7 +974,6 @@ try %So that if something fails, communications are closed properly
                     fprintf(['Change at ', num2str(speedChangeStride),'-3 Stride . Date Time: ', datestr(now,'yyyy-mm-dd HH:MM:SS:FFF') '\n'])
                     fprintf('Current step count L: %d, R:%d, countDownIdx: %d, idx offset: %d\n', LstepCount, RstepCount, countDownIdx, countDownIdxOffset)
                     play(AudioTMChange3);
-                    % This should only be run once
                     countDownPlayed(countDownIdx) = true;
                     countDownIdx = countDownIdx + 1;
                 elseif (LstepCount == speedChangeStride-1 ...
@@ -939,7 +982,6 @@ try %So that if something fails, communications are closed properly
                     fprintf(['Change-2 Stride . Date Time: ', datestr(now,'yyyy-mm-dd HH:MM:SS:FFF') '\n'])
                     fprintf('Current step count L: %d, R:%d, countDownIdx: %d, idx offset: %d\n', LstepCount, RstepCount, countDownIdx, countDownIdxOffset)
                     play(AudioCount2);
-                    % This should only be run once
                     countDownPlayed(countDownIdx) = true;
                     countDownIdx = countDownIdx + 1;
                 elseif (LstepCount == speedChangeStride ...
@@ -949,7 +991,6 @@ try %So that if something fails, communications are closed properly
                     fprintf('Current step count L: %d, R:%d, countDownIdx: %d, idx offset: %d\n', LstepCount, RstepCount, countDownIdx, countDownIdxOffset)
                     disp(countDownPlayed)
                     play(AudioCount1)
-                    % This should only be run once
                     countDownPlayed(countDownIdx) = true;
                     countDownIdx = countDownIdx + 1;
                 elseif (LstepCount == speedChangeStride+1 ...
@@ -957,17 +998,14 @@ try %So that if something fails, communications are closed properly
                         && ~countDownPlayed(4+countDownIdxOffset)
                     fprintf(['Change Stride +1. Date Time: ', datestr(now,'yyyy-mm-dd HH:MM:SS:FFF') '\n'])
                     play(AudioNow)
-                    % This should only be run once
                     countDownPlayed(countDownIdx) = true;
                     countDownIdx = countDownIdx + 1;
                 elseif (LstepCount >= speedChangeStride+2 ...
                         && RstepCount >= speedChangeStride+2) ...
                         && ~countDownPlayed(5+countDownIdxOffset) ...
                         && seconds(datetime('now') - prevChangeTime) > 3
-                    % don't try this again untill 3s has passed
-                    %both legs are above speedChangeStride+1, finished the
-                    %change, move on to next target
-                    % finished one change, don't do this again
+                    % Both legs are past this change and 3 s have passed:
+                    % move on to the next target, once per change
                     countDownIdxOffset = countDownIdxOffset + 5;
                     % move on to the next change target
                     speedChangeStride = ...
@@ -975,7 +1013,6 @@ try %So that if something fails, communications are closed properly
                     fprintf('Done change. Next target: %d\n', ...
                         speedChangeStride)
                     fprintf('Current step count L: %d, R:%d, countDownIdx: %d, idx offset: %d\n', LstepCount, RstepCount, countDownIdx, countDownIdxOffset)
-                    % This should only be run once
                     countDownPlayed(countDownIdx) = true;
                     countDownIdx = countDownIdx + 1;
                     prevChangeTime = datetime('now');
@@ -986,14 +1023,12 @@ try %So that if something fails, communications are closed properly
                     && ~countDownPlayed(end-1)
                 fprintf(['-3 Stride . Date Time: ', datestr(now,'yyyy-mm-dd HH:MM:SS:FFF') '\n'])
                 play(AudioTMStop3);
-                % This should only be run once
                 countDownPlayed(countDownIdx) = true;
                 countDownIdx = countDownIdx + 1;
             elseif (LstepCount == N-1 || RstepCount == N-1) ...
                     && ~countDownPlayed(end)
                 fprintf(['-2 Stride . Date Time: ', datestr(now,'yyyy-mm-dd HH:MM:SS:FFF') '\n'])
                 play(AudioCount2);
-                % This should only be run once
                 countDownPlayed(countDownIdx) = true;
                 countDownIdx = countDownIdx + 1;
             end
@@ -1015,7 +1050,8 @@ try %So that if something fails, communications are closed properly
             end
         end
         
-        %Set next speed command to be sent, as either from memory or scheduled
+        %Set next speed command to be sent, as either from memory or
+        %scheduled
         smoothReturn = true;
         
         % Not in self-controlled mode, yet.
@@ -1037,7 +1073,8 @@ try %So that if something fails, communications are closed properly
             
             if (RstepCount < N-1 && ~isnan(velR(RstepCount-1))) ...
                     && (LstepCount < N-1 && ~isnan(velL(LstepCount-1)))
-                %Next STRIDE will be self-controlled for AT LEAST one of the belts
+                %Next STRIDE will be self-controlled for AT LEAST one of the
+                %belts
                 % Determine the sign of keypresses if it hasn't been
                 % determined yet
                 if mode == 0 && signS == 0
@@ -1066,8 +1103,7 @@ try %So that if something fails, communications are closed properly
                     sound(tone, 4096)
                     toneplayed = true;
                     endTonePlayed = false;
-                    % Updated to keep track of time elapsed since the start
-                    % tone (start of perceptual task)
+                    % Start of the response window (the start tone)
                     responseStartT = clock;
                 end
             end
@@ -1137,8 +1173,6 @@ try %So that if something fails, communications are closed properly
                                 histCount = 1;
                             end
                             
-                            %Do some median filtering
-                            %(should I?)
                             
                             %Do some LPF:
                             % Per step, on a per-stride basis the equivalent
@@ -1188,6 +1222,8 @@ try %So that if something fails, communications are closed properly
                 otherwise
                     error('Invalid mode')
             end
+            % NOTE: this self-control speed update is disabled, so the belts
+            % hold their speed during a response window
 %             if isnan(velR(RstepCount)) %Only updating belts under
 %             self-control %MGR Commented 12/11/19
 %                 sentR=auxR;
@@ -1203,26 +1239,25 @@ try %So that if something fails, communications are closed properly
 %                 play(fastbeep)
 %             end
             
-            % aux 1x6 array in year, month, day, hour, min, sec
+            % Seconds since the start tone, from the hour, min and sec parts
+            % of the clock difference
             t_diff = clock-responseStartT;
-            % compute difference in seconds which will give me how much of
-            % the response time has elapsed
             t_elapsed = abs((t_diff(4)*3600)+(t_diff(5)*60)+t_diff(6));
             
-            % Updated to time elapsed
             if (t_elapsed > responseWindow-warnTime) && toneplayed == true;
                 play(fastbeep)
             end
             
             %% Updates MGR 06/20/24  
             
-            % Updated to time elapsed
             if (RstepCount < N-1 && ~isnan(velR(RstepCount+1))) ...
                     && (LstepCount < N-1 && ~isnan(velL(LstepCount+1))) ...
                     || RFBClicker == 1 || LFBClicker == 1 ...
                     || (t_elapsed > responseWindow)
                 
-                %Next step won't be self-controlled for EITHER belt OR THERE HAS ALREADY BEEN 1 CLICK
+                % Window over: the next step is not self-controlled for
+                % either belt, the participant has clicked, or time has run
+                % out
                 
                 %% New Stuff from Carly and Marcela
                 if RFBClicker == 1 || LFBClicker == 1
@@ -1235,10 +1270,9 @@ try %So that if something fails, communications are closed properly
                     %                         error('Nope')
                     %                     end
                     
-                    % Marcela added so the click time is counted as an end
-                    % cue 12-10-19
+                    % Count the click time as an end cue
                     datlog.audioCues.stop(RstepCount) = now;
-                    % Added this just in case
+                    % Also store the cue time as a datetime
                     datlog.audioCues.stopTime{RstepCount} = ...
                         datetime(now, 'ConvertFrom', 'datenum');
                     
@@ -1257,7 +1291,7 @@ try %So that if something fails, communications are closed properly
                         Index = find(B, 1, 'last');
                         Index = LstepCount - (length(B) - Index);
                         
-                        % Marcela added for feedback in familiarization
+                        % Familiarization feedback
                         figure(1);
                         
                         if velL(Index) < velR(Index) & LFBClicker == 1 ...
@@ -1298,11 +1332,10 @@ try %So that if something fails, communications are closed properly
                             B = ~isnan(velL(LstepCount ...
                                 -numStepsPre:LstepCount));
                         else
-                            % It use to be 9, when we fixed the response
-                            % window to strides instead of time % TODO: the
-                            % number might need updating depending on the
-                            % amount of NaNs I use when generating the
-                            % profile
+                            % TODO: this look-back may need updating to
+                            % match the number of NaNs used to generate the
+                            % profile (it was 9 strides when the response
+                            % window was set in strides)
                             B = ~isnan(velL(LstepCount-9:LstepCount));
                                                
                         end
@@ -1340,14 +1373,13 @@ try %So that if something fails, communications are closed properly
                     RstepCount = RstepCount+addSteps;
                     LstepCount = LstepCount+addSteps;
                     
-                    rCount = RstepCount + 3; %Familiarizarion feedback
+                    rCount = RstepCount + 3; %Familiarization feedback
                     lCount = LstepCount + 3;
                     
                     stop(fastbeep)
                     endTonePlayed = true;
                     
                 elseif RFBClicker == 0 && LFBClicker == 0
-                    % Updated to time elapsed
                     if ~endTonePlayed
                         stop(fastbeep)
                         datlog.audioCues.stop(RstepCount) = now;
@@ -1372,7 +1404,7 @@ try %So that if something fails, communications are closed properly
                                 'FontSize', 75, 'Color', 'k');
                         end
                         
-                        rCount = RstepCount + 3; %Familiarizarion feedback
+                        rCount = RstepCount + 3; %Familiarization feedback
                         lCount = LstepCount + 3;
                         
                     end
@@ -1457,15 +1489,14 @@ try %So that if something fails, communications are closed properly
         aux = (now-lastSent)*86400; %Time elapsed in secs
         if LstepCount >= N && RstepCount >= N%if taken enough steps, stop
             
-            if numAudioCountDown %Added by Shuqi, 01/19/2022
+            if numAudioCountDown
                 fprintf(['Last Stride . Date Time: ', datestr(now,'yyyy-mm-dd HH:MM:SS:FFF') '\n'])
                 play(AudioCount1);
             end
             
             break
-            %only send a command if it is different from the previous one. Don't
-            %overload the treadmill controller with commands (only one command
-            %every 100ms)
+            % Send only changed commands, at most one every 150 ms, so the
+            % treadmill controller is not overloaded
         elseif ((sentR ~= old_velR.Value) || (sentL ~= old_velL.Value)) ...
                 && LstepCount < N && RstepCount < N && aux > 0.15
             payload = getPayload(sentR, sentL, acc, acc, cur_incl);
@@ -1522,6 +1553,7 @@ catch ME
     disp(ME);
 end
 
+%% Stop the Treadmill
 try %stopping the treadmill
     %see if the treadmill is supposed to stop at the end of the profile
     if get(ghandle.StoptreadmillEND_checkbox, 'Value') == 1 && STOP ~= 1
@@ -1531,11 +1563,12 @@ try %stopping the treadmill
         pause(1)
         smoothStop(t);
         
-        if numAudioCountDown %Added by Shuqi, 01/19/2022
+        if numAudioCountDown
             play(AudioNow)
         end
         
-        %see if the treadmill should be stopped when the STOP button is pressed
+        %see if the treadmill should be stopped when the STOP button is
+        %pressed
     elseif get(ghandle.StoptreadmillSTOP_checkbox, 'Value') == 1 ...
             && STOP == 1
         
@@ -1544,7 +1577,7 @@ try %stopping the treadmill
 %         pause(1)
 %         smoothStop(t);    
         
-        % Added by Marcela and Amber 06/27/24
+        % Count down before stopping the belts
         fprintf(['Ready to count down. Date Time: ', datestr(now,'yyyy-mm-dd HH:MM:SS:FFF') '\n'])
         play(AudioTMStop3);
         pause(2.5);
@@ -1584,6 +1617,8 @@ catch ME
 end
 
 % pause(1)
+
+%% Close Communications
 disp('closing comms');
 try
     closeNexusIface(MyClient);
@@ -1598,6 +1633,7 @@ catch ME
     disp(ME);
 end
 
+%% Convert Datlog Times and Save
 disp('converting time in datlog...');
 %convert time data into clock format then re-save
 datlog.buildtime = datestr(datlog.buildtime);

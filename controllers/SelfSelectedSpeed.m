@@ -1,9 +1,47 @@
 function [RTOTime, LTOTime, RHSTime, LHSTime, commSendTime, commSendFrame, SSrecord] = ...
     SelfSelectedSpeed(velL, velR, FzThreshold)
-%This function allows matlab to control the treadmill speed based on
-%subject's position on the treadmill in an attempt to allow them to choose
-%their self selected pace
+%SELFSELECTEDSPEED Let the participant set belt speed by position.
+%
+%   Starts the belts at velL(1) and velR(1), takes the mean y position of
+% the pelvis markers PC1 to PC4 as a reference, and then changes the
+% speed of both belts in proportion to how far the participant moves from
+% it (50 mm or more), sending at most one command per 200 ms after a step.
+% A nonzero global manspeed overrides this. Speeds that stay steady (the
+% standard deviation of the last 40 step speeds at or below 40 mm/s) are
+% recorded and saved to SelfSelectedSpeedsRecord.mat in the current
+% folder. The run ends when either leg reaches length(velL) steps or STOP
+% is set; PAUSE holds the belts at zero. Also uses the globals listbox,
+% SSspeed, tempstep, SSrecstd and recflag.
+%
+% NOTE: controller slot 5 cannot run: openNexusIface and NexusGetFrame are
+% not defined in this repository.
+%
+% Inputs:
+%   velL - left speed profile (mm/s); the first entry starts the belt and
+%          the length sets the maximum step count
+%   velR - right speed profile (mm/s); a length mismatch returns early
+%   FzThreshold - force-plate stance threshold (N); optional, default 30.
+%          A lower value adds a warning to the GUI list but is still used.
+%
+% Outputs:
+%   RTOTime - Nexus time stamps of right toe-offs, by step count
+%   LTOTime - left toe-off time stamps, same layout
+%   RHSTime - right heel-strike time stamps, same layout
+%   LHSTime - left heel-strike time stamps, same layout
+%   commSendTime - (2N-1)x6 clock times of sent commands, N = length(velL)
+%   commSendFrame - (2N-1)x1 frame numbers of sent commands
+%   SSrecord - recorded self-selected speeds (mm/s); first element is 0
+%
+% Toolbox Dependencies:
+%   None. Needs openNexusIface and NexusGetFrame (see NOTE) and the
+%   external functions openTreadmillComm, getPayload, sendTreadmillPacket,
+%   getCurrentData, closeNexusIface and closeTreadmillComm.
+% TODO: confirm getCurrentData still exists; it is not in this
+% repository (SMOOTHSTOP now uses readTreadmillPacket).
+%
+% See also ADAPTATIONGUI, SELFSELECTEDSPEED_NUMPAD.
 
+%% Initialize Globals and Parameters
 global listbox%the text inside the log list on the GUI
 global PAUSE%pause button value
 global STOP
@@ -26,7 +64,7 @@ manspeed = 0;
 % get handle to the GUI so displayed data can be updated
 ghandle = guidata(AdaptationGUI);
 
-%Intiate timing
+%Initiate timing
 baseTime = clock;
 curTime = baseTime;
 lastCommandTime = baseTime;
@@ -54,7 +92,7 @@ if length(velL) ~= length(velR)
     return
 end
 
-%Initialize nexus & treadmill comm
+%% Connect to Nexus and Treadmill
 try
     MyClient = openNexusIface();
     t = openTreadmillComm();
@@ -195,7 +233,7 @@ while STOP == 0 %only runs if stop button is not pressed
     end
 %     [LPSISref(2) RPSISref(2) LASISref(2) RASISref(2)]
    
-    % the current Y po
+    % Current y position: mean of the four pelvis markers
     YPOS = ...
         mean([LPSISref(2) RPSISref(2) LASISref(2) RASISref(2)], 'omitnan');
 
@@ -238,7 +276,8 @@ while STOP == 0 %only runs if stop button is not pressed
 %         set(ghandle.stdevn,'BackgroundColor','white');
 %     end
     
-    new_stanceL = Fz_L.Value < -FzThreshold; %20N Threshold
+    % Stance: Fz below -FzThreshold (N)
+    new_stanceL = Fz_L.Value < -FzThreshold;
     new_stanceR = Fz_R.Value < -FzThreshold;
     
     LHS = new_stanceL && ~old_stanceL;
@@ -246,8 +285,8 @@ while STOP == 0 %only runs if stop button is not pressed
     LTO = ~new_stanceL && old_stanceL;
     RTO = ~new_stanceR && old_stanceR;
     
-    %Maquina de estados: 0 = initial, 1 = single L, 2= single R, 3 = DS from
-    %single L, 4= DS from single R
+    % State machine: 0 = initial, 1 = single L, 2 = single R, 3 = DS from
+    % single L, 4 = DS from single R
     switch phase
         case 0 %DS, only initial phase
             if RTO
@@ -260,7 +299,8 @@ while STOP == 0 %only runs if stop button is not pressed
                 set(ghandle.text18, 'String', num2str( ...
                     round(mean(SSspeed))));
                 set(ghandle.stdevn, 'String', num2str(round(std(SSspeed))));
-                %if the standard deviation is low enough, indicate to operator
+                %if the standard deviation is low enough, indicate to
+                %operator
                 % make sure buffer has been over written before reporting
                 % another
                 if std(SSspeed) <= 40 && RstepCount-tempstep >= 40
@@ -297,7 +337,8 @@ while STOP == 0 %only runs if stop button is not pressed
                 set(ghandle.text18, 'String', num2str( ...
                     round(mean(SSspeed))));
                 set(ghandle.stdevn, 'String', num2str(round(std(SSspeed))));
-                %if the standard deviation is low enough, indicate to operator
+                %if the standard deviation is low enough, indicate to
+                %operator
                 % make sure buffer has been over written before reporting
                 % another
                 if std(SSspeed) <= 40 && RstepCount-tempstep >= 40
@@ -372,7 +413,8 @@ while STOP == 0 %only runs if stop button is not pressed
                 set(ghandle.text18, 'String', num2str( ...
                     round(mean(SSspeed))));
                 set(ghandle.stdevn, 'String', num2str(round(std(SSspeed))));
-                %if the standard deviation is low enough, indicate to operator
+                %if the standard deviation is low enough, indicate to
+                %operator
                 % make sure buffer has been over written before reporting
                 % another
                 if std(SSspeed) <= 40 && RstepCount-tempstep >= 40
@@ -409,7 +451,8 @@ while STOP == 0 %only runs if stop button is not pressed
                 set(ghandle.text18, 'String', num2str( ...
                     round(mean(SSspeed))));
                 set(ghandle.stdevn, 'String', num2str(round(std(SSspeed))));
-                %if the standard deviation is low enough, indicate to operator
+                %if the standard deviation is low enough, indicate to
+                %operator
                 % make sure buffer has been over written before reporting
                 % another
                 if std(SSspeed) <= 40 && RstepCount-tempstep >= 40

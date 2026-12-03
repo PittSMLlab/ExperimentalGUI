@@ -1,13 +1,45 @@
 function [RTOTime, LTOTime, RHSTime, LHSTime, commSendTime, commSendFrame] = ...
     controlSpeedWithSteps_edit1(velL, velR, FzThreshold, profilename)
-%This function takes two vectors of speeds (one for each treadmill belt)
-%and succesively updates the belt speed upon ipsilateral Toe-Off
-%The function only updates the belts alternatively, i.e., a single belt
-%speed cannot be updated twice without the other being updated
-%The first value for velL and velR is the initial desired speed, and new
-%speeds will be sent for the following N-1 steps, where N is the length of
-%velL
+%CONTROLSPEEDWITHSTEPS_EDIT1 Run a stride-indexed treadmill speed profile.
+%
+%   Sends the first entries of velL and velR as the starting belt speeds,
+% then advances a belt's profile index on that leg's toe-off, detected
+% from force-plate Fz, and sends a new command when either speed differs
+% from the last one sent. The run ends when either leg has taken
+% length(velL) steps, or when STOP is set; PAUSE holds the belts at zero.
+% The GUI background turns red while the handrail force exceeds 25 N. At
+% the end the treadmill is stopped according to the GUI checkboxes. The
+% datlog is saved to ..\datlogs\ before the run, on pause, and after the
+% run, when its times are also converted. NaN profile entries get no
+% special handling.
+%
+% Inputs:
+%   velL - left belt speed for each stride (mm/s), vector
+%   velR - right belt speed for each stride (mm/s), vector of the same
+%          length as velL (a mismatch only warns)
+%   FzThreshold - force-plate stance threshold (N). A value below 30 logs
+%          a warning but is still used.
+%   profilename - profile name, appended to the datlog file name
+%
+% Outputs:
+%   RTOTime - right toe-off times (serial date numbers), indexed by the
+%          right step count; entries not reached are 0, except the last,
+%          which holds the start time
+%   LTOTime - left toe-off times, same layout
+%   RHSTime - right heel-strike times, same layout
+%   LHSTime - left heel-strike times, same layout
+%   commSendTime - (2N-1)x6 array, N = length(velL)+1; only row 1 (clock
+%          time of the first command) is filled
+%   commSendFrame - (2N-1)x1 array of zeros (never filled)
+%
+% Toolbox Dependencies:
+%   None. Needs ViconDataStreamSDK_DotNET.dll and the external functions
+%   openTreadmillComm, getPayload, sendTreadmillPacket,
+%   readTreadmillPacket, closeTreadmillComm and closeNexusIface.
+%
+% See also ADAPTATIONGUI, SMOOTHSTOP.
 
+%% Initialize Globals and Parameters
 global PAUSE%pause button value
 global STOP
 STOP = false;
@@ -15,14 +47,12 @@ STOP = false;
 % get handle to the GUI so displayed data can be updated
 ghandle = guidata(AdaptationGUI);
 
-%initialize a data structure that saves information about the trial
+%% Initialize Trial Log
 datlog = struct();
 buildTime = datetime('now');%timestamp
-% datenum() is itself flagged (DATNM) but is the only way to keep
-% buildtime's stored type an unchanged serial date number; suppressed
-% rather than changed, same as the hot-path now()/clock storage sites
-% below -- storage-format modernization deferred to prompt 18
-% (coordinated w/ labTools).
+% buildtime is a serial date number in the saves made during the run and
+% is converted to text at close; datenum() keeps that type, so its DATNM
+% warning is suppressed
 datlog.buildtime = datenum(buildTime); %#ok<DATNM>
 temp = char(buildTime, 'dd_MMM_yyyy_HH_mm_ss');
 [d, n, e] = fileparts(which(mfilename));...
@@ -60,6 +90,7 @@ end
 if nargin < 3
     FzThreshold = 30; %Newtons (30 is minimum for noise not to be an issue)
 elseif FzThreshold < 30
+    % NOTE: this only warns; the lower threshold is still used
 %     warning = ['Warning: Fz threshold too low to be robust to noise, using 30N instead'];
     datlog.messages{end+1} = 'Warning: Fz threshold too low to be robust to noise, using 30N instead';
     disp('Warning: Fz threshold too low to be robust to noise, using 30N instead');
@@ -73,10 +104,10 @@ if length(velL) ~= length(velR)
         'Velocity vectors of different length selected';
 end
 
-%Initialize nexus & treadmill communications
+%% Connect to Nexus and Treadmill
 try
     % [MyClient] = openNexusIface();
-    %this was previously on 
+    % Previous connection code:
 %     Client.LoadViconDataStreamSDK();
 %     MyClient = Client();
 %     Hostname = 'localhost:801'; %'localhost:801'
@@ -86,7 +117,7 @@ try
 %     MyClient.SetStreamMode(StreamMode.ServerPush);
     %MyClient.SetStreamMode(StreamMode.ClientPull);
     
-    %New code DMMO  
+    % Connect through the Vicon DataStream .NET SDK
     HostName = 'localhost:801';
 %     fprintf( 'Loading SDK...' );
     addpath( '..\dotNET' );
@@ -161,8 +192,7 @@ try %So that if something fails, communications are closed properly
     datlog.inclineang = cur_incl;
     read_theta = cur_incl;
 
-    %Added 5/10/2016 for Nimbus start sync, create file on hard drive, then
-    %delete later after the task is done.
+    % Nimbus start sync: create a file on disk, deleted after the task
     tSync = tic;
     syncname = fullfile(tempdir, 'SYNCH.dat');
     [f, ~] = fopen(syncname, 'wb');
@@ -244,7 +274,7 @@ try %So that if something fails, communications are closed properly
     
         frameind.Value = frameind.Value+1;
     
-        %Assuming there is only 1 subject, and that I care about a marker called MarkerA (e.g. Subject=Wand)
+        % Read the force-plate and handrail channels
         Fz_R = MyClient.GetDeviceOutputValue( 'Right Treadmill', 'Fz' );
         Fz_L = MyClient.GetDeviceOutputValue( 'Left Treadmill', 'Fz' );
         datlog.forces.data(frameind.Value, :) = ...
@@ -262,7 +292,7 @@ try %So that if something fails, communications are closed properly
         end
         %% This section was on    
 %     if (Fz_R.Result.Value ~= 2) || (Fz_L.Result.Value ~= 2) %failed to find the devices, try the alternate name convention
-        % DMMO
+        % Fall back to the alternate force-plate device names
         if ~strcmp(Fz_R.Result, 'Success') ...
                 || ~strcmp(Fz_L.Result, 'Success')
             Fz_R = MyClient.GetDeviceOutputValue( 'Right', 'Fz' );
@@ -282,7 +312,8 @@ try %So that if something fails, communications are closed properly
 %     set(ghandle.LBeltSpeed_textbox,'String',num2str(LBS/1000));
 %     set(ghandle.RBeltSpeed_textbox,'String',num2str(RBS/1000));
     
-        new_stanceL = Fz_L.Value < -FzThreshold; %20N Threshold
+        % Stance: Fz below -FzThreshold (N)
+        new_stanceL = Fz_L.Value < -FzThreshold;
         new_stanceR = Fz_R.Value < -FzThreshold;
     
         LHS = new_stanceL && ~old_stanceL;
@@ -290,8 +321,8 @@ try %So that if something fails, communications are closed properly
         LTO = ~new_stanceL && old_stanceL;
         RTO = ~new_stanceR && old_stanceR;
     
-        %Maquina de estados: 0 = initial, 1 = single L, 2= single R, 3 = DS from
-        %single L, 4= DS from single R
+        % State machine: 0 = initial, 1 = single L, 2 = single R, 3 = DS
+        % from single L, 4 = DS from single R
         switch phase
             case 0 %DS, only initial phase
                 if RTO
@@ -400,8 +431,8 @@ try %So that if something fails, communications are closed properly
     
         if LstepCount >= N || RstepCount >= N%if taken enough steps, stop
             break
-            %only send a command if it is different from the previous one. Don't
-            %overload the treadmill controller with commands
+            % Only send a command that differs from the previous one, so the
+            % treadmill controller is not overloaded
         elseif (velR(RstepCount) ~= old_velR.Value) ...
                 || (velL(LstepCount) ~= old_velL.Value)
             % && LstepCount<N && RstepCount<N
@@ -421,7 +452,7 @@ try %So that if something fails, communications are closed properly
         else
             %simply record what the treadmill should be doing
             %datlog.TreadmillCommands.sent(frameind.Value,:) = [velR(RstepCount),velL(LstepCount),cur_incl,now];%record the command
-            %Pablo commented out on 26/2/2018 because it is unnecessary and takes time to save later.
+            % Left commented out: unnecessary, and slows saving later
         end
     
         old_velR.Value = velR(RstepCount);
@@ -478,19 +509,20 @@ end
 %End communications
 try
     save(savename, 'datlog');
-    % added 5/10/2016 delete sync file in prep for next trial
+    % Delete the sync file in preparation for the next trial
     delete(syncname);
 catch ME
     disp(ME);
 end
 
+%% Stop the Treadmill
 try %stopping the treadmill
     %see if the treadmill is supposed to stop at the end of the profile
     if get(ghandle.StoptreadmillEND_checkbox, 'Value') == 1 && STOP ~= 1
         set(ghandle.Status_textbox, 'String', 'Stopping...');
         set(ghandle.Status_textbox, 'BackgroundColor', 'red');
         set(ghandle.figure1, 'Color', [1, 1, 1]);
-        pause(0.5) %Do we need this? what for? -- Pablo 26/2/2018
+        pause(0.5) % TODO: confirm whether this pause is needed
         smoothStop(t);
     %see if the treadmill should be stopped when the STOP button is pressed
     elseif get(ghandle.StoptreadmillSTOP_checkbox, 'Value') == 1 ...
@@ -524,9 +556,11 @@ catch ME
 end
     
 % pause(1)
+
+%% Close Communications
 disp('closing comms');
 try
-    closeNexusIface(MyClient); %This was on before 
+    closeNexusIface(MyClient);
 %      MyClient.Disconnect();
     closeTreadmillComm(t);
 %     keyboard
@@ -539,20 +573,15 @@ catch ME
     disp(ME);
 end
 
+%% Convert Datlog Times and Save
 disp('converting time in datlog...');
 %convert time data into clock format then re-save
 datlog.buildtime = char(buildTime, 'dd-MMM-yyyy HH:mm:ss');
 
-% NOTE: the relative-time columns below (col 3/4/5 in each block) are
-% consumed downstream by labTools' SyncDatalog for force-signal
-% alignment, so they must stay value-identical to today's output, not
-% just type-identical. A datetime-subtraction replacement
-% (seconds(datetime(a,'ConvertFrom','datenum')-datetime(b,...))) was
-% verified empirically (200k-sample test) to differ from
-% etime(datevec(a),datevec(b)) by up to ~5e-5 s -- small, but not the
-% bit-identical match this field requires, so etime/datevec (neither of
-% which triggers a Code Analyzer warning on its own) is kept here
-% on purpose; only the outer etime call needs the suppression.
+% NOTE: the relative-time columns (col 3, 4 or 5 of each block) feed
+% labTools' SyncDatalog force-signal alignment and must stay
+% bit-identical, so keep etime(datevec(...)): a datetime subtraction
+% differs by up to ~5e-5 s.
 %convert frame times
 temp = find(datlog.framenumbers.data(:, 1) == 0, 1, 'first');
 datlog.framenumbers.data(temp:end, :) = [];
@@ -600,7 +629,7 @@ for z = 1:temp-1
     datlog.TreadmillCommands.read(z, 5) = etime(datevec(datlog.TreadmillCommands.read(z, 4)), datevec(datlog.framenumbers.data(1, 2))); %#ok<DETIM>
 end
 
-%Added by Shuqi 1/18/2022
+% Print the first and last treadmill read times
 try
     firstTMTime = datlog.TreadmillCommands.read(1, 4);
     lastTMTime = datlog.TreadmillCommands.read(end, 4);

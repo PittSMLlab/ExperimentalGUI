@@ -3368,7 +3368,7 @@ milestone; style and documentation changes in separate commits.
 |---|---|---|---|---|
 | 1 | `HreflexMwaveMonitor/` (`.m` + README) | O | 25 | full treatment — **done** (M1, 2026-12-02) |
 | 2 | Top level + `+utils` + `diagnostics`, non-F: `FindKinHS.m`, `FindKinTO.m`, `testBuildDatlogFrameTable.m`, `+utils/buildDatlogFrameTable.m`, `+utils/extractSpeedsNMWT.m`, `parseEventsFromSpeeds.m`, `diagnostics/*` | O, L | 8 | O full; L doc blocks, comments, W list — **done** (M1, 2026-12-02) |
-| 3 | `controllers/`, non-F and non-D: 9 L controllers/helpers + `testParseStimEcho.m` | L, O | 10 | L doc blocks, comments, W list |
+| 3 | `controllers/`, non-F and non-D: 9 L controllers/helpers + `testParseStimEcho.m` | L, O | 10 | L doc blocks, comments, W list — **done** (M1, 2026-12-02) |
 | 4 | `AdaptationGUI.m` alone | L | 1 | doc blocks, comments, W list; frozen BrainWalk interface; GUIDE exemptions per CLAUDE.md |
 | 5 | `HreflexMappingTool/HreflexMappingTool.m`, `HreflexStimArduino/LogForcesArduinoSerial.m`, SpeedIndependent `.ino` | L, O | 3 | `.ino`: comments and leading indentation only (no `arduino-cli`) |
 | 6 | `studies/SpinalAdapt/` current `.m` + `History-PilotStudy1/2` | L, C | 9 | doc blocks, comments, W list; no compaction for C |
@@ -3402,21 +3402,43 @@ calls; doc-commit code tokens identical to the style commit; 10
 baseline (1 `DATNM`); no `.m` line in the batch exceeds 76 characters;
 line endings of existing files unchanged.
 
+**M1 batch 3 results.** `style(M1-controllers)` (`ded8658`), then
+`doc(M1-controllers)`. No F, D or X file was edited, added, renamed or
+deleted. Approved at the batch 3 plan gate, beyond the W list, for the L
+files: space after commas, wrapping inside `()` (never inside `[]` or
+`{}`), and re-indenting mis-indented nested blocks (leading whitespace
+only); aligning `=` was declined. Verified in R2024a: whitespace, wrap and
+comment-move edits give parse trees identical to the token-level edits
+alone; `nanmean`/`nanstd`/`nanmedian` and the `'omitnan'` forms are
+`isequaln` on 3014 inputs each (Statistics Toolbox implementations);
+comment words are unchanged by the style commit apart from the renamed loop
+index in four commented-out lines and, in `edit1`, the order of `%#ok`
+pragmas relative to comments moved off the same lines; doc-commit parse
+trees and code tokens are identical to the style commit; 10
+`testParseStimEcho` tests passed after each commit; no checkcode message ID
+increased (totals: `Dulce_grad_betarev2` 72 to 58, `SelfSelectedSpeed` 73
+to 72, `SelfSelectedSpeed_NumPad` 13 to 13, `PercAdap` 175 to 170,
+`WeberPerceptionFaster` 178 to 174, `edit1` 11 to 10, `selfSelect` 93 to
+89, `selfSelect_OneClick` 149 to 145, `parseStimEcho` and its test 0); line
+endings unchanged.
+
 **Comma spacing (later batches).**
 
 - Comma spacing is not on the W list. The user approved it for the tier O
-  files of batches 1 and 2. Batch 2's L files had no unspaced commas
-  outside size specs, so the L question is still open: raise it at the
-  plan gate of the first batch whose L files need it (batch 3).
-- Convention used in batches 1 and 2: `arguments`-block size specs stay
+  files of batches 1 and 2, and at the batch 3 plan gate for that batch's L
+  files. Ask again at a later gate before applying it to other L files.
+- Convention used in batches 1–3: `arguments`-block size specs stay
   tight (`(1,1)`, `(:,1)`), as in CONTRIBUTING's example; other commas
   take a space, except before `+`, `-` or a quote inside `[]` or `{}`
   ([Rules](#rules), hazards).
 
 ## Style residue
 
-Known style items left in place. M1 batches 1 and 2 edited no F files. No
-W-list item was skipped as unsafe.
+Known style items left in place. M1 batches 1–3 edited no F files. In
+batches 1 and 2 no W-list item was skipped as unsafe. Batch 3 skipped as
+unsafe the wraps that would fall inside `[]`, `{}` or a string, and the
+wraps of 10 `%#ok` pragma lines (rows below); the commas it skipped
+(approved beyond the W list) fall under the same hazard rule.
 
 | Batch | Where | Item | Size | Why left |
 |---|---|---|---|---|
@@ -3432,6 +3454,13 @@ W-list item was skipped as unsafe.
 | 2 | `testBuildDatlogFrameTable.m` | Test vectors; `datenum` (checkcode `DATNM`) | 1 message | Test data; the datlog stores datenum timestamps |
 | 2 | `parseEventsFromSpeeds.m`, `+utils/extractSpeedsNMWT.m` (L) | Unnamed speed-state codes (0.5, 1.5, 100) and dialog field size (125); no `arguments` block in `parseEventsFromSpeeds` | — | Not on the W list |
 | 2 | `FindKinHS.m`, `FindKinTO.m` | No `arguments` block | 2 files | Adding validation changes behavior |
+| 3 | The five `controlSpeedWithSteps_*` L controllers | No space after commas next to `+`, `-` or a quote inside `[]` or `{}` | 144 commas skipped (`edit1` 19, `selfSelect` 19, `OneClick` 32, `PercAdap` 37, `Weber` 37) | Hazard rule |
+| 3 | Eight L controllers | Code lines over 76 characters whose break would fall inside `[]`, `{}` or a string, including long signature output lists | 143 lines (`edit1` 14, `selfSelect` 14, `OneClick` 29, `PercAdap` 31, `Weber` 31, `SelfSelectedSpeed` 10, `NumPad` 5, `Dulce` 9) | Wrap rule |
+| 3 | `controlSpeedWithSteps_edit1.m` | Lines with `%#ok<TNOW1>` (2) or `%#ok<DETIM>` (8) left unwrapped | 10 lines | checkcode ignores a pragma after `...` unless the flagged token is on that segment |
+| 3 | Eight L controllers | Comment lines over 76 characters: commented-out code, `%{ %}` blocks, and the `Weber` header `%% Check for that we did not exceed...` | 254 lines (`edit1` 16, `selfSelect` 18, `OneClick` 41, `PercAdap` 113, `Weber` 45, `SelfSelectedSpeed` 7, `NumPad` 9, `Dulce` 5) | Commented-out code is never rewrapped; headers are inventory anchors |
+| 3 | Nine L files | `=` not aligned in assignment groups; extra spaces inside parentheses and doubled spaces | — | Declined at the plan gate; not on the W list |
+| 3 | L controllers | `[d '\..\datlogs\']`-style paths not converted to `fullfile`; unsuppressed outputs; unnamed constants; no `arguments` blocks | — | The literal `\` is not `filesep` and `fullfile` would change the string; the rest changes behavior or is off the W list |
+| 3 | `parseStimEcho.m` | Loop index `k` (preferred: `kk`) | 1 loop | Only `i`/`j` renames are on the W list |
 
 ## Removed history
 
@@ -3449,6 +3478,9 @@ full text is at `42abfc7`.
 | `diagnostics/auditHreflexStimTiming.m` | `%% Load Datlog` | The 2026-09-16 incident (Arduino never responding) produced the 0x0 `deviceEcho` that is now normalized |
 | `diagnostics/auditHreflexStimTiming.m` | `legAccounting` | The lost-teardown-echo signature appeared on every bout trial of the 2026-09-18 pilot |
 | `diagnostics/auditHreflexStimTiming.m` | `checkFirmwareFingerprint` header | The 2026-09-16 pilot diagnosis: every drop resolved at about 2000 ms, so the 2026-09-14 per-leg debounce fix had never been re-flashed |
+| `controllers/controlSpeedWithSteps_edit1.m` | `%% Initialize Trial Log` | `datenum` storage kept; modernizing the stored time format was deferred to a later task coordinated with labTools |
+| `controllers/controlSpeedWithSteps_edit1.m` | `%% Convert Datlog Times and Save` | A 200k-sample test found datetime subtraction differs from `etime(datevec())` by up to about 5e-5 s; the bit-identical constraint is kept |
+| `controllers/controlSpeedWithSteps_PercAdap.m`, `_WeberPerceptionFaster.m` | familiarization look-back | The look-back was 9 strides when the response window was set in strides; kept as a TODO |
 
 ## Lab verification
 
@@ -3468,6 +3500,24 @@ Per batch: each L file changed, and what to dry-run.
     edits and was checked only with synthetic data and stubbed BTK. At its
     next run on a real datlog and C3D, compare the report with one from
     `2c48a9b`.
+
+- **M1 batch 3:** nine L files changed. Code-line edits (spacing, wraps,
+  indentation, `0.5`, single-output brackets, `'omitnan'` forms, loop `i`
+  to `ii`, `getReport()`) are all in `ded8658`; none was run on lab
+  hardware. Dry-run, with the treadmill empty:
+  - `controlSpeedWithSteps_edit1.m` (slot 1): a short profile to the end
+    and one STOP; open the saved datlog.
+  - `controlSpeedWithSteps_selfSelect.m` (slots 2–4): one profile with
+    NaN strides, keypresses, tones, saved datlog and `lastDatlog.mat`.
+  - `controlSpeedWithSteps_selfSelect_OneClick.m` (slot 7),
+    `_PercAdap.m` (slot 9), `_WeberPerceptionFaster.m` (slot 15): audio
+    countdowns, one click and one missed response, familiarization
+    feedback, STOP, saved datlog.
+  - `parseStimEcho.m`: covered by `testParseStimEcho`; confirm
+    `datlog.stim.deviceEcho` fills at the next slot-14 SpinalAdapt dry
+    run.
+  - `SelfSelectedSpeed.m`, `SelfSelectedSpeed_NumPad.m`,
+    `Dulce_grad_betarev2.m` (slots 5, 6, 12) cannot run, so no dry run.
 
 ## FUTURE candidates
 
@@ -3504,6 +3554,22 @@ M = a few days, L = a week or more; **Value** = what the lab gains;
 | U-6 | `auditHreflexStimTiming` › `checkGroundTruth` errors (`pulseL(1)`) when a leg has no stim pulses in the C3D | S | Med | Low |
 | U-7 | `TroubleshootBertecTreadmillForcePlateDrift`: `xticklabels();` only queries (checked in R2024a), so the standard-deviation-by-condition figure has no condition labels | S | Low | Low |
 | U-8 | Same script reads the `20250510` test folder and saves histograms under `20250517`; confirm that is intended | S | Low | Low |
+
+### Controllers (M1 batch 3)
+
+| ID | Item | Effort | Value | Risk |
+|---|---|---|---|---|
+| C-1 | `HreflexOGWithAudio` (F; slot 8 BrainWalk, slot 16 H-reflex overground) would benefit from more accurate step counting and, optionally, counting turn steps in addition to walkway steps. Needs a BrainWalk plan gate | M | High | Med |
+| C-2 | `controlSpeedWithSteps_edit1` and its F twin `_AudioCountDown`: `for z = 1:temp-1` over a logical vector never runs, so `TreadmillCommands.read` gets no relative time; R2024a warns the colon operand will become an error | S | Med | Med |
+| C-3 | `selfSelect`, `OneClick`, `PercAdap`, `Weber`: closing code writes relative time over column 4 (U Time) of `TreadmillCommands.read` and `.sent`, while the header lists a fifth column | S | Med | Med |
+| C-4 | `OneClick`, `PercAdap`, `Weber`: `paramRHS(temp:end,:) = []` uses only the first zero row, so the logged parameters are cut off at the first skipped stride (same for left); also a future-release colon error | S | Med | Med |
+| C-5 | `edit1`: `FzThreshold < 30` warns but is still used; the `nargin < 3` default is unreachable (`profilename` is used first) | S | Low | Med |
+| C-6 | `selfSelect`: the right step counter textbox shows the left step count | S | Low | Low |
+| C-7 | `OneClick`: a split commented line leaves `teFunc = func2str(...)` live, so `datlog.stepdata.paramComputeFunc` is not logged (commented out in `PercAdap` and `Weber`) | S | Low | Low |
+| C-8 | `OneClick` and `PercAdap` read no markers, so gait parameters come from zero states and mode 4 cannot work; restore or remove | M | Low | Med |
+| C-9 | `selfSelect` family: loading `lastCalibration.mat` (when `paramCalibFunc` is omitted) replaces any passed or default `paramComputeFunc` | S | Low | Med |
+| C-10 | Controllers build paths with literal `\` and add `..\dotNET` relative to the current folder | S | Low | Low |
+| C-11 | Dead slots 5/6/12 (Open question 4): `NumPad` divides a `num2str` result by 1000, ignores `FzThreshold`, and nothing assigns its global `keypress`; `NumPad` and `Dulce` write `datlog.errormsgs` without a `datlog`; `Dulce` `Rstd`/`Lstd` are the std of a scalar (0) | S | Low | Low |
 
 ## Open questions
 

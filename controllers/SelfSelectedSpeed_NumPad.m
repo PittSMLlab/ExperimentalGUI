@@ -1,8 +1,36 @@
 function ssout = SelfSelectedSpeed_NumPad(velL, velR, FzThreshold)
-%This function allows matlab to control the treadmill speed based on
-%subject's position on the treadmill in an attempt to allow them to choose
-%their self selected pace
+%SELFSELECTEDSPEED_NUMPAD Let the experimenter set belt speed by key.
+%
+%   Starts the belts at velL(1) and velR(1) and then changes both belts
+% according to the global keypress: '8' adds 10 mm/s (cap 1700), '2'
+% subtracts 10 mm/s (floor 0), 'f' sets 1500, 's' sets 500, and 'b'
+% returns to the profile speed of the current step. A speed held for 40
+% right heel strikes is shown in green as preferred. Gait events use a
+% fixed -30 N force-plate threshold. The run ends when either leg reaches
+% length(velL) steps or STOP is set.
+% TODO: confirm what sets the global keypress; no current code does.
+%
+% NOTE: controller slot 6 cannot run: openNexusIface and NexusGetFrame are
+% not defined in this repository.
+%
+% Inputs:
+%   velL - left speed profile (mm/s)
+%   velR - right speed profile (mm/s); a length mismatch returns early
+%   FzThreshold - optional, default 30; not used for gait detection
+%
+% Outputs:
+%   ssout - speeds (mm/s) recorded as preferred, indexed by right step
+%          count, 0 elsewhere; length(velR)x1 unless extended
+%
+% Toolbox Dependencies:
+%   Statistics and Machine Learning Toolbox (range). Needs openNexusIface
+%   and NexusGetFrame (see NOTE) and the external functions
+%   openTreadmillComm, getPayload, sendTreadmillPacket, closeNexusIface
+%   and closeTreadmillComm.
+%
+% See also ADAPTATIONGUI, SELFSELECTEDSPEED.
 
+%% Initialize Globals and Parameters
 global listbox%the text inside the log list on the GUI
 global PAUSE%pause button value
 global STOP
@@ -38,7 +66,7 @@ if length(velL) ~= length(velR)
     return
 end
 
-%Initialize nexus & treadmill comm
+%% Connect to Nexus and Treadmill
 try
     MyClient = openNexusIface();
     t = openTreadmillComm();

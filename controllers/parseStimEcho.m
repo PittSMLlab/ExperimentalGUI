@@ -2,17 +2,17 @@ function [bufOut, recs] = parseStimEcho(buf)
 %PARSESTIMECHO Parse Arduino H-reflex stim-echo records from a byte buffer.
 %
 %   Extracts every complete, newline-terminated stim-echo record of the
-%   form "<kind>,<leg>,<step>,<stimMs>,<toRefMs>,<estSS>" from buf, where
-%   kind is 'S' for a delivered pulse or 'D' for a gate the firmware
-%   dropped (too late, or its single-stance onset never arrived; see
-%   triggerStimWithGaitStateMachine_SpeedIndependent.ino's
-%   triggerStimulation()). Returns the parsed records and any trailing
-%   partial line. This is the pure (I/O-free) core shared by the
-%   controller's non-blocking serial drain and its self-test: callers
-%   append freshly read serial bytes to the leftover buffer and pass the
-%   result here. Malformed or foreign lines (e.g., the disabled force-CSV
-%   logger) are silently ignored, and a record split across two reads is
-%   reassembled via the returned bufOut.
+% form "<kind>,<leg>,<step>,<stimMs>,<toRefMs>,<estSS>" from buf, where
+% kind is 'S' for a delivered pulse or 'D' for a gate the firmware
+% dropped (too late, or its single-stance onset never arrived; see
+% triggerStimWithGaitStateMachine_SpeedIndependent.ino's
+% triggerStimulation()). Returns the parsed records and any trailing
+% partial line. This is the pure (I/O-free) core shared by the
+% controller's non-blocking serial drain and its self-test: callers
+% append freshly read serial bytes to the leftover buffer and pass the
+% result here. Malformed or foreign lines (e.g., the disabled force-CSV
+% logger) are silently ignored, and a record split across two reads is
+% reassembled via the returned bufOut.
 %
 % Inputs:
 %   buf - char row vector: previous partial line plus newly read bytes

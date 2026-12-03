@@ -1,14 +1,60 @@
 function [RTOTime, LTOTime, RHSTime, LHSTime, commSendTime, commSendFrame] = ...
     controlSpeedWithSteps_selfSelect(velL, velR, FzThreshold, ...
         profilename, mode, signList, paramComputeFunc, paramCalibFunc)
-%This function takes two vectors of speeds (one for each treadmill belt)
-%and succesively updates the belt speed upon ipsilateral Toe-Off
-%The function only updates the belts alternatively, i.e., a single belt
-%speed cannot be updated twice without the other being updated
-%The first value for velL and velR is the initial desired speed, and new
-%speeds will be sent for the following N-1 steps, where N is the length of
-%velL
+%CONTROLSPEEDWITHSTEPS_SELFSELECT Run profiles with self-selected strides.
+%
+%   Follows velL and velR stride by stride, advancing a belt's index on
+% that leg's toe-off (force plates). A NaN entry makes that belt
+% self-controlled: its speed changes from the last value according to
+% mode, using the keypress total that AdaptationGUI keeps in the global
+% memory or, in closed-loop mode, a feedback law on a gait parameter. A
+% tone marks the start of a self-controlled interval and another its end;
+% the speed then ramps back to the profile over 3 strides. Marker
+% positions are Kalman filtered each frame, and paramComputeFunc gives one
+% gait parameter per stride. New commands are sent at least 150 ms apart.
+% The run ends when both legs reach the end of the profile, or when STOP
+% is set; PAUSE holds the belts at zero. With global feedbackFlag equal
+% to 1, a second figure plots the belt speeds. Also uses the globals
+% enableMemory, firstPress and addLog. Saves the datlog under ..\datlogs\
+% and a copy as lastDatlog.mat.
+%
+% Inputs:
+%   velL - left belt speed for each stride (mm/s); NaN = self-controlled
+%   velR - right belt speed for each stride (mm/s), same length as velL
+%   FzThreshold - force-plate stance threshold (N); raised to 40 if lower
+%   profilename - profile name, used in the datlog file name
+%   mode - control law for self-controlled strides: 0 unsigned keypress
+%          changes (sign taken from the preceding speed difference),
+%          1 signed keypress changes, 2 hold speed, 3 signed changes plus
+%          mean-speed changes, 4 closed loop
+%   signList - signs (+1 or -1) for mode 0 intervals that follow tied
+%          belts; optional, default [] (+1)
+%   paramComputeFunc - handle f(ankle, otherAnkle, hip, otherHip) on
+%          6-element filtered marker states; optional
+%   paramCalibFunc - handle mapping the filtered left and right
+%          parameters to a speed difference (mm/s), used in mode 4;
+%          optional. When omitted or empty, lastCalibration.mat in
+%          ..\calibrations\ is loaded and replaces both handles; otherwise
+%          both handles are saved to that file.
+%
+% Outputs:
+%   RTOTime - right toe-off times (serial date numbers), indexed by the
+%          right step count
+%   LTOTime - left toe-off times, same layout
+%   RHSTime - right heel-strike times, same layout
+%   LHSTime - left heel-strike times, same layout
+%   commSendTime - (2N-1)x6 array, N = length(velL)+1; only row 1 (clock
+%          time of the first command) is filled
+%   commSendFrame - (2N-1)x1 array of zeros (never filled)
+%
+% Toolbox Dependencies:
+%   None. Needs ViconDataStreamSDK_DotNET.dll and the external functions
+%   openTreadmillComm, getPayload, sendTreadmillPacket,
+%   readTreadmillPacket, closeTreadmillComm and closeNexusIface.
+%
+% See also CONTROLSPEEDWITHSTEPS_EDIT1, ADAPTATIONGUI, SMOOTHSTOP.
 
+%% Initialize Globals and Parameters
 %close all
 global feedbackFlag
 if feedbackFlag == 1  %&& size(get(0,'MonitorPositions'),1)>1
@@ -76,15 +122,16 @@ global firstPress
 STOP = false;
 fo = 4000;
 signS = 0; %Initialize
-% .5 sec tone at 100Hz, even with noise cancelling this is heard
+% 0.5 s tone at 100 Hz; heard even with noise cancelling
 endTone = 3*sin(2*pi*[1:2048]*fo*0.025/4096);
-% .5 sec tone at 5kHz, even with noise cancelling this is heard
+% 0.5 s tone; the nominal 5 kHz is above the 2048 Hz Nyquist limit of
+% sound(..., 4096), so it plays at about 900 Hz
 tone = sin(2*pi*[1:2048]*1.25*fo/4096);
 
 % get handle to the GUI so displayed data can be updated
 ghandle = guidata(AdaptationGUI);
 
-%Initialize some graphical objects:
+%% Initialize Plots
 ppp1 = animatedline('Parent', ghandle.profileaxes, 'LineStyle', 'none', ...
     'Marker', 'o', 'MarkerFaceColor', [0.68 0.92 1], 'MarkerEdgeColor', ...
     'none');
@@ -155,7 +202,7 @@ for ii = 1:length(iL)
     text(iL(ii), yl(1)+0.1*diff(yl), [num2str(auxT)], 'Color', [1 0 0])
 end
 
-%initialize a data structure that saves information about the trial
+%% Initialize Trial Log
 datlog = struct();
 datlog.buildtime = now;%timestamp
 % Using ISO 8601 for date/time string format
@@ -246,7 +293,7 @@ end
 velL(end+1) = 0;
 velR(end+1) = 0;
 
-%Initialize nexus & treadmill communications
+%% Connect to Nexus and Treadmill
 try
     % [MyClient] = openNexusIface();
     %     Client.LoadViconDataStreamSDK();
@@ -359,7 +406,8 @@ try %So that if something fails, communications are closed properly
         % This ms pause is required to allow Matlab to process callbacks
         % from the GUI.
         pause(0.001)
-        %It actually takes ~2ms, as Matlab seems to be incapable of pausing for less than that (overhead of the pause() function, I presume)
+        %It actually takes ~2 ms, as MATLAB seems unable to pause for less
+        %than that (presumably the overhead of pause())
         while PAUSE %only runs if pause button is pressed
             pause(0.2);
             datlog.messages{end+1} = ['Loop paused at ' num2str(now)];
@@ -389,7 +437,7 @@ try %So that if something fails, communications are closed properly
     
     
     
-        %Read frame, update necessary structures4
+        %Read frame, update necessary structures
         MyClient.GetFrame();
         framenum.Value = MyClient.GetFrameNumber().FrameNumber;
         % Frame num value changed, reading data
@@ -415,7 +463,7 @@ try %So that if something fails, communications are closed properly
             end
     
             %Read markers:
-            sn = MyClient.GetSubjectName(0).SubjectName; %DMMO
+            sn = MyClient.GetSubjectName(0).SubjectName;
             for l = 1:4
                 md = MyClient.GetMarkerGlobalTranslation(sn, mn{l});
                 % md.Result.Value==2 %%Success getting marker
@@ -497,7 +545,8 @@ try %So that if something fails, communications are closed properly
                 newPrediction = A*lastEstimate;
                 newPredictionCovar = A*lastEstimateCovar*A' + Q;
         
-                %I will put some bounds on the prediction covariance in z-axis
+                %I will put some bounds on the prediction covariance in
+                %z-axis
                 % Burn in period
                 if newPredictionCovar(3, 3) > zLim && frameind.Value > 100
                     newPredictionCovar(3, 6) = zLim ...
@@ -586,14 +635,13 @@ try %So that if something fails, communications are closed properly
 %         end
 %     end
 %     
-            % DMMO
+            % Fall back to the alternate force-plate device names
             if ~strcmp(Fz_R.Result, 'Success') ...
                     || ~strcmp(Fz_L.Result, 'Success')
                 %Fz_L.Result
                 Fz_R = MyClient.GetDeviceOutputValue( 'Right', 'Fz' );
                 Fz_L = MyClient.GetDeviceOutputValue( 'Left', 'Fz' );
     %                 if (Fz_R.Result.Value ~= 2) || (Fz_L.Result.Value ~= 2)
-                % DMMO
                 if ~strcmp(Fz_R.Result, 'Success') ...
                         || ~strcmp(Fz_L.Result, 'Success')
                     %Fz_L.Result
@@ -605,7 +653,8 @@ try %So that if something fails, communications are closed properly
                     datlog.errormsgs{end+1} = 'Adaptation GUI unable to read forceplate data, check device names and function';
                 end
             end
-            new_stanceL = Fz_L.Value < -FzThreshold; %20N Threshold
+            % Stance: Fz below -FzThreshold (N)
+            new_stanceL = Fz_L.Value < -FzThreshold;
             new_stanceR = Fz_R.Value < -FzThreshold;
         end
     
@@ -615,8 +664,8 @@ try %So that if something fails, communications are closed properly
         LTO = ~new_stanceL && old_stanceL;
         RTO = ~new_stanceR && old_stanceR;
     
-        %Maquina de estados: 0 = initial, 1 = single L, 2= single R, 3 = DS from
-        %single L, 4= DS from single R
+        % State machine: 0 = initial, 1 = single L, 2 = single R, 3 = DS
+        % from single L, 4 = DS from single R
         switch phase
             case 0 %DS, only initial phase
                 if RTO
@@ -629,9 +678,10 @@ try %So that if something fails, communications are closed properly
                     set(ghandle.RBeltSpeed_textbox, 'String', ...
                         num2str(velR(RstepCount)/1000));
                 
-                    %NO LONGER ALLOWING SINGLE L AS START PHASE, FOR UNIFORMITY
-                    %ACROSS SUBJECTS. THIS MEANS WE MAY MISS THE VERY FIRST
-                    %STEP IN GUI COUNTING, WHICH MAY OR MAY NOT BE DESIRABLE:
+                    %NO LONGER ALLOWING SINGLE L AS START PHASE, FOR
+                    %UNIFORMITY ACROSS SUBJECTS. THIS MEANS WE MAY MISS THE
+                    %VERY FIRST STEP IN GUI COUNTING, WHICH MAY OR MAY NOT
+                    %BE DESIRABLE:
                     %elseif LTO %Go to single R
             %    phase=2;
             %    LstepCount=LstepCount+1;
@@ -766,7 +816,8 @@ try %So that if something fails, communications are closed properly
                 %nop
             end
         end
-        %Set next speed command to be sent, as either from memory or scheduled
+        %Set next speed command to be sent, as either from memory or
+        %scheduled
         smoothReturn = true;
     
         % Not in self-controlled mode, yet.
@@ -787,7 +838,8 @@ try %So that if something fails, communications are closed properly
             %If entering self-control mode on this step:
             if (RstepCount < N-1 && ~isnan(velR(RstepCount-1))) ...
                     && (LstepCount < N-1 && ~isnan(velL(LstepCount-1)))
-                %Next STRIDE will be self-controlled for AT LEAST one of the belts
+                %Next STRIDE will be self-controlled for AT LEAST one of the
+                %belts
                 % Determine the sign of keypresses if it hasn't been
                 % determined yet
                 if mode == 0 && signS == 0
@@ -853,8 +905,6 @@ try %So that if something fails, communications are closed properly
                                 histCount = 1;
                             end
                         
-                            %Do some median filtering
-                            %(should I?)
                         
                             %Do some LPF:
                             % Per step, on a per-stride basis the equivalent
@@ -940,9 +990,8 @@ try %So that if something fails, communications are closed properly
         aux = (now-lastSent)*86400; %Time elapsed in secs
         if LstepCount >= N && RstepCount >= N%if taken enough steps, stop
             break
-            %only send a command if it is different from the previous one. Don't
-            %overload the treadmill controller with commands (only one command
-            %every 100ms)
+            % Send only changed commands, at most one every 150 ms, so the
+            % treadmill controller is not overloaded
         elseif ((sentR ~= old_velR.Value) || (sentL ~= old_velL.Value)) ...
                 && LstepCount < N && RstepCount < N && aux > 0.15
             payload = getPayload(sentR, sentL, acc, acc, cur_incl);
@@ -998,6 +1047,7 @@ catch ME
     disp(ME);
 end
 
+%% Stop the Treadmill
 try %stopping the treadmill
     %see if the treadmill is supposed to stop at the end of the profile
     if get(ghandle.StoptreadmillEND_checkbox, 'Value') == 1 && STOP ~= 1
@@ -1022,6 +1072,8 @@ catch ME
 end
     
 % pause(1)
+
+%% Close Communications
 disp('closing comms');
 try
     closeNexusIface(MyClient);
@@ -1036,6 +1088,7 @@ catch ME
     disp(ME);
 end
 
+%% Convert Datlog Times and Save
 disp('converting time in datlog...');
 %convert time data into clock format then re-save
 datlog.buildtime = datestr(datlog.buildtime);
