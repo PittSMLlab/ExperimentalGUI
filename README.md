@@ -68,8 +68,8 @@ The GUI lets you select a speed profile and controller type, then run a
 trial by clicking **Execute**. Experiment data are saved as `.mat` files
 in a `datlogs/` folder relative to the working directory.
 
-For study-specific protocols, run the corresponding script in the
-`studies/` folder (e.g., `studies/SpinalAdapt/RunProtocol_SpinalAdaptBouts.m`).
+For study-specific protocols, run the corresponding script in the `studies/`
+folder (e.g., `studies/SpinalAdapt/RunProtocol_SpinalAdaptBouts.m`).
 
 ## Repository Structure
 

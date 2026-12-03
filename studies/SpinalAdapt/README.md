@@ -280,7 +280,8 @@ ignored. Checked against the SAYA90 and SAYA91 datlogs with labTools'
 - H-reflex stimulation timing: `NirsHreflexArduinoOpenLoopWithAudio`
   paired with firmware `triggerStimWithGaitStateMachine_SpeedIndependent`
   is the authoritative, Arduino-timed path. The Arduino owns the
-  precise 50%-single-stance pulse timing; `NirsHreflexArduinoOpenLoopWithAudio`
+  precise 50%-single-stance pulse timing;
+  `NirsHreflexArduinoOpenLoopWithAudio`
   sends command `0` once before the main loop to start the Arduino's
   state machine, a per-stride gate byte (`1`/`2`) during the double
   support phase immediately preceding single-stance onset, and command

@@ -222,6 +222,7 @@ tracked with the other planned work under "FUTURE candidates" in
 ## See Also
 
 [Repository root `CLAUDE.md`](../CLAUDE.md) (H-reflex timing contract,
-active studies), [`studies/SpinalAdapt/README.md`](../studies/SpinalAdapt/README.md)
-(the study this tool was built for), `labTools/fun/+Hreflex/` (the
-offline batch pipeline this tool mirrors).
+active studies),
+[`studies/SpinalAdapt/README.md`](../studies/SpinalAdapt/README.md) (the
+study this tool was built for), `labTools/fun/+Hreflex/` (the offline batch
+pipeline this tool mirrors).

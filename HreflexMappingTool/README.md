@@ -188,7 +188,8 @@ Everything is set in the `cfg` block at the top of the script.
 
 ## See Also
 
-[Repository root `CLAUDE.md`](../CLAUDE.md) (active studies, H-reflex
-timing contract), [`studies/SpinalAdapt/README.md`](../studies/SpinalAdapt/README.md),
+[Repository root `CLAUDE.md`](../CLAUDE.md) (active studies, H-reflex timing
+contract),
+[`studies/SpinalAdapt/README.md`](../studies/SpinalAdapt/README.md),
 [`HreflexMwaveMonitor/README.md`](../HreflexMwaveMonitor/README.md),
 [`HreflexStimArduino/README.md`](../HreflexStimArduino/README.md).
