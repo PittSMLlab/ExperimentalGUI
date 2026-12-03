@@ -174,7 +174,7 @@ guidata(hObject, handles);
 % =================== Profile Selection ======================
 % ============================================================
 
-function SaveAs_textbox_Callback(hObject, ~, handles)
+function SaveAs_textbox_Callback(hObject, eventdata, handles)
 % Hints: get(hObject,'String') returns contents of SaveAs_textbox as text
 %        str2double(get(hObject,'String')) returns contents as a double
 
@@ -327,7 +327,8 @@ if get(handles.Nexus_checkbox, 'Value') == 1
     %everything else
     %     pause;
     %
-    %     Solution 1: get a click on start button. Only works if Nexus is maximized
+    %     Solution 1: get a click on start button. Only works if Nexus
+    %     is maximized
     %     XServer.AppActivate('Vicon Nexus 1.8.5');
     %     pause(.3)
     %      robot.mouseMove(1700, 685); %Coordinates in screen when all tabs are minimized on Nexus capture panel
@@ -1167,7 +1168,8 @@ if enableMemory && isAllowed && keyWasReleased
     end
     %   play(fastbeep);
 
-    lastKeyPress = datetime('now'); % write-only; no consumer reads this global
+    % write-only; no consumer reads this global
+    lastKeyPress = datetime('now');
     keyWasReleased = false;
 end
 
