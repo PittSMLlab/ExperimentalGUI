@@ -149,6 +149,28 @@ local branch; only `origin/` refs.
 
 **Files touched by both branches:** none.
 
+**Refresh (2026-12-04, M1 batch 10; `git fetch origin`).** The table above
+is the M0 record. Since then:
+
+- `origin/master` is `42d773f` (PR #17, monitor M-max window); local
+  `master` is still `7d38294`.
+- `origin/hreflex-monitor-mmax-window` (`6ef3632`) has the same tree as
+  `origin/master`, so its work is already merged there.
+- `spinaladapt-v3-v4-protocols` is `1d5d739`: it has merged
+  `origin/master` and is 2 commits ahead of it.
+- `cleanup/2026-12` and `origin/master` both changed 10 files:
+  `EXPERIMENT_SETUP.md`, `studies/SpinalAdapt/README.md`,
+  `HreflexMwaveMonitor/README.md`, the monitor's
+  `computeMwaveTolerance.m`, `createMonitorFigure.m`,
+  `promptHreflexBaseline.m`, `runHreflexMwaveMonitor.m` and
+  `runHreflexMwaveMonitorLive.m`, and `testComputeMwaveTolerance.m` and
+  `testRunHreflexMwaveMonitorLive.m`. A trial merge conflicts.
+- Neither branch touches an F file.
+
+Style batch 9 was skipped by the user and is left for a later session
+(FUTURE W-5): the branch code is not ready to merge and has diverged
+further.
+
 **D tier:** the 4 master files the spinaladapt branch touches. Its 3 new
 `.m` files are not on master; they become **D on merge** (L once merged
 and reviewed).
@@ -2964,6 +2986,13 @@ full-line comment lines may be.
 | `studies/BrainWalk/NBackHelper.m` | 245 | 24 | 32 |
 | `studies/BrainWalk/transferDataAndSaveC3D_BrainWalk.m` | 205 | 28 | 5 |
 
+The table is the M0 count. After M1 batch 10 the `studies/BrainWalk/` rows
+and every code count are unchanged. Comment lines over 76 fell to 69
+(`HreflexOGWithAudio`), 10 (`NirsAutomaticityAssessment`), 73
+(`OGNBackTask`), 16 (`_AudioCountDown`) and 0 (both rest-event helpers);
+`+utils/transferData.m` (1) and `smoothStop.m` (1) are unchanged. What is
+left is listed under [Style residue](#style-residue).
+
 ### checkcode baseline
 
 `checkcode(file, '-id')` on all 141 tracked `.m` files: **5381 messages**.
@@ -3154,8 +3183,8 @@ milestone; style and documentation changes in separate commits.
 | 6 | `studies/SpinalAdapt/` current `.m` (`History-PilotStudy1/2` skipped: frozen archive) | L | 5 | doc blocks, comments, W list — **done** (M1, 2026-12-03) |
 | 7 | Completed studies: `studies/C3` only (`NirsAutomaticityProtocol`, `Perceptual Adaptation`, `Weber Perception` and `UDPPythonExample.txt` skipped by user; see [decisions](#decisions-recorded-at-the-m0-plan-gate-2026-12-02)) | C | 5 `.m` | doc blocks, comments, W list; no compaction — **done** (M1, 2026-12-03) |
 | 8 | Documentation: all O/D `.md` (fix [Contradictions](#contradictions); log D deltas against [Branch doc deltas](#branch-doc-deltas); link `+utils/README.md` from `README.md` and `CONTRIBUTING.md`); the three completed-study READMEs added at the batch 8 plan gate | O, D | 16 | documentation-only commits — **done** (M1, 2026-12-03) |
-| 9 | After the spinaladapt merge: `controllers/NirsHreflexArduinoOpenLoopWithAudio.m` + V3/V4 scripts | D → L | 4 | re-tier at the merge, then L rules; carry batch 6's doc and comment fixes into the V3/V4 runners, which copy `RunProtocol_SpinalAdaptBouts.m` |
-| 10 | **F batch (last):** the 22 F files | F | 22 | full-line comments, leading indentation, trailing whitespace, blank lines only |
+| 9 | After the spinaladapt merge: `controllers/NirsHreflexArduinoOpenLoopWithAudio.m` + V3/V4 scripts | D → L | 4 | re-tier at the merge, then L rules; carry batch 6's doc and comment fixes into the V3/V4 runners, which copy `RunProtocol_SpinalAdaptBouts.m` — **deferred** to a later session (user, 2026-12-04; FUTURE W-5) |
+| 10 | **F batch (last):** the 22 F files | F | 22 | full-line comments, leading indentation, trailing whitespace, blank lines only — **done** (M1, 2026-12-04): 9 files edited, 2 needed no edit, the 11 under `studies/BrainWalk/` left unedited by user instruction |
 
 **M1 batch 1 results.** Two `style(M1-HreflexMwaveMonitor)` /
 `doc(M1-HreflexMwaveMonitor)` pairs, followed by doc-only inventory
@@ -3321,6 +3350,34 @@ discovery found no copy-paste block in tier O that could be shared at 3
 or more equivalent call sites. Deferred and rejected items are FUTURE
 K-1 to K-17.
 
+**M1 batch 10 results (tier F, last style batch).** `style(M1-frozen)`
+(`341ee1b`), then `doc(M1-frozen)`. By user instruction nothing under
+`studies/BrainWalk/` was edited: those files do not belong to the user and
+were only reviewed for [FUTURE.md](FUTURE.md) (B-1 to B-6). No D, L, C, O
+or X code file was edited, and no file was added, renamed or deleted.
+
+| File | Style commit | Doc commit |
+|---|---|---|
+| `controllers/HreflexOGWithAudio.m` | trailing whitespace, rewraps, blank line before `%%` | doc block, bare `%%` named, 1 comment removed |
+| `controllers/NirsAutomaticityAssessment.m` | trailing whitespace, 1 indent, rewraps, blank line | compact doc block |
+| `controllers/OGNBackTask.m` | trailing whitespace, rewraps | doc block, stale trial list replaced |
+| `controllers/controlSpeedWithSteps_edit1_AudioCountDown.m` | trailing whitespace, rewraps, blank lines | doc block, 4 comment fixes |
+| `controllers/generateNbackRestEventString.m` | base-level de-indent | doc block |
+| `controllers/generateNirsRestEventString.m` | base-level de-indent | doc block (the old one described `nirsEvent`'s arguments) |
+| `controllers/nirsEvent.m` | — | continuation indent, "See also" |
+| `manualLoadProfile.m` | — | continuation indent, `velR`/`velL` units (m/s) |
+| `smoothStop.m` | — | description corrected, 2 comment fixes |
+| `+utils/transferData.m`, `+utils/transferDataSess.m` | — | — |
+
+Verified in R2024a: for all 22 F files, the lines left after dropping
+full-line comments, `%{ %}` blocks and blank lines (trimmed) are identical
+to `42abfc7`; parse trees of the 11 editable files are identical to
+`42abfc7`; checkcode message IDs and counts are unchanged for each of the
+11; line endings are unchanged (`git ls-files --eol`);
+`NirsAutomaticityAssessment`'s `randomization_order` is still on line 10;
+`git diff fcd204d -- studies/BrainWalk` is empty. No test suite covers
+these files and nothing was run on hardware.
+
 **Comma spacing (later batches).**
 
 - Comma spacing is not on the W list. The user approved it for the tier O
@@ -3332,7 +3389,8 @@ K-1 to K-17.
   needed none (its only unspaced commas are size specs). Batch 7 applied
   it to the C3 files (tier C), approved at the batch 7 plan gate. Batch 8
   needed none: the only unspaced commas in the docs are inside inline
-  code.
+  code. Batch 10 (tier F) spaced commas only in full-line prose comments;
+  F code lines may not be re-spaced.
 - Convention used in batches 1–3: `arguments`-block size specs stay
   tight (`(1,1)`, `(:,1)`), as in CONTRIBUTING's example; other commas
   take a space, except before `+`, `-` or a quote inside `[]` or `{}`
@@ -3391,6 +3449,15 @@ wraps of 10 `%#ok` pragma lines (rows below); the commas it skipped
 | 8 | `CONTRIBUTING.md`, `README.md`, `HreflexStimArduino/README.md` | Lines over 76 characters in fenced blocks | 7 lines | Commands and paths are copied verbatim |
 | 8 | `EXPERIMENT_SETUP.md` (Table of Contents), `studies/SpinalAdapt/README.md` | Link lines over 76 characters | 2 and 2 lines | A link cannot wrap |
 | 8 | Markdown inline code | No space after commas, e.g. `serialport('COM4',115200)` | — | Quotes source or identifiers |
+| 10 | Nine editable F files | Code lines over 76 characters: `HreflexOGWithAudio` 110, `NirsAutomaticityAssessment` 103, `OGNBackTask` 136, `_AudioCountDown` 100, each rest-event helper 1, `manualLoadProfile` 1, `smoothStop` 2 | 454 lines | F code lines are never wrapped (FUTURE K-18) |
+| 10 | F controllers, `+utils/transferData.m`, `smoothStop.m` | Comment lines over 76 characters: commented-out code, long `%%` headers, two copies each of a quoted column list and a URL in `OGNBackTask` | 170 lines | Commented-out code is never rewrapped; a long header is not split; the lists and URLs have no break point |
+| 10 | F controllers and helpers | Operator and comma spacing, `=` alignment, `i` loops, `nanmean`, `.5` literals, unnamed constants, `[d '\..\datlogs\']` paths, no `arguments` blocks | — | Not tier F edits (FUTURE K-18) |
+| 10 | `_AudioCountDown`, `OGNBackTask`, `NirsAutomaticityAssessment` | Nested blocks that differ from MATLAB smart indent (about 340, 250 and 25 lines) | — | Only targeted indentation approved at the batch 10 plan gate (FUTURE K-18) |
+| 10 | F controllers | End-of-line comments that are stale, dated or name tags (e.g. "50 mm" beside 40 in `HreflexOGWithAudio`; "20N Threshold" in `_AudioCountDown`; the `eventorder` legend in `NirsAutomaticityAssessment`; "Added by Shuqi, 01/19/2022") | — | F allows no change on a code line |
+| 10 | `NirsAutomaticityAssessment.m` | Compact doc block: no blank comment line after the H1, no description paragraph, and `Inputs`/`Outputs` run inline instead of as headed lists with one argument per line | 1 file | Keeps `randomization_order` on line 10, which `DataSheetPageToPrint.m` cites (Open question 2) |
+| 10 | `controlSpeedWithSteps_edit1_AudioCountDown.m` | The H1 uses the file name, but the file declares `controlSpeedWithSteps_edit1`, so `help controlSpeedWithSteps_edit1` shows the slot 1 file | 1 file | Renaming the function is a code change |
+| 10 | `HreflexOGWithAudio.m`, `_AudioCountDown.m`, `OGNBackTask.m` | Signature lines over 76 characters; bare `%%` left in `_AudioCountDown` | — | Code lines; only the two approved headers were renamed |
+| 10 | `studies/BrainWalk/` (11 `.m`) | Everything, including missing doc blocks and long lines | 421 code and 176 comment lines over 76 | Not edited by user instruction (FUTURE B-6) |
 
 ## Removed history
 
@@ -3431,6 +3498,8 @@ full text is at `42abfc7` unless a row says otherwise.
 | `HreflexMappingTool/README.md` | Changes awaiting lab verification (2026-10-29 restyle); the restyle's lab-check list | `FUTURE.md` H-7 (M3; full text at `446fac4`) |
 | `studies/SpinalAdapt/README.md` | How to diagnose the failing Nexus pipeline step | `FUTURE.md` X-2 (M3; full text at `446fac4`) |
 | this file | Save sites, labTools touchpoints, both seed tables, FUTURE candidates | Pointers above (M3; full text at `446fac4`) |
+| `controllers/generateNirsRestEventString.m` | header | A block describing `nirsEvent`'s arguments, replaced by a doc block for this function; the task codes are kept (M1 batch 10; full text at `42abfc7`) |
+| `controllers/NirsAutomaticityAssessment.m` | header | A description copied from a treadmill controller (belt speeds updated on toe-off), which this overground controller does not do (M1 batch 10; full text at `42abfc7`) |
 
 ## Lab verification
 
@@ -3515,12 +3584,21 @@ Per batch: each L file changed, and what to dry-run.
     `studies/SpinalAdapt/README.md` Dummy-Profile Dry Run, and check
     that a run with `datlogs/` absent saves its datlog.
 
+- **M1 batch 10:** no L file. Nine F files changed in comments and
+  whitespace only, with parse trees identical to `42abfc7`; no dry run is
+  required. The controllers serve BrainWalk (slots 8, 10, 11, 13), C3 and
+  SpinalAdapt (slots 8, 11), so tell the BrainWalk leads about the new doc
+  blocks. The change reaches the lab PC only after a pull and a MATLAB
+  restart. Before any stimulated use of slot 16, confirm its Arduino
+  pairing (FUTURE C-16).
+
 ## FUTURE candidates
 
 Moved in M3 to [FUTURE.md](FUTURE.md) with their IDs, ranked by value
 per hour; the source lists are at `446fac4`. Open questions 2, 4, 6, 7,
 10, 12, 13 and 16 are also FUTURE items (Q-*); question 5 is confirmed
-as D-1, and question 8 is part of M-9.
+as D-1, and question 8 is part of M-9. M1 batch 10 added B-1 to B-6, C-13
+to C-16, K-18 and W-5, and extended C-5, Q-2 and Q-12.
 
 ## M3 Documentation Consolidation (2026-12-03)
 
@@ -3545,7 +3623,8 @@ New at the user's request: U-9, a pre-commit `checkcode` script. Left in
 place: the `[TODO: Document …]` placeholders in `HARDWARE_SETUP.md` and
 the Arduino README (W-1 lists them) and code `TODO` comments (kept by the
 Rules). Next: the CLAUDE.md handoff below, then style batches 9 (after
-the spinaladapt merge) and 10 (tier F).
+the spinaladapt merge) and 10 (tier F). (Update 2026-12-04: batch 10
+done; batch 9 deferred, FUTURE W-5.)
 
 **Homes.** Each topic now has one home (the plan's doc map): external
 interfaces and toolboxes in `README.md`; the slot table in
@@ -3601,6 +3680,7 @@ verbatim. Its CLAUDE.md hunk is unaffected.
 2. **`DataSheetPageToPrint.m`** tells the experimenter to edit
    `randomization_order` in F `NirsAutomaticityAssessment.m` per
    participant. How should that per-participant edit coexist with F?
+   (M1 batch 10 kept the variable on line 10; FUTURE Q-2.)
 3. **Silent datlog loss.** Every controller's datlog `save` is wrapped in
    a `try/catch` that only displays the error, and nothing creates
    `datlogs/`. Proposal-only for F/L/D. M2 proposed creating the folder
@@ -3632,7 +3712,8 @@ verbatim. Its CLAUDE.md hunk is unaffected.
 12. **`transferDataAndSaveC3D_BrainWalk.m` (F).** Its H1 line is copied
     from the C3 version, and `processOnly` is undefined when it is called
     with arguments (BrainWalk calls it with none). H1 is a comment line
-    (allowed in F); the logic is record-only.
+    (allowed in F); the logic is record-only. Not fixed in M1 batch 10,
+    which left `studies/BrainWalk/` unedited.
 13. **R2021a and axes-target constant lines.** `HreflexMappingTool.m` ›
     `vline` says R2021a lacks the `xline(ax, …)` form (marked
     `% TODO: confirm`; R2024a help lists it), while
@@ -3650,3 +3731,6 @@ verbatim. Its CLAUDE.md hunk is unaffected.
     2025), so the log is most likely that script's output; the user is not
     certain. The file itself is still not tracked, and its location is
     unknown.
+17. **Slot 16 firmware (U).** `HreflexOGWithAudio` uses 600 baud and
+    sends 1 = right, 2 = left, which matches no sketch in the repository.
+    Which firmware did it pair with? (FUTURE C-16.)

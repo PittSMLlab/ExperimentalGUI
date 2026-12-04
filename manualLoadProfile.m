@@ -2,17 +2,17 @@ function manualLoadProfile(hObject, eventdata, handles, profileNameStr, velR, ve
 %MANUALLOADPROFILE Load and plot a treadmill speed profile in the GUI axes.
 %
 %   Adapted from AdaptationGUI > profilebrowse_Callback. When velR and
-%   velL are not supplied, loads them from the .mat file named by
-%   profileNameStr. Plots both belts on handles.profileaxes.
+% velL are not supplied, loads them from the .mat file named by
+% profileNameStr. Plots both belts on handles.profileaxes.
 %
 % Inputs:
 %   hObject        - handle to the GUI object (required by GUIDE)
 %   eventdata      - reserved for future MATLAB versions (required by GUIDE)
 %   handles        - GUI handles struct (required by GUIDE)
 %   profileNameStr - path to a .mat file containing velL and velR
-%   velR           - right-belt speed vector (mm/s); optional, overrides
+%   velR           - right-belt speed vector (m/s); optional, overrides
 %                    profileNameStr when provided
-%   velL           - left-belt speed vector (mm/s); optional, overrides
+%   velL           - left-belt speed vector (m/s); optional, overrides
 %                    profileNameStr when provided
 %
 % Outputs:

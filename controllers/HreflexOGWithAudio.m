@@ -1,16 +1,42 @@
 function [RTOTime, LTOTime, RHSTime, LHSTime, commSendTime, commSendFrame] = HreflexOGWithAudio(velL,velR,~,profilename,mode,signList,paramComputeFunc,paramCalibFunc,giveFeedback, hreflex_present)
-%This function takes two vectors of speeds and assume velL and velR will be the same throughout the whole trial
-%Then computes the desired target time to walk the 7m walkway within the
-%speed range of [0.9*velL, 1.1*velL] (i.e., +-10% of velL). When
-%participant's speed recorded live is within this window, they will hear
-%audio feedback "Good Job". Otherwise they will hear "Too Fast" or "Too
-%Slow". Audio feedback is always played at each end of the walkway.
-% suppressed input was 'FzThreshold' which is not relevant here
-% TODO: consider making the ankle marker difference threshold an input
+%HREFLEXOGWITHAUDIO Run overground walking with audio speed feedback.
+%
+%   Overground controller for GUI slots 8 and 16. Detects gait events from
+% Vicon markers and times each pass along the walkway between fixed y
+% bounds. The target is the time to walk 7 m within +/-10% of velL(1), so
+% velL is assumed constant over the trial. With giveFeedback, each timed
+% pass plays "Too Fast", "Good Job", or "Too Slow". With hreflex_present,
+% it also commands H-reflex stimulation of each leg once every 10 right
+% strides through an Arduino on COM4.
+%
+% Inputs:
+%   velL - left leg speed profile (mm/s, column vector)
+%   velR - right leg speed profile (mm/s, column vector)
+%   ~ - force threshold; unused here
+%   profilename - profile file path; its name goes into the datlog name
+%   mode - control mode (required); 0 warns if signList is too short,
+%       and 4 also logs paramCalibFunc
+%   signList - signs for sections where velL equals velR (default [])
+%   paramComputeFunc - gait parameter function handle
+%   paramCalibFunc - calibration function handle; if empty, it and
+%       paramComputeFunc are loaded from lastCalibration.mat, and
+%       otherwise both are saved there
+%   giveFeedback - play audio speed feedback (default true)
+%   hreflex_present - send H-reflex stimulation commands (default true)
+%
+% Outputs:
+%   RTOTime, LTOTime - right and left toe-off times (datenum)
+%   RHSTime, LHSTime - right and left heel-strike times (datenum)
+%   commSendTime - preallocated; only the first row is filled
+%   commSendFrame - preallocated; never filled
+%
+% Toolbox Dependencies: None (needs the Vicon DataStream SDK)
+%
+% See also ADAPTATIONGUI, NIRSHREFLEXARDUINOOPENLOOPWITHAUDIO.
 
-%Args:
-% - hreflex_present: OPTIONAL, default true. Boolean flag indicating if
-%                       Hreflex stim should be sent
+% TODO: consider making the ankle marker difference threshold an input
+% TODO: confirm which Arduino sketch matches the 600 baud rate and the
+% command bytes used here (1 = right, 2 = left)
 
 %% Set up parameter to communicate with the Arduino (for H-reflex)
 if nargin < 10 %no param given for if hreflex stim should be delivered, default to true.
@@ -52,7 +78,7 @@ if hreflex_present      % if electrically stimulating for H-reflexes, ...
     %     stimDelayR = ((-73.8 * velR/1000) + 384.4)/1000;%in sec
 end
 
-%%
+%% Initialize Parameters and Plots
 
 global feedbackFlag
 if feedbackFlag==1  %&& size(get(0,'MonitorPositions'),1)>1
@@ -264,7 +290,6 @@ velR(end+1)=0;
 
 %Initialize nexus & treadmill communications
 try
-    % the below code was added by DMMO
     HostName = 'localhost:801';
     % fprintf( 'Loading SDK...' );
     addpath( '..\dotNET' );

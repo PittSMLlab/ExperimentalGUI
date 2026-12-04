@@ -1,11 +1,11 @@
 function [RTOTime, LTOTime, RHSTime, LHSTime, commSendTime, commSendFrame] = NirsAutomaticityAssessment(velL,velR,profilename,mode,signList,paramComputeFunc,paramCalibFunc, current_iteration)
-%This function takes two vectors of speeds (one for each treadmill belt)
-%and succesively updates the belt speed upon ipsilateral Toe-Off
-%The function only updates the belts alternatively, i.e., a single belt
-%speed cannot be updated twice without the other being updated
-%The first value for velL and velR is the initial desired speed, and new
-%speeds will be sent for the following N-1 steps, where N is the length of
-%velL
+%NIRSAUTOMATICITYASSESSMENT Run the overground fNIRS alphabet dual task.
+% Inputs: velL, velR (mm/s), profilename, mode, signList,
+%   paramComputeFunc, paramCalibFunc, current_iteration (0 = familiarize)
+% Outputs: RTOTime, LTOTime, RHSTime, LHSTime, commSendTime, commSendFrame
+% Toolbox Dependencies: Statistics and Machine Learning Toolbox
+% See also OGNBACKTASK, NIRSEVENT, GENERATENIRSRESTEVENTSTRING.
+
 %% Parameter for randomization order
 randomization_order = [2 6 5 3 4 1]; %for visit 2, random number between 7 -12
 startingAlphabet ='A';

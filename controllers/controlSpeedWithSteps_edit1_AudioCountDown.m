@@ -1,22 +1,34 @@
 function [RTOTime, LTOTime, RHSTime, LHSTime, commSendTime, commSendFrame] = controlSpeedWithSteps_edit1(velL,velR,FzThreshold,profilename,numAudioCountDown)
-%This is the same as Open loop controller, only added the audiot countdown
-%options
-%This function takes two vectors of speeds (one for each treadmill belt)
-%and succesively updates the belt speed upon ipsilateral Toe-Off
-%The function only updates the belts alternatively, i.e., a single belt
-%speed cannot be updated twice without the other being updated
-%The first value for velL and velR is the initial desired speed, and new
-%speeds will be sent for the following N-1 steps, where N is the length of
-%velL
-% numAudioCountDown: how many count downs to perform, default [-1], means
-% do count down at the end, use -1 as the reserved value. Will play
-% audio "Treadmill will start in 3 - 2 - 1 - now" at the beginning, and
-% "Treadmill will stop in 3 - 2 - 1 - now" in the end.
-% For trials with a change of speed in between, the numAudioCountDown would be an
-% array of what stride the speed will change, appended with -1, for example
-% [25,225,-1] means to play count down for speed change at stride 25 and
-% 225, and then at also count down for treadmill start and stop. The last
-% -1 is required in the array.
+%CONTROLSPEEDWITHSTEPS_EDIT1_AUDIOCOUNTDOWN Open-loop control with audio.
+%
+%   Open-loop treadmill controller (GUI slot 11) with audio countdowns.
+% Each belt speed is updated on the ipsilateral toe-off. The belts are
+% updated alternately: one belt cannot be updated twice without the other
+% being updated. The first values of velL and velR are the initial speeds,
+% and later values are sent for the following strides. The function
+% declared in this file is named controlSpeedWithSteps_edit1.
+%
+% Inputs:
+%   velL - left belt speed profile (mm/s, column vector)
+%   velR - right belt speed profile (mm/s, column vector)
+%   FzThreshold - force threshold for gait events (N); values below 30
+%       are still used, with a logged warning
+%   profilename - profile name, appended to the datlog file name
+%   numAudioCountDown - required vector that must contain -1. -1 alone
+%       plays "Treadmill will start in 3 - 2 - 1 - now" at the beginning
+%       and "Treadmill will stop in 3 - 2 - 1 - now" at the end. For speed
+%       changes within the trial, list their stride numbers before the -1,
+%       for example [25, 225, -1].
+%
+% Outputs:
+%   RTOTime, LTOTime - right and left toe-off times (datenum)
+%   RHSTime, LHSTime - right and left heel-strike times (datenum)
+%   commSendTime - preallocated; only the first row is filled
+%   commSendFrame - preallocated; never filled
+%
+% Toolbox Dependencies: None (needs the Vicon DataStream SDK)
+%
+% See also CONTROLSPEEDWITHSTEPS_EDIT1, ADAPTATIONGUI.
 
 global PAUSE%pause button value
 global STOP
@@ -110,7 +122,6 @@ try
 %     MyClient.SetStreamMode(StreamMode.ServerPush);
     %MyClient.SetStreamMode(StreamMode.ClientPull);
 
-    %New code DMMO
     HostName = 'localhost:801';
 %     fprintf( 'Loading SDK...' );
     addpath( '..\dotNET' );
@@ -194,8 +205,8 @@ lastRead=now;
 datlog.inclineang = cur_incl;
 read_theta = cur_incl;
 
-%Added 5/10/2016 for Nimbus start sync, create file on hard drive, then
-%delete later after the task is done.
+%Nimbus start sync: create a file on the hard drive here and delete it
+%after the task is done.
 time1 = now;
 syncname = fullfile(tempdir,'SYNCH.dat');
 [f,~]=fopen(syncname,'wb');
@@ -299,7 +310,7 @@ while ~STOP %only runs if stop button is not pressed
         set(ghandle.figure1,'Color',[1,1,1]);
     end
 
-%% This section was on
+%% Fall Back to Alternate Force Plate Names
 %     if (Fz_R.Result.Value ~= 2) || (Fz_L.Result.Value ~= 2) %failed to find the devices, try the alternate name convention
     if ~strcmp(Fz_R.Result,'Success') || ~strcmp(Fz_L.Result,'Success') %DMMO
         Fz_R = MyClient.GetDeviceOutputValue( 'Right', 'Fz' );
@@ -649,7 +660,7 @@ for z = 1:temp-1
     datlog.TreadmillCommands.read(z,5) = etime(datevec(datlog.TreadmillCommands.read(z,4)),datevec(datlog.framenumbers.data(1,2))); %This fails when no frames were received
 end
 
-%Added by Shuqi 1/18/2022
+%Print the first and last treadmill packet read times
 try
     firstTMTime = datlog.TreadmillCommands.read(1,4);
     lastTMTime = datlog.TreadmillCommands.read(end,4);

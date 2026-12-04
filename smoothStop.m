@@ -1,9 +1,9 @@
 function smoothStop(t)
 %SMOOTHSTOP Ramp both treadmill belts to zero speed safely.
 %
-%   Reads the current belt speeds, first matches the faster belt to the
-%   slower one, then decelerates both to zero. Acceleration rates are set
-%   proportionally so both belts stop at the same time.
+%   Reads the current belt speeds, first brings both belts to the slower
+% belt's speed, then decelerates both to zero together. Each step uses a
+% rate of twice its speed change, capped at maxDecel.
 %
 % Inputs:
 %   t - treadmill connection handle
@@ -24,7 +24,7 @@ v = [cur_speedR, cur_speedL];
 [vn, in] = min(abs(v));
 maxDecel = 1000; % deceleration cap (mm/s^2), well under the 3000 hardware limit
 pauseBuf = 0.3;  % extra settling time after computed slowdown (s)
-% Set decceleration rates proportional to current speed (so both belts
+% Set deceleration rates proportional to current speed (so both belts
 % stop at the same time)
 %aR=abs(cur_speedR)*700/vM; %Stopping at 700 mm/s^2 for f
 %aL=abs(cur_speedL)*700/vM;
@@ -36,7 +36,7 @@ sendTreadmillPacket(payload, t);
 %match each other, if decelerating at 700mm/s^2
 expectedSlowdownTime = (vM - vn) / a;
 pause(expectedSlowdownTime + pauseBuf) % Wait
-%Then ask for a full stop, in another 500ms:
+%Then ask for a full stop, in another 500 ms unless maxDecel caps it:
 a = min(2 * vn, maxDecel);
 payload = getPayload(0, 0, a, a, cur_incl);
 disp('created stop');

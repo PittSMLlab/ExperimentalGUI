@@ -1,37 +1,50 @@
 function [RTOTime, LTOTime, RHSTime, LHSTime, commSendTime, commSendFrame] = OGNBackTask(velL,velR,FzThreshold,profilename,mode,signList,paramComputeFunc,paramCalibFunc,trialType)
-%Controller to run an auditory N-back task while walking overground. The
-%controller requires:
-%1) the wii controller set up,
-%2) fNIRS and Oxysoft plugged in and set up,
-%3) pregenerated sequences of n-back stimuli to play (these sequences should
-%be saved in a folder on the path so that the code can load it). They need
-%to be in naming convention: stand0-backSequences.mat,
-%walk2-backSequences.mat, etc.
-%4) pregenerated condition orders to run, they should follow specific
-%naming conventions (see condOrder = load command below) and be on the path so that the code can load it.
+%OGNBACKTASK Run an auditory N-back task during overground walking.
 %
-% [Input]
-%   - velL: number vector of left belt speed, size steps x1. not used but
-%       followed other controller conventions. %TODO/Improvements: probably can
-%       remove and clean up to make the controller more light-weighted and
-%       respond faster
-%   - velR: number array of right belt speed, size steps x1. not used but followed other controller conventions.
-%   - FzThreshold: Fz threshold to detect a toe off/heel strike, not used
-%   - profilename: string representing profile to load, not used but followed other controller conventions.
-%   - mode: 1 or 0 for signed or unsigned for velocities i think, default 1
-%   - signList: the caller will pass in []
-%   - paramComputeFunc: the caller will pass in []
-%   - paramCalibFunc: the caller will pass in []
-%   - trialType: REQUIRED, string, representing what trial to run, the value should be set via a listdig in the previous step.
-%       allowed values are (expect the exact same match) :{'Standing Familarization (can only run this up to 3 times)','Full Familarization (run through all conditions once)','Trial 1',...
-%             'Trial 2','Trial 3','Trial 4','Trial 5','Trial 6'}
+%   Overground controller (GUI slot 13) that plays N-back number
+% sequences in standing and walking conditions, logs clicker responses,
+% and marks events in Oxysoft for fNIRS. It requires:
+%   1) the Wii controller set up,
+%   2) fNIRS and Oxysoft plugged in and set up,
+%   3) pregenerated stimulus sequences on the path, named
+%      <ISI method>-<condition>-backSequences.mat (for example,
+%      uniform-walk2-backSequences.mat),
+%   4) the pregenerated condition order file loaded in the condition
+%      order section below, also on the path.
 %
-% [Output]
-%   - RTOTime, LTOTime, RHSTime, LHSTime, commSendTime, commSendFrame
+% Inputs:
+%   velL - left belt speed profile (mm/s, column vector); it does not
+%       control anything here
+%   velR - right belt speed profile; same note as velL
+%   FzThreshold - force threshold; unused
+%   profilename - profile file path; its name goes into the datlog name
+%   mode - control mode (required); 0 warns if signList is too short
+%   signList - signs for sections where velL equals velR (default [])
+%   paramComputeFunc - gait parameter function handle
+%   paramCalibFunc - calibration function handle; if empty, it and
+%       paramComputeFunc are loaded from lastCalibration.mat, and
+%       otherwise both are saved there
+%   trialType - trial to run (required). AdaptationGUI offers
+%       'Full Familarization 0back (up to 3 repeats)', the same for
+%       1back and 2back, and 'Trial 1' to 'Trial 6'. The code also
+%       accepts 'Standing Familarization 0back' to '3back' and
+%       'Full Familarization 3back'.
+%
+% Outputs:
+%   RTOTime, LTOTime, RHSTime, LHSTime - preallocated; never filled
+%   commSendTime - preallocated; only the first row is filled
+%   commSendFrame - preallocated; never filled
+%
+% Toolbox Dependencies: None (needs the Vicon DataStream SDK and OxySoft)
+%
+% See also NIRSAUTOMATICITYASSESSMENT, NIRSEVENT,
+% GENERATENBACKRESTEVENTSTRING.
 %
 % $Author: Shuqi Liu $	$Date: 2025/02/14 10:12:38 $	$Revision: 0.1 $
 % Copyright: Sensorimotor Learning Laboratory 2025
-%
+
+% TODO/Improvements: velL and velR could probably be removed and cleaned
+% up to make the controller more light-weight and respond faster.
 % FIXME: add another global var to control to pass the gui to avoid playing
 % sound after clicking.
 
@@ -102,8 +115,8 @@ condOrder = condOrder.condOrder3back;
 
 %% Set up task sequence, recordings and main loop
 
-%The trialtype is from a list dialog selection in AdaptationGUI, Assume always in order {'Standing Familarization (can only run this up to 3 times)','Full Familarization (run through all conditions once)','Trial 1',...
-%             'Trial 2','Trial 3','Trial 4','Trial 5','Trial 6'}
+%trialType comes from the AdaptationGUI list dialog; the accepted values
+%are listed in the header. The commented block below used older names.
 % if contains(trialType,'Standing Familarization') %standing familiarization
 %     nOrders = {'stand0','stand1','stand2'};
 %     % Pop up window to confirm parameter setup, do this only once at the

@@ -1,26 +1,24 @@
 function nirsRestEventString = generateNirsRestEventString(eventorder, currentIndex)
-% eventAudioKey: the internal string used to locate audio mp3, or empty
-% if no audio need to be displayed for this event (i.e. trial end)
+%GENERATENIRSRESTEVENTSTRING Name the rest event before an alphabet task.
 %
-% eventIdNirs: the single letter id of the event used to log event in
-% the Oxysoft
+%   Builds the Oxysoft event name for the rest period before the upcoming
+% task of the fNIRS alphabet dual task.
 %
-% eventDisplayString: a nicer display string used to print and log in
-% nirs (includign the strating alphabet letter
+% Inputs:
+%   eventorder - numeric task codes in the order run: 1 stand and alphabet
+%       A, 2 walk and alphabet A, 3 walk, 4 stand and alphabet 3A, 5 walk
+%       and alphabet 3A, 6 stand and alphabet B, 7 walk and alphabet B,
+%       8 stand and alphabet 3B, 9 walk and alphabet 3B
+%   currentIndex - index of the upcoming task (1-based)
 %
-% instructions: the map of audioplayer object keyed by the audio key
-% string
+% Outputs:
+%   nirsRestEventString - 'Rest_Before_<task>', or 'LastRest' when
+%       currentIndex is past the end of eventorder
 %
-% datlog: the data log struct, used to track start time
+% Toolbox Dependencies: None
 %
-% Oxysoft: the Oxysoft object, to remote connect and log events.
-%
-% nirsPresent: boolean indicating if testing with the instrument
-% Oxysoft present and connected or nos
-%
-%1 = stand and alphabet A, 2 = walk and alphabet A, 3 = walk, 4 = stand and
-%alphabet 3 A, 5 = walk and alphabet 3 A; 6 = stand and alphabet B, 7 = walk and alphabet B, 8 = stand and
-%alphabet 3B, 9 = walk and alphabet 3B
+% See also NIRSAUTOMATICITYASSESSMENT, NIRSEVENT.
+
 disp('Generating rest string. CurrentIndex: ')
 disp(currentIndex)
 if (currentIndex > length (eventorder))
