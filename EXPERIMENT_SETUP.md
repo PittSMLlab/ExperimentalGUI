@@ -135,8 +135,8 @@ sensor's muscle (`NA` only for unused sensors). See
 [studies/SpinalAdapt/README.md](studies/SpinalAdapt/README.md).
 
 **H-reflex M-wave monitor:** a separate, near-real-time tool helps the
-experimenter hold each leg's M-wave within ~±10% of its calibration
-baseline during a session, running in its own MATLAB instance so it
+experimenter hold each leg's M-wave within ±25% of M-max of its
+calibration baseline during a session, running in its own MATLAB instance so it
 cannot perturb the control loop above. Built for SpinalAdapt but kept
 study-agnostic (outside `studies/SpinalAdapt/`) since other studies
 may adopt H-reflex measurement later. See
