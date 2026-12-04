@@ -838,8 +838,8 @@ folder's README for the procedure, outputs, and open lab checks.
 ## H-Reflex M-Wave Monitor
 
 A near-real-time M-wave monitor helps the experimenter hold each leg's
-H-reflex M-wave within ~±10% of its calibration baseline during a
-visit by watching a live plot and adjusting DS8R current
+H-reflex M-wave within ±25% of M-max of its calibration baseline (lower
+edge floored at 0) during a visit by watching a live plot and adjusting DS8R current
 accordingly. It runs in a **separate MATLAB instance** from this
 study's control/stimulation instance, so it cannot perturb
 `NirsHreflexArduinoOpenLoopWithAudio`'s control-loop timing.
