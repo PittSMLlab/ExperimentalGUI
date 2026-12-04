@@ -6,12 +6,12 @@ function [RTOTime, LTOTime, RHSTime, LHSTime, commSendTime, commSendFrame] = Nir
 %The first value for velL and velR is the initial desired speed, and new
 %speeds will be sent for the following N-1 steps, where N is the length of
 %velL
-%% Parameter for randomization order 
+%% Parameter for randomization order
 randomization_order = [2 6 5 3 4 1]; %for visit 2, random number between 7 -12
 startingAlphabet ='A';
 
 %% Parameters FIXed for this protocol (don't change it unless you know what you are doing)
-oxysoft_present = 1; 
+oxysoft_present = 1;
 restDuration = 20; %default 20s rest and 20s for task, could change for debugging
 
 %% Set up task sequence, recordings and main loop
@@ -27,9 +27,9 @@ if current_iteration == 0
     restDuration = 25;
     recordData = false;
     % Pop up window to confirm parameter setup
-    button=questdlg('Please confirm that oxysoft_present is 1 (NIRS connected) and rest duration is 20.');  
+    button=questdlg('Please confirm that oxysoft_present is 1 (NIRS connected) and rest duration is 20.');
     if ~strcmp(button,'Yes')
-       return; %Abort starting the tri
+        return; %Abort starting the tri
     end
 else
     if strcmp(startingAlphabet, 'A')
@@ -41,9 +41,10 @@ else
         all_events = [9 3 7 8 6;3 9 6 7 8;9 6 7 8 3;8 6 7 9 3;9 7 8 3 6;7 9 3 8 6]; %BrainWalk order
     end
     event_list = all_events(randomization_order(current_iteration),:);
-    %1 = stand and alphabet A, 2 = walk and alphabet A, 3 = walk, 4 = stand and
-    %alphabet 3 A, 5 = walk and alphabet 3 A; 6 = stand and alphabet B, 7 = walk and alphabet B, 8 = stand and
-    %alphabet 3B, 9 = walk and alphabet 3B
+    %1 = stand and alphabet A, 2 = walk and alphabet A, 3 = walk, 4 = stand
+    %and alphabet 3 A, 5 = walk and alphabet 3 A; 6 = stand and alphabet B,
+    %7 = walk and alphabet B, 8 = stand and alphabet 3B, 9 = walk and
+    %alphabet 3B
 end
 
 if recordData
@@ -64,10 +65,10 @@ if feedbackFlag==1  %&& size(get(0,'MonitorPositions'),1)>1
     pp=gca;
     axis([0 length(velL)  0 2]);
     ccc1=animatedline('Parent',pp,'Marker','o','LineStyle','none','MarkerFaceColor',[0 0 1],'MarkerEdgeColor','none');
-    ccc2=animatedline('Parent',pp,'Marker','o','LineStyle','none','MarkerFaceColor',[1 0 0],'MarkerEdgeColor','none');    
+    ccc2=animatedline('Parent',pp,'Marker','o','LineStyle','none','MarkerFaceColor',[1 0 0],'MarkerEdgeColor','none');
 end
 
-%TODO: to clean up    
+%TODO: to clean up
 paramLHS=0;
 paramRHS=0;
 lastParamLHS=0;
@@ -273,7 +274,7 @@ try
     if dssdkAssembly == ""
         [ file, path ] = uigetfile( '*.dll' );
         dssdkAssembly = fullfile( path, file );
-      
+
     end
 
     NET.addAssembly(dssdkAssembly);
@@ -284,10 +285,10 @@ try
     out =MyClient.EnableMarkerData();
     out=MyClient.EnableUnlabeledMarkerData();
     out=MyClient.EnableDeviceData();
-    
+
     MyClient.SetStreamMode( ViconDataStreamSDK.DotNET.StreamMode.ClientPull  );
-    
-    
+
+
     mn={'LHIP','RHIP','LANK','RANK'};
     altMn={'LGT','RGT','LANK','RANK'};
 catch ME
@@ -308,7 +309,7 @@ end
 try %So that if something fails, communications are closed properly
     MyClient.GetFrame();
     datlog.messages(end+1,:) = {'Nexus and Bertec Interfaces initialized: ', now};
-    
+
     %Initiate variables
     RTOTime(N) = now;
     LTOTime(N) = now;
@@ -320,27 +321,28 @@ try %So that if something fails, communications are closed properly
     y_max = 4250;%0 treadmill, max = 4.25meter ~= 13.94 ft = 6-7 tiles
     y_min = -2300;%0 treadmill, min = 2.3meter ~=7.55 ft = 3-4 tiles
 %     inout1 = 0; %initialize both variables to 0
-%     inout2 = 0;    
-    
+%     inout2 = 0;
+
     LHS_time = 0;
     RHS_time = 0;
     LHS_pos = 0;
     RHS_pos = 0;
     HS_frame = 0;
     pad = 50;
-    
+
 
     %Connect to Oxysoft
     disp('Initial Setup')
     trialIndex = 1;
-    eventorder = event_list(trialIndex,:); %0 = stand and alphabet, 1 = walk and alphabet, 2 = walk, 
+    eventorder = event_list(trialIndex,:); %0 = stand and alphabet, 1 = walk and alphabet, 2 = walk,
     %set up audio players
     audioids = {'standAndA','walkAndA','walk','standAndEvery3A','walkAndEvery3A',...
         'standAndB','walkAndB','standAndEvery3B','walkAndEvery3B','relax','rest','stopAndRest'};
     eventCodeCharacter = {'A','B','W','C','D','E','F','G','H'};
-    %1 = stand and alphabet A, 2 = walk and alphabet A, 3 = walk, 4 = stand and
-    %alphabet 3 A, 5 = walk and alphabet 3 A; 6 = stand and alphabet B, 7 = walk and alphabet B, 8 = stand and
-    %alphabet 3B, 9 = walk and alphabet 3B
+    %1 = stand and alphabet A, 2 = walk and alphabet A, 3 = walk, 4 = stand
+    %and alphabet 3 A, 5 = walk and alphabet 3 A; 6 = stand and alphabet B,
+    %7 = walk and alphabet B, 8 = stand and alphabet 3B, 9 = walk and
+    %alphabet 3B
     instructions = containers.Map();
     for i = 1 : length(audioids)
 %         disp(strcat(audioids{i},'.mp3'))
@@ -357,7 +359,7 @@ try %So that if something fails, communications are closed properly
     nirsRestEventString = generateNirsRestEventString(eventorder, currentIndex);
     datlog = nirsEvent('rest', 'R', nirsRestEventString, instructions, datlog, Oxysoft, oxysoft_present);
     pause(restDuration);
-    
+
     for possibleStandEvent = 1:4 %it's possible all standings are next to each other, in that case loop here untill a walk or DTWalk is coming
         if ismember(eventorder(currentIndex),[1,4,6,8]) %stand and alphabetA or B, or 3 letters A or B
             datlog = nirsEvent(audioids{eventorder(currentIndex)}, eventCodeCharacter{eventorder(currentIndex)}, audioids{eventorder(currentIndex)}, instructions, datlog, Oxysoft, oxysoft_present);
@@ -377,25 +379,26 @@ try %So that if something fails, communications are closed properly
             break; %repeat untill a walk task is detected %TODO: check this actually breaks out
         end
     end
-        
+
     %Send first speed command & store
     commSendTime(1,:)=clock;
 
     %% Main loop
-    
+
     old_velR = libpointer('doublePtr',velR(1));
     old_velL = libpointer('doublePtr',velL(1));
     frameind = libpointer('doublePtr',1);
     framenum = libpointer('doublePtr',0);
-    
+
     %Get first frame
     MyClient.GetFrame();
     framenum.Value = MyClient.GetFrameNumber().FrameNumber;
     datlog.framenumbers.data(frameind.Value,:) = [framenum.Value now];
-    
+
     while ~STOP %only runs if stop button is not pressed
         pause(.001) %This ms pause is required to allow Matlab to process callbacks from the GUI.
-        %It actually takes ~2ms, as Matlab seems to be incapable of pausing for less than that (overhead of the pause() function, I presume)
+        %It actually takes ~2ms, as Matlab seems to be incapable of pausing
+        %for less than that (overhead of the pause() function, I presume)
         while PAUSE %only runs if pause button is pressed
             pause(.2);
             datlog.messages(end+1,:) = {'Loop paused at ', now};
@@ -409,15 +412,15 @@ try %So that if something fails, communications are closed properly
             old_velR.Value = 1;%change the old values so that the treadmill knows to resume when the pause button is resumed
             old_velL.Value = 1;
         end
-        
+
         %Read frame, update necessary structures4
         MyClient.GetFrame();
         framenum.Value = MyClient.GetFrameNumber().FrameNumber;
-    
+
         if framenum.Value~= datlog.framenumbers.data(frameind.Value,1) %Frame num value changed, reading data
             frameind.Value = frameind.Value+1; %Frame counter
             datlog.framenumbers.data(frameind.Value,:) = [framenum.Value now];
-                        
+
             %Read markers:
             sn=MyClient.GetSubjectName(0).SubjectName;
             l=1;
@@ -452,7 +455,8 @@ try %So that if something fails, communications are closed properly
                     RANK_pos = [nan nan nan]';
                 end
                 if all(aux==0) || all(LHIP_pos==0) || all(RHIP_pos==0) || all(LANK_pos==0) || all(RANK_pos==0)
-                    %Nexus returns 'Success' values even when marker is missing, and assigns it to origin!
+                    %Nexus returns 'Success' values even when marker is
+                    %missing, and assigns it to origin!
                     %warning(['Nexus is returning origin for marker position of ' mn{l}]) %This shouldn't happen
                     aux=[nan nan nan]';
                     LHIP_pos = [nan nan nan]';
@@ -475,8 +479,8 @@ try %So that if something fails, communications are closed properly
             if n<0
                 error('inconsistent frame numbering')
             end
-                
-                
+
+
             %% added by Yashar to count steps OG and for verbal feedback action
 
             set(ghandle.text25,'String',num2str(framenum.Value/100));
@@ -487,7 +491,7 @@ try %So that if something fails, communications are closed properly
 
             if body_y_pos(frameind.Value) > y_min && body_y_pos(frameind.Value) < y_max && framenum.Value-HS_frame>pad
 
-                if body_y_pos_diff(frameind.Value) >= 0 && Ank_diffdiff(frameind.Value) >= 0 && sign(Ank_diffdiff(frameind.Value)) ~= sign(Ank_diffdiff(frameind.Value-1)) 
+                if body_y_pos_diff(frameind.Value) >= 0 && Ank_diffdiff(frameind.Value) >= 0 && sign(Ank_diffdiff(frameind.Value)) ~= sign(Ank_diffdiff(frameind.Value-1))
                     Left_HS(frameind.Value) = 1;
                     sumiL = sum(Left_HS);
                     HS_frame = framenum.Value;
@@ -541,7 +545,7 @@ try %So that if something fails, communications are closed properly
 
                     addpoints(ppp3,sumiL,OG_speed_left)
                 end
-                    
+
             elseif body_y_pos(frameind.Value) <= y_min
                 %reach one end (computer side)
 %                 t1(end+1,:) = clock;
@@ -554,7 +558,7 @@ try %So that if something fails, communications are closed properly
 %                 inout2 = 1;
 %                 inout1 = 0; %half of a loop done, reset the computer side flag untill back in computer side again (complete the loop)
             end
-            
+
             tEnd = clock;
             t_diff = tEnd - tStart;
             t_diff = abs((t_diff(4)*3600)+(t_diff(5)*60)+t_diff(6)); %in seconds
@@ -566,9 +570,10 @@ try %So that if something fails, communications are closed properly
                 %timeEpsilon window, so will be more lenient towards extra
                 %time.
                 fprintf('time diff: %f',t_diff)
-                
+
                 %but we can more accurate
-                %always stop once, only stop at the computer side, then move on to next instruction.
+                %always stop once, only stop at the computer side, then move
+                %on to next instruction.
 %                 inout1 = 0; %reset
 %                 inout2 = 0;
 %                 t1 = [];
@@ -602,12 +607,12 @@ try %So that if something fails, communications are closed properly
                             trialIndex = trialIndex + 1;
                             if (trialIndex >  size(event_list,1))
                                 STOP = 1;
-                                datlog = nirsEvent('relax','O','Trial_End', instructions, datlog, Oxysoft, oxysoft_present); 
+                                datlog = nirsEvent('relax','O','Trial_End', instructions, datlog, Oxysoft, oxysoft_present);
                                 break;
                             else %Should never be here
                                 warning('Check your code. Should not be in this code block.');
-                            end      
-                        end 
+                            end
+                        end
                     end
 
                     if STOP ~= 1 && ismember(eventorder(currentIndex),[2,3,5,7,9]) %first event is walk and alphabet
@@ -617,7 +622,7 @@ try %So that if something fails, communications are closed properly
                         break;
                     end
                 end
-            end                        
+            end
         end
     end %While, when STOP button is pressed
     if STOP
@@ -634,6 +639,7 @@ catch ME
     ME.getReport
     disp('Error ocurred during the control loop, see datlog for details...');
 end
+
 %% Closing routine
 %End communications
 global addLog
@@ -653,7 +659,7 @@ end
 
 disp('closing comms');
 try
-    disp('Closing Nexus Client') 
+    disp('Closing Nexus Client')
     disp(clock);
     closeNexusIface(MyClient);
 %     closeTreadmillComm(t);
@@ -710,7 +716,7 @@ datlog.audioCues.audio_instruction_message = datlog.audioCues.audio_instruction_
 datlog.straightTime = datlog.straightTime';
 % datlog.walkTime = datlog.walkTime';
 temp = isnan(datlog.audioCues.start);
-disp('\nConverting datalog, current starts \n'); 
+disp('\nConverting datalog, current starts \n');
 disp(datlog.audioCues.start);
 datlog.audioCues.start=datlog.audioCues.start(~temp);
 datlog.audioCues.startInRelativeTime = (datlog.audioCues.start- datlog.framenumbers.data(1,2))*86400;

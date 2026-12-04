@@ -8,9 +8,9 @@ function [RTOTime, LTOTime, RHSTime, LHSTime, commSendTime, commSendFrame] = con
 %The first value for velL and velR is the initial desired speed, and new
 %speeds will be sent for the following N-1 steps, where N is the length of
 %velL
-% numAudioCountDown: how many count downs to perform, default [-1], means 
+% numAudioCountDown: how many count downs to perform, default [-1], means
 % do count down at the end, use -1 as the reserved value. Will play
-% audio "Treadmill will start in 3 - 2 - 1 - now" at the beginning, and 
+% audio "Treadmill will start in 3 - 2 - 1 - now" at the beginning, and
 % "Treadmill will stop in 3 - 2 - 1 - now" in the end.
 % For trials with a change of speed in between, the numAudioCountDown would be an
 % array of what stride the speed will change, appended with -1, for example
@@ -100,7 +100,7 @@ end
 %Initialize nexus & treadmill communications
 try
 % [MyClient] = openNexusIface();
-%this was previously on 
+%this was previously on
 %     Client.LoadViconDataStreamSDK();
 %     MyClient = Client();
 %     Hostname = 'localhost:801'; %'localhost:801'
@@ -109,8 +109,8 @@ try
 %     out = MyClient.EnableDeviceData();
 %     MyClient.SetStreamMode(StreamMode.ServerPush);
     %MyClient.SetStreamMode(StreamMode.ClientPull);
-    
-    %New code DMMO  
+
+    %New code DMMO
     HostName = 'localhost:801';
 %     fprintf( 'Loading SDK...' );
     addpath( '..\dotNET' );
@@ -118,7 +118,7 @@ try
     if dssdkAssembly == ""
         [ file, path ] = uigetfile( '*.dll' );
         dssdkAssembly = fullfile( path, file );
-      
+
     end
 
     NET.addAssembly(dssdkAssembly);
@@ -129,9 +129,9 @@ try
     out =MyClient.EnableMarkerData();
     out=MyClient.EnableUnlabeledMarkerData();
     out=MyClient.EnableDeviceData();
-    
+
     MyClient.SetStreamMode( ViconDataStreamSDK.DotNET.StreamMode.ClientPull  );
-    
+
 catch ME
     disp('Error in creating Nexus Client Object/communications see datlog for details');
     datlog.errormsgs{end+1} = 'Error in creating Nexus Client Object/communications';
@@ -139,7 +139,7 @@ catch ME
     disp(ME);
 end
 try
-    
+
 if numAudioCountDown %Added by Shuqi, 01/19/2022
     fprintf(['Ready to count down. Date Time: ',datestr(now,'yyyy-mm-dd HH:MM:SS:FFF') '\n'])
     play(AudioTMStart3);
@@ -213,7 +213,7 @@ acc=3500;
 sendTreadmillPacket(payload,t);
 datlog.TreadmillCommands.firstSent = [velR(RstepCount),velL(LstepCount),acc,acc,cur_incl,now];%record the command
 commSendTime(1,:)=clock;
-datlog.TreadmillCommands.sent(1,:) = [velR(RstepCount),velL(LstepCount),cur_incl,now];%record the command   
+datlog.TreadmillCommands.sent(1,:) = [velR(RstepCount),velL(LstepCount),cur_incl,now];%record the command
 datlog.messages(end+1,:) = {'First speed command sent', now};
 datlog.messages{end+1,1} = ['Lspeed = ' num2str(velL(LstepCount)) ', Rspeed = ' num2str(velR(RstepCount))];
 
@@ -225,10 +225,10 @@ frameind = libpointer('doublePtr',1);
 framenum = libpointer('doublePtr',0);
 
 if numAudioCountDown %Added by Shuqi, 01/19/2022
-    countDownPlayed = repmat(false, 1, 5*length(numAudioCountDown)-3); 
-    %count down 3 times: 3-2, the last 1 will only run once (code will break out the loop)
-    %and the "now" will only be said once at the end no need to
-    %track; if there are speed changes in between, will have 4 counts for
+    countDownPlayed = repmat(false, 1, 5*length(numAudioCountDown)-3);
+    %count down 3 times: 3-2, the last 1 will only run once (code will break
+    %out the loop) and the "now" will only be said once at the end no need
+    %to track; if there are speed changes in between, will have 4 counts for
     %each: 3-2-1-now
     countDownIdx = 1;
     countDownIdxOffset = 0;
@@ -262,27 +262,28 @@ while ~STOP %only runs if stop button is not pressed
 %     elapsedFrameTime=etime(curTime,lastFrameTime);
     old_stanceL=new_stanceL;
     old_stanceR=new_stanceR;
-    
+
     %Read frame, update necessary structures
 
     MyClient.GetFrame();
     framenum.Value = MyClient.GetFrameNumber().FrameNumber;
     datlog.framenumbers.data(frameind.Value,:) = [framenum.Value now];
-    
+
     %Read treadmill, if enough time has elapsed since last read
     aux=(datevec(now)-datevec(lastRead));
     if aux(6)>.1 || any(aux(1:5)>0)  %Only read if enough time has elapsed
         [RBS, LBS,read_theta] = readTreadmillPacket(t);%also read what the treadmill is doing
         lastRead=now;
     end
-    
+
     datlog.TreadmillCommands.read(frameind.Value,:) = [RBS,LBS,read_theta,now];%record the read
     set(ghandle.RBeltSpeed_textbox,'String',num2str(RBS/1000));
     set(ghandle.LBeltSpeed_textbox,'String',num2str(LBS/1000));
-    
+
     frameind.Value = frameind.Value+1;
-    
-    %Assuming there is only 1 subject, and that I care about a marker called MarkerA (e.g. Subject=Wand)
+
+    %Assuming there is only 1 subject, and that I care about a marker called
+    %MarkerA (e.g. Subject=Wand)
     Fz_R = MyClient.GetDeviceOutputValue( 'Right Treadmill', 'Fz' );
     Fz_L = MyClient.GetDeviceOutputValue( 'Left Treadmill', 'Fz' );
     datlog.forces.data(frameind.Value,:) = [framenum.Value now Fz_R.Value Fz_L.Value];
@@ -297,7 +298,8 @@ while ~STOP %only runs if stop button is not pressed
     else
         set(ghandle.figure1,'Color',[1,1,1]);
     end
-%% This section was on    
+
+%% This section was on
 %     if (Fz_R.Result.Value ~= 2) || (Fz_L.Result.Value ~= 2) %failed to find the devices, try the alternate name convention
     if ~strcmp(Fz_R.Result,'Success') || ~strcmp(Fz_L.Result,'Success') %DMMO
         Fz_R = MyClient.GetDeviceOutputValue( 'Right', 'Fz' );
@@ -309,20 +311,21 @@ while ~STOP %only runs if stop button is not pressed
             datlog.errormsgs{end+1} = 'Adaptation GUI unable to read forceplate data, check device names and function';
         end
     end
+
 %%
     %read from treadmill
 %     [RBS,LBS,theta] = getCurrentData(t);
 %     set(ghandle.LBeltSpeed_textbox,'String',num2str(LBS/1000));
 %     set(ghandle.RBeltSpeed_textbox,'String',num2str(RBS/1000));
-    
+
     new_stanceL=Fz_L.Value<-FzThreshold; %20N Threshold
     new_stanceR=Fz_R.Value<-FzThreshold;
-    
+
     LHS=new_stanceL && ~old_stanceL;
     RHS=new_stanceR && ~old_stanceR;
     LTO=~new_stanceL && old_stanceL;
     RTO=~new_stanceR && old_stanceR;
-    
+
     %Maquina de estados: 0 = initial, 1 = single L, 2= single R, 3 = DS from
     %single L, 4= DS from single R
     switch phase
@@ -399,8 +402,8 @@ while ~STOP %only runs if stop button is not pressed
                 %set(ghandle.RBeltSpeed_textbox,'String',num2str(velR(RstepCount)/1000));
             end
     end
-   
-    
+
+
     if numAudioCountDown %Added by Shuqi, 01/19/2022
         if length(numAudioCountDown) > 1 && speedChangeStride ~= -1 %there is speed change in the middle and there is more change incoming (if -1 means next is TM end)
             if (LstepCount == speedChangeStride-3 || RstepCount == speedChangeStride-3) && ~countDownPlayed(1+countDownIdxOffset)
@@ -439,7 +442,7 @@ while ~STOP %only runs if stop button is not pressed
                 prevChangeTime = datetime('now');
             end
         end
-        
+
         if (LstepCount == N-3 || RstepCount == N-3) && ~countDownPlayed(end-1)
             fprintf(['-3 Stride . Date Time: ',datestr(now,'yyyy-mm-dd HH:MM:SS:FFF') '\n'])
             play(AudioTMStop3);
@@ -473,12 +476,13 @@ while ~STOP %only runs if stop button is not pressed
     else
         %simply record what the treadmill should be doing
         %datlog.TreadmillCommands.sent(frameind.Value,:) = [velR(RstepCount),velL(LstepCount),cur_incl,now];%record the command
-        %Pablo commented out on 26/2/2018 because it is unnecessary and takes time to save later.
+        %Pablo commented out on 26/2/2018 because it is unnecessary and
+        %takes time to save later.
     end
-    
+
     old_velR.Value = velR(RstepCount);
     old_velL.Value = velL(LstepCount);
-    
+
     %{
     %Every now & then, send an action
 %     auxTime=clock;
@@ -493,7 +497,7 @@ while ~STOP %only runs if stop button is not pressed
 %         stepFlag=0;
 %         disp(['Packet sent, Lspeed = ' num2str(velL(LstepCount+1)) ', Rspeed = ' num2str(velR(RstepCount+1))])
 %     end
-    
+
 %     if (LstepCount>=N) || (RstepCount>=N)
 %         datlog.messages(end+1,:) = {'Reached the end of programmed speed profile, no further commands will be sent ', now};
 % %         log = ['Reached the end of programmed speed profile, no further commands will be sent ' num2str(clock)];
@@ -526,6 +530,7 @@ catch ME
 %     listbox{end+1}=log;
     disp('Error ocurred during the control loop, see datlog for details...');
 end
+
 %% Closing routine
 %End communications
 try
@@ -557,14 +562,14 @@ try %stopping the treadmill
     end
     %Check if treadmill stopped, if not, try again:
     pause(1)
-    fprintf(['Trying to close TM3. Date Time: ',datestr(now,'yyyy-mm-dd HH:MM:SS:FFF') '\n'])        
+    fprintf(['Trying to close TM3. Date Time: ',datestr(now,'yyyy-mm-dd HH:MM:SS:FFF') '\n'])
     [cur_speedR,cur_speedL,cur_incl] = readTreadmillPacket(t);
     stopped = cur_speedR==0 && cur_speedL==0;
     counter=0;
     while ~stopped && counter<5 %Try 5 times to stop the treadmill smoothly
         disp('Treadmill did not stop when requested. Trying again.')
         %smoothStop(t)
-        fprintf(['Trying to close TM4. Date Time: ',num2str(counter),datestr(now,'yyyy-mm-dd HH:MM:SS:FFF') '\n'])        
+        fprintf(['Trying to close TM4. Date Time: ',num2str(counter),datestr(now,'yyyy-mm-dd HH:MM:SS:FFF') '\n'])
         pause(1) %Give time to smoothStop to execute everything
         [cur_speedR,cur_speedL,cur_incl] = readTreadmillPacket(t)
         stopped = cur_speedR==0 && cur_speedL==0;
@@ -577,11 +582,11 @@ catch ME
     datlog.errormsgs{end+1} = 'Error stopping the treadmill';
     datlog.errormsgs{end+1} = ME;
 end
-    
+
 % pause(1)
 disp('closing comms');
 try
-    closeNexusIface(MyClient); %This was on before 
+    closeNexusIface(MyClient); %This was on before
 %      MyClient.Disconnect();
     closeTreadmillComm(t);
 %     keyboard
@@ -650,7 +655,7 @@ try
     lastTMTime = datlog.TreadmillCommands.read(end,4);
     fprintf(['\n\nTreadmill First Packet Read Time. Universal Time: ', num2str(firstTMTime), '. Date Time: ',datestr(firstTMTime,'yyyy-mm-dd HH:MM:SS:FFF') '\n'])
     fprintf(['Treadmill Last Packet Read Time. Universal Time: ', num2str(lastTMTime), '. Date Time: ',datestr(lastTMTime,'yyyy-mm-dd HH:MM:SS:FFF') '\n\n'])
-catch 
+catch
     fprintf('Unable to get TM packets start and end time')
 end
 
