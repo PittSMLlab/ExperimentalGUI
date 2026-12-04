@@ -3,7 +3,7 @@
 A near-real-time tool that shows the experimenter the most recent
 H-reflex M-wave amplitude per leg during a walking H-reflex session,
 so DS8R stimulation current can be adjusted to hold the M-wave within
-±10% of its calibration baseline. Built for **SpinalAdapt** (the only
+±25% of M-max of its calibration baseline (lower edge floored at 0). Built for **SpinalAdapt** (the only
 study currently using H-reflex measurements), but deliberately kept
 study-agnostic — living here, outside `studies/SpinalAdapt/`, rather
 than inside it — since other studies may adopt H-reflex measurement in
@@ -46,8 +46,8 @@ Subfolders" from the repo root, run once and saved); confirm
 | `+hreflexMonitor/hreflexSourceReplayC3D.m` | 1 | Loads a prior H-reflex trial C3D (via BTK) for replay validation. |
 | `+hreflexMonitor/mapHreflexAnalogChannels.m` | 1 | BTK-independent channel-mapping logic used by the loader above: EMG channels are named by sensor number in the C3D. The real field naming (confirmed on SABH02 `Trial03.c3d`) has TWO fields per sensor, `Sensor_<n>_EMG<n>` and `Sensor_<n>_IM_EMG<n>`; for every sensor checked in that file the plain `EMG<n>` field was completely flat (`std(Sensor_7_EMG7) = 0`) while `IM_EMG<n>` carried the real signal (`std(Sensor_7_IM_EMG7) ≈ 6e-5 V`) — the plain field appears to be an unpopulated placeholder in this export configuration, not real EMG. Both this mapping and `GenerateHreflexRecruitmentCurves.m` resolve a sensor's channel via the same `strfind(...,'EMG')` + trailing-digit parse and, because `IM_EMG<n>` iterates after `EMG<n>` in this file's field order, both end up selecting the live `IM_EMG<n>` field here (`relData(:,idxList) = relDataTemp`'s last-write-wins behavior in the offline script — inferred by reading that code, not executed, since it is external/out-of-repo and not something to run changes against). This has only been confirmed for this one file; it is not proven as a structural invariant across all SpinalAdapt sessions — see Real-Data Validation below. — the muscle assignment is session-specific placement metadata, not derivable from the file, so this mirrors `GenerateHreflexRecruitmentCurves`'s own sensor-order mapping (`emgSensorMap`, same default). Factored out so this mapping is unit-testable without BTK. |
 | `+hreflexMonitor/promptHreflexMuscle.m` | 1 | Shared "which muscle is the H-reflex channel" prompt (SOL default, MG/LG allowed) — used by the replay source now and, in a later phase, by the live source too. |
-| `+hreflexMonitor/promptHreflexBaseline.m` | 2 | Prompts for a leg's baseline M-wave amplitude (mV), read off that leg's walking-calibration recruitment curve, since no baseline is currently persisted by `GenerateHreflexRecruitmentCurves.m` for this tool to load automatically (see Flagged Upstream Item below). |
-| `+hreflexMonitor/computeMwaveTolerance.m` | 2 | Pure ±10% (default) tolerance-bound arithmetic around a baseline M-wave value. |
+| `+hreflexMonitor/promptHreflexBaseline.m` | 2 | Prompts for a leg's baseline M-wave amplitude and M-max (mV), read off that leg's walking-calibration recruitment curve, since neither is currently persisted by `GenerateHreflexRecruitmentCurves.m` for this tool to load automatically (see Flagged Upstream Item below). |
+| `+hreflexMonitor/computeMwaveTolerance.m` | 2 | Pure tolerance-bound arithmetic around a baseline M-wave value: half-width is a fraction of a reference amplitude (the baseline, ±10%, by default; the monitor uses ±25% of M-max), lower bound floored at 0. |
 | `+hreflexMonitor/generateSyntheticHreflexTrial.m` | 1 (test) | Hardware/BTK-free synthetic trial fixture for CI. |
 | `+hreflexMonitor/runHreflexMwaveMonitor.m` | 1-3 | Replay entry point: runs a recorded trial through the pipeline and the shared figure, one leg per call. |
 | `+hreflexMonitor/runHreflexMwaveMonitorLive.m` | 3 | Live entry point, one leg per MATLAB instance. Reads the stream, updates the figure, shows lost frames and delay, and saves its own log file when stopped. |
@@ -55,7 +55,7 @@ Subfolders" from the repo root, run once and saved); confirm
 | `+hreflexMonitor/assembleLiveChunk.m` | 3 | Turns a live frame into a contiguous chunk: NaN-pads lost frames and repeats the trigger to the EMG length. No SDK calls, so it is unit-tested. |
 | `+hreflexMonitor/trimMonitorBuffers.m` | 3 | Drops raw samples no pending stimulus needs, so per-frame buffer copies stay small on long live runs. |
 | `+hreflexMonitor/computeMwaveAlert.m` | 3 | Consecutive out-of-window rule (3 by default), with HIGH/LOW/MIXED direction. |
-| `+hreflexMonitor/createMonitorFigure.m`, `updateMonitorFigure.m` | 3 | Figure shared by replay and live: latest snippet with M-wave markers (top); M- and H-wave trends, baseline and ±10% bounds, alert, and status line (bottom). |
+| `+hreflexMonitor/createMonitorFigure.m`, `updateMonitorFigure.m` | 3 | Figure shared by replay and live: latest snippet with M-wave markers (top); M- and H-wave trends, baseline and tolerance bounds, alert, and status line (bottom). |
 | `testDetectStimArtifactOnline.m` | 1 (test) | Unit + online-vs-offline parity tests for the causal detector, including the negative-dominant artifact regression fixture (see Artifact Localization Rule below). |
 | `testHreflexMwaveMonitorReplay.m` | 1-2 (test) | Integration parity between the online pipeline and the offline `+Hreflex` batch pipeline, including the marker-index fix and a lab-only real-C3D replay test. |
 | `testMapHreflexAnalogChannels.m` | 1 (test) | BTK-free unit tests for the channel-mapping logic. |
@@ -147,11 +147,17 @@ hreflexMonitor.runHreflexMwaveMonitorLive('R', 1, 7);
 hreflexMonitor.runHreflexMwaveMonitorLive('L', 8, 13);
 ```
 
-Sensor numbers are session-specific. It prompts for the baseline M-wave
-unless `'baselineMwaveMv'` is passed. Close the figure or press Ctrl+C to
+Sensor numbers are session-specific. It prompts for each leg's baseline
+M-wave and M-max unless both `'baselineMwaveMv'` and `'mMaxMv'` are
+passed. Close the figure or press Ctrl+C to
 stop; either way it disconnects, prints a summary, and saves
 `HreflexMonitorLive_<leg>_<timestamp>.mat` (variable `monitorLog`).
 
+- **Window:** the baseline M-wave ± 25% of M-max
+  (`'toleranceFractionOfMmax'`, default 0.25), with the lower edge
+  floored at 0. SpinalAdapt targets about 10-20% of M-max, so the lower
+  edge is usually 0 and in practice only HIGH alerts can fire; this was
+  the study lead's choice (2026-12-04).
 - **Alert:** the figure turns pale red and the title reports the
   direction when the M-wave is out of window for 3 stimuli in a row.
 - **Invalid stimuli:** a stimulus touching a lost frame is counted, never
@@ -201,8 +207,8 @@ stored at 2 kHz in the C3D by repeating samples.
   same trial.
 - `promptHreflexMuscle.m` and `promptHreflexBaseline.m`'s interactive
   dialogs (`listdlg`, `inputdlg`) are untested interactively (every
-  automated test passes `muscle`/`baselineMwaveMv` explicitly to
-  bypass them).
+  automated test passes `muscle`/`baselineMwaveMv`/`mMaxMv` explicitly
+  to bypass them).
 
 ## Validate With
 
@@ -224,8 +230,8 @@ Validation above for a worked example.
 ## Flagged Upstream Item (Not Built Here)
 
 `GenerateHreflexRecruitmentCurves.m` (labTools) does not currently
-persist a per-leg baseline M-wave value anywhere a downstream tool
-could load automatically — `promptHreflexBaseline.m` above asks the
+persist a per-leg baseline M-wave value or M-max anywhere a downstream
+tool could load automatically — `promptHreflexBaseline.m` above asks the
 experimenter to type it in instead. Having that script (or a small new
 `+Hreflex` function) persist an `<id>HreflexBaseline.mat` upstream in
 labTools would let this tool load the baseline instead of prompting;

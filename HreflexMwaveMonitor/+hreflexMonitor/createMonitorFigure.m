@@ -4,10 +4,10 @@ function handles = createMonitorFigure(leg, muscle, baselineMwaveMv, bounds)
 %   Plotted objects are created once here and updated in place by
 % UPDATEMONITORFIGURE, never replotted, to keep per-update work bounded.
 %
-%   +-10% BOUNDS ARE NOT DRAWN ON THE SNIPPET AXES: M-wave amplitude is a
-% peak-to-peak difference (mV), not a raw EMG voltage (V) sample, so a
-% horizontal line at "baseline +- 10%" would not correspond to anything
-% on that trace. The bounds live on the trend axes, whose y-axis IS
+%   TOLERANCE BOUNDS ARE NOT DRAWN ON THE SNIPPET AXES: M-wave amplitude
+% is a peak-to-peak difference (mV), not a raw EMG voltage (V) sample, so
+% a horizontal line at a bound would not correspond to anything on that
+% trace. The bounds live on the trend axes, whose y-axis IS
 % amplitude.
 %
 % Inputs:
