@@ -53,6 +53,14 @@
 % scaling dependent, typically volts for Trigno). Axes are labelled
 % "EMG (units)".
 %
+% Inputs:
+%   None (settings are the cfg block below; the leg, save folder,
+%   and sensor numbers are asked for by dialog)
+%
+% Outputs:
+%   None (leaves trials, session, and figMap in the base workspace;
+%   see FILES WRITTEN above)
+%
 % Toolbox Dependencies:
 %   Signal Processing Toolbox (optional; without it the display falls
 %   back to DC removal only and warns)
@@ -148,7 +156,11 @@ function [trials, session, figMap] = runMappingSession(cfg)
 %   figMap  - struct of site figure handles, one field per site plotted
 %
 % Toolbox Dependencies:
-%   None
+%   Signal Processing Toolbox (optional, through DESIGNBANDPASS and
+%   FILTEMG)
+%   External: Vicon DataStream SDK (.NET), Digitimer DS8R software
+%
+% See also HREFLEXMAPPINGTOOL, CAPTUREONESTIM, LOGTRIAL.
 
 fsTolFrac = 0.05;  % warn if the measured EMG rate is >5% off nominal
 
@@ -352,6 +364,8 @@ function viconClient = connectVicon(cfg)
 %
 % Toolbox Dependencies:
 %   None (external: Vicon DataStream SDK .NET assembly)
+%
+% See also RUNMAPPINGSESSION, SAFEDISCONNECT.
 
 connectTimeoutS = 30;    % give up connecting after this long (s)
 connectRetryS   = 0.05;  % pause between connection attempts (s)
@@ -398,6 +412,9 @@ end
 function safeDisconnect(viconClient)
 %SAFEDISCONNECT Disconnect from Vicon, ignoring teardown errors.
 %
+%   Runs from an onCleanup handler, so errors are swallowed
+% rather than allowed to interrupt teardown.
+%
 % Inputs:
 %   viconClient - ViconDataStreamSDK.DotNET.Client, or []
 %
@@ -406,6 +423,8 @@ function safeDisconnect(viconClient)
 %
 % Toolbox Dependencies:
 %   None (external: Vicon DataStream SDK .NET assembly)
+%
+% See also CONNECTVICON.
 
 try
     if ~isempty(viconClient) && viconClient.IsConnected().Connected
@@ -440,6 +459,8 @@ function stim = connectDS8R(cfg)
 %
 % Toolbox Dependencies:
 %   None (external: Digitimer DS8R software COM server)
+%
+% See also SETSTIM, FIRESTIM, SAFESTIM.
 
 inventoryTimeoutS = 5;    % wait this long for the device inventory (s)
 inventoryPollS    = 0.1;  % pause between inventory polls (s)
@@ -501,6 +522,9 @@ end
 function [demandUa, demandMa] = clampDemand(demandInMa, cfg)
 %CLAMPDEMAND Apply the software current cap and DS8R resolution.
 %
+%   Limits the request to [0, cfg.maxDemandMa], then rounds it to
+% the nearest step of the DS8R's demand resolution.
+%
 % Inputs:
 %   demandInMa - requested stimulus current (mA)
 %   cfg        - configuration struct (maxDemandMa)
@@ -511,6 +535,8 @@ function [demandUa, demandMa] = clampDemand(demandInMa, cfg)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also SETSTIM, RUNMAPPINGSESSION.
 
 demandResUa = 100;  % DS8R demand resolution (uA)
 
@@ -537,6 +563,8 @@ function setStim(stim, cfg, demandUa)
 %
 % Toolbox Dependencies:
 %   None (external: Digitimer DS8R software COM server)
+%
+% See also CONNECTDS8R, CLAMPDEMAND, FIRESTIM.
 
 apiMinLimitUa = 100000;  % lowest DemandLimit the DS8R API accepts (uA)
 
@@ -566,6 +594,9 @@ end
 function fireStim(stim)
 %FIRESTIM Trigger one immediate pulse with the device's current state.
 %
+%   Reads a fresh device state and invokes its Trigger method.
+% SETSTIM must already have set the current and enabled output.
+%
 % Inputs:
 %   stim - struct from CONNECTDS8R
 %
@@ -574,6 +605,8 @@ function fireStim(stim)
 %
 % Toolbox Dependencies:
 %   None (external: Digitimer DS8R software COM server)
+%
+% See also SETSTIM, CAPTUREONESTIM.
 
 col = stim.controller.GetState;
 st  = col.Items(0);
@@ -593,6 +626,8 @@ function safeDisableOutput(stim)
 %
 % Toolbox Dependencies:
 %   None (external: Digitimer DS8R software COM server)
+%
+% See also SAFESTIM, SETSTIM.
 
 if isempty(stim)
     return;
@@ -619,6 +654,8 @@ function safeStim(stim)
 %
 % Toolbox Dependencies:
 %   None (external: Digitimer DS8R software COM server)
+%
+% See also CONNECTDS8R, SAFEDISABLEOUTPUT.
 
 if isempty(stim)
     return;
@@ -648,6 +685,8 @@ function saveDir = ensureNLFolder(leg)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also RUNMAPPINGSESSION, SAVECENTERFIGURE.
 
 saveDir    = '';
 folderName = sprintf('%sNerveLocalization', leg);
@@ -686,6 +725,8 @@ function baseName = saveCenterFigure(fig, saveDir, demandMa)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also ENSURENLFOLDER, LOGTRIAL.
 
 pngDpi = 150;  % PNG resolution (dpi), legible but small on disk
 
@@ -729,6 +770,8 @@ function session = buildSession(sessionTag, fs, ch, cfg, saveDir, leg)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also LOGTRIAL, EMPTYTRIALS.
 
 session = struct();
 session.SessionStart  = sessionTag;
@@ -762,6 +805,8 @@ function trials = emptyTrials()
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also LOGTRIAL.
 
 fieldNames = {'Trial', 'Timestamp', 'Leg', 'Site', 'Current_mA', ...
     'PulseWidth_us', 'Fs_Hz', 'ArtifactToM_ms', 'ArtifactToH_ms', ...
@@ -800,6 +845,8 @@ function trials = logTrial(trials, csvPath, matPath, session, ...
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also EMPTYTRIALS, BUILDSESSION, VALORNAN.
 
 nTrial = numel(trials) + 1;
 rec = struct();
@@ -859,6 +906,9 @@ end
 function out = valOrNaN(val)
 %VALORNAN Return VAL, or NaN if it is empty.
 %
+%   Keeps a numeric trial field scalar when the cfg setting behind
+% it is left [] (device default).
+%
 % Inputs:
 %   val - any value, possibly []
 %
@@ -867,6 +917,8 @@ function out = valOrNaN(val)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also LOGTRIAL.
 
 if isempty(val)
     out = NaN;
@@ -884,6 +936,9 @@ end
 function [x, y] = topRightBox(cfg, width, height)
 %TOPRIGHTBOX Bottom-left pixel origin for a top-right-anchored window.
 %
+%   Used to place every dialog where it cannot cover the Center
+% plot.
+%
 % Inputs:
 %   cfg    - configuration struct (dialogMarginPx)
 %   width  - window width (px)
@@ -895,6 +950,8 @@ function [x, y] = topRightBox(cfg, width, height)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also INPUTDIALOGTR, CHOICEDIALOGTR, WAITBOXTR.
 
 screen = get(0, 'ScreenSize');
 x = max(screen(3) - width - cfg.dialogMarginPx, 1);
@@ -921,6 +978,8 @@ function [vals, ok] = inputDialogTR(cfg, prompts, titleStr, defaults)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also CHOICEDIALOGTR, TOPRIGHTBOX.
 
 dlgW     = 340;  % dialog width (px)
 rowH     = 50;   % height per prompt + field row (px)
@@ -981,11 +1040,40 @@ end
 
     function onKey(evt)
     %ONKEY Remember the last key pressed in a field.
+    %
+    %   ONEDITDONE uses it to tell Enter from a loss of focus.
+    %
+    % Inputs:
+    %   evt - KeyPressFcn event data (Key)
+    %
+    % Outputs:
+    %   None (sets lastKey in INPUTDIALOGTR)
+    %
+    % Toolbox Dependencies:
+    %   None
+    %
+    % See also ONEDITDONE, INPUTDIALOGTR.
+
     lastKey = evt.Key;
     end
 
     function onEditDone()
     %ONEDITDONE Submit only when Enter (not focus loss) ended the edit.
+    %
+    %   Callback of each edit field, which MATLAB also fires when the
+    % field loses focus.
+    %
+    % Inputs:
+    %   None
+    %
+    % Outputs:
+    %   None (calls ONOK after Enter)
+    %
+    % Toolbox Dependencies:
+    %   None
+    %
+    % See also ONKEY, ONOK.
+
     if any(strcmp(lastKey, {'return', 'enter'}))
         onOK();
     end
@@ -993,6 +1081,20 @@ end
 
     function onOK()
     %ONOK Collect the field values and close the dialog as OK.
+    %
+    %   Runs from the OK button or from ONEDITDONE.
+    %
+    % Inputs:
+    %   None
+    %
+    % Outputs:
+    %   None (sets vals and ok in INPUTDIALOGTR and resumes it)
+    %
+    % Toolbox Dependencies:
+    %   None
+    %
+    % See also ONCANCEL, INPUTDIALOGTR.
+
     for kk = 1:nFields
         vals{kk} = get(edits(kk), 'String');
     end
@@ -1002,6 +1104,20 @@ end
 
     function onCancel()
     %ONCANCEL Close the dialog as cancelled.
+    %
+    %   Runs from the Cancel button or the window close request.
+    %
+    % Inputs:
+    %   None
+    %
+    % Outputs:
+    %   None (clears ok in INPUTDIALOGTR and resumes it)
+    %
+    % Toolbox Dependencies:
+    %   None
+    %
+    % See also ONOK, INPUTDIALOGTR.
+
     ok = false;
     uiresume(fig);
     end
@@ -1025,6 +1141,8 @@ function choice = choiceDialogTR(cfg, prompt, titleStr, options)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also INPUTDIALOGTR, TOPRIGHTBOX.
 
 dlgW      = 300;  % dialog width (px)
 btnH      = 30;   % button height (px)
@@ -1070,12 +1188,40 @@ end
 
     function onPick(picked)
     %ONPICK Record the chosen option and close the dialog.
+    %
+    %   Callback of each option button.
+    %
+    % Inputs:
+    %   picked - the clicked button's label
+    %
+    % Outputs:
+    %   None (sets choice in CHOICEDIALOGTR and resumes it)
+    %
+    % Toolbox Dependencies:
+    %   None
+    %
+    % See also ONCLOSE, CHOICEDIALOGTR.
+
     choice = picked;
     uiresume(fig);
     end
 
     function onClose()
     %ONCLOSE Close the dialog as cancelled.
+    %
+    %   Window close request of the choice dialog.
+    %
+    % Inputs:
+    %   None
+    %
+    % Outputs:
+    %   None (sets choice to '' in CHOICEDIALOGTR and resumes it)
+    %
+    % Toolbox Dependencies:
+    %   None
+    %
+    % See also ONPICK, CHOICEDIALOGTR.
+
     choice = '';
     uiresume(fig);
     end
@@ -1096,6 +1242,8 @@ function waitBox = waitBoxTR(cfg, msg)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also CAPTUREONESTIM, TOPRIGHTBOX.
 
 dlgW     = 330;  % window width (px)
 btnAreaH = 44;   % space reserved for the Cancel button row (px)
@@ -1131,6 +1279,9 @@ end
 function rate = getFrameRate(viconClient)
 %GETFRAMERATE Vicon camera frame rate, with a fallback if unreported.
 %
+%   Falls back to the nominal lab rate when the server reports a
+% rate of zero or less.
+%
 % Inputs:
 %   viconClient - connected ViconDataStreamSDK.DotNET.Client
 %
@@ -1139,6 +1290,8 @@ function rate = getFrameRate(viconClient)
 %
 % Toolbox Dependencies:
 %   None (external: Vicon DataStream SDK .NET assembly)
+%
+% See also MEASURERATE.
 
 fallbackRateHz = 100;  % nominal lab Vicon camera rate (Hz)
 
@@ -1166,6 +1319,8 @@ function fs = measureRate(viconClient, cfg, ch)
 %
 % Toolbox Dependencies:
 %   None (external: Vicon DataStream SDK .NET assembly)
+%
+% See also WAITFORDEVICES, GETFRAMERATE.
 
 deviceTimeoutS  = 15;    % wait this long for any device to appear (s)
 channelTimeoutS = 10;    % then this long for the TA channel (s)
@@ -1199,6 +1354,10 @@ end
 function waitForDevices(viconClient, timeoutS)
 %WAITFORDEVICES Pull frames until the server reports a device.
 %
+%   The first successful frames after connecting often carry no
+% device metadata, so channels cannot be queried until a device
+% is listed.
+%
 % Inputs:
 %   viconClient - connected ViconDataStreamSDK.DotNET.Client
 %   timeoutS    - give up (with an error) after this long (s)
@@ -1208,6 +1367,8 @@ function waitForDevices(viconClient, timeoutS)
 %
 % Toolbox Dependencies:
 %   None (external: Vicon DataStream SDK .NET assembly)
+%
+% See also MEASURERATE.
 
 pollS = 0.02;  % pause between frame polls (s)
 
@@ -1237,6 +1398,9 @@ function vals = getChannelSamples(viconClient, device, output, comp, ...
     nSub)
 %GETCHANNELSAMPLES One channel's sub-samples from the current frame.
 %
+%   Reads each sub-sample of the frame most recently pulled with
+% GetFrame, using the SDK's zero-based sub-sample index.
+%
 % Inputs:
 %   viconClient - connected ViconDataStreamSDK.DotNET.Client
 %   device      - Vicon device name
@@ -1249,6 +1413,8 @@ function vals = getChannelSamples(viconClient, device, output, comp, ...
 %
 % Toolbox Dependencies:
 %   None (external: Vicon DataStream SDK .NET assembly)
+%
+% See also CAPTUREONESTIM.
 
 vals = zeros(nSub, 1);
 for sub = 0:nSub - 1
@@ -1290,6 +1456,8 @@ function cap = captureOneStim(viconClient, ch, cfg, fs, site, triggerFcn)
 %
 % Toolbox Dependencies:
 %   None (external: Vicon DataStream SDK .NET assembly)
+%
+% See also GETCHANNELSAMPLES, WAITBOXTR, PROCESSTRACE.
 
 madToSigma = 1.4826;  % MAD -> sigma for Gaussian noise
 
@@ -1448,6 +1616,9 @@ end
 function bp = designBandpass(fs, cfg)
 %DESIGNBANDPASS Butterworth band-pass coefficients for display.
 %
+%   Normalized cutoffs are clipped to lie inside (0, 1), so a
+% cfg.bpBand near DC or Nyquist stays valid.
+%
 % Inputs:
 %   fs  - EMG rate (Hz)
 %   cfg - configuration struct (bpBand, bpOrder)
@@ -1458,6 +1629,8 @@ function bp = designBandpass(fs, cfg)
 %
 % Toolbox Dependencies:
 %   Signal Processing Toolbox (optional)
+%
+% See also FILTEMG.
 
 wnMin = 1e-4;   % keep normalized cutoffs strictly inside (0, 1) for
 wnMax = 0.999;  % BUTTER, even if bpBand is set near DC or Nyquist
@@ -1478,6 +1651,9 @@ end
 function filtered = filtEMG(raw, bp)
 %FILTEMG Zero-phase band-pass EMG, or DC removal if no filter.
 %
+%   Filtering runs forward and backward (no phase shift), so peak
+% latencies are not delayed.
+%
 % Inputs:
 %   raw - EMG column vector
 %   bp  - struct from DESIGNBANDPASS, or []
@@ -1487,6 +1663,8 @@ function filtered = filtEMG(raw, bp)
 %
 % Toolbox Dependencies:
 %   Signal Processing Toolbox (when BP is not empty)
+%
+% See also DESIGNBANDPASS, PROCESSTRACE.
 
 if isempty(bp)
     filtered = raw - mean(raw);  % fallback: DC removal only
@@ -1515,6 +1693,8 @@ function trace = processTrace(cap, cfg, bp)
 %
 % Toolbox Dependencies:
 %   Signal Processing Toolbox (when BP is not empty)
+%
+% See also FILTEMG, PEAKINWINDOW, PLOTSITE.
 
 noiseEndMs = -1;  % pre-stimulus noise window ends 1 ms before artifact
 
@@ -1553,6 +1733,9 @@ end
 function pk = peakInWindow(sig, t, winMs)
 %PEAKINWINDOW Largest absolute deflection and p2p within a window.
 %
+%   The peak is the sample of largest absolute value in the
+% window, so its value may be positive or negative.
+%
 % Inputs:
 %   sig   - signal column vector
 %   t     - time vector (ms), same size as SIG
@@ -1564,6 +1747,8 @@ function pk = peakInWindow(sig, t, winMs)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also PROCESSTRACE.
 
 idx = find(t >= winMs(1) & t <= winMs(2));
 seg = sig(idx);
@@ -1592,6 +1777,8 @@ function pos = sitePositions(cfg)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also ENSUREFIGURE.
 
 marginFrac = 0.02;  % screen-edge margin, fraction of the short side
 
@@ -1616,6 +1803,9 @@ end
 function fig = ensureFigure(figMap, site, posPix)
 %ENSUREFIGURE Reuse this site's figure, or create it at its position.
 %
+%   Reusing an open figure keeps any position the experimenter has
+% moved it to.
+%
 % Inputs:
 %   figMap - struct of existing site figure handles
 %   site   - stimulation site name
@@ -1626,6 +1816,8 @@ function fig = ensureFigure(figMap, site, posPix)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also SITEPOSITIONS.
 
 if isfield(figMap, site) && ishandle(figMap.(site))
     fig = figMap.(site);
@@ -1641,6 +1833,9 @@ end
 function showArmed(fig, site)
 %SHOWARMED Show an "armed, waiting for stimulation" placeholder.
 %
+%   Replaces the figure's contents, so a trace from an earlier
+% trial is not mistaken for the new one.
+%
 % Inputs:
 %   fig  - site figure handle
 %   site - stimulation site name
@@ -1650,6 +1845,8 @@ function showArmed(fig, site)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also SHOWABORTED, ENSUREFIGURE.
 
 clf(fig);
 ax = axes('Parent', fig);
@@ -1663,6 +1860,9 @@ end
 function showAborted(fig, site)
 %SHOWABORTED Show a "capture cancelled / timed out" placeholder.
 %
+%   Replaces the "armed" placeholder when no window was captured.
+% Does nothing if the figure has been closed.
+%
 % Inputs:
 %   fig  - site figure handle
 %   site - stimulation site name
@@ -1672,6 +1872,8 @@ function showAborted(fig, site)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also SHOWARMED.
 
 if ~ishandle(fig)
     return;
@@ -1705,6 +1907,8 @@ function plotSite(fig, site, trace, cfg)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also PROCESSTRACE, VLINE, SHADEWINDOW.
 
 yPadFrac   = 0.25;  % Soleus y-limit padding, fraction of data range,
                     % leaving room for the latency annotation
@@ -1798,6 +2002,7 @@ function vline(ax, x, yl, color)
 %VLINE Version-safe vertical line.
 %
 %   Avoids XLINE's axes-target syntax, which R2021a does not support.
+% TODO: confirm (R2024a help lists XLINE(AX, ...))
 %
 % Inputs:
 %   ax    - target axes
@@ -1810,6 +2015,8 @@ function vline(ax, x, yl, color)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also PLOTSITE.
 
 line(ax, [x x], yl, 'Color', color, 'LineWidth', 1, ...
     'HandleVisibility', 'Off');
@@ -1817,6 +2024,9 @@ end
 
 function shadeWindow(ax, winMs, color, yl)
 %SHADEWINDOW Shade a time window behind the axes' traces.
+%
+%   Marks a peak search window with a translucent patch moved to
+% the bottom of the drawing order.
 %
 % Inputs:
 %   ax    - target axes
@@ -1829,6 +2039,8 @@ function shadeWindow(ax, winMs, color, yl)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also PLOTSITE.
 
 faceAlpha = 0.6;  % keep the trace legible through the shading
 
@@ -1843,6 +2055,8 @@ end
 function str = latStr(latMs)
 %LATSTR Format a latency (ms) for display, or 'n/a' if NaN.
 %
+%   A NaN latency means it was not computed (no M-wave present).
+%
 % Inputs:
 %   latMs - latency (ms), possibly NaN
 %
@@ -1851,6 +2065,8 @@ function str = latStr(latMs)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also ISTR, PLOTSITE.
 
 if isnan(latMs)
     str = 'n/a';
@@ -1862,6 +2078,9 @@ end
 function str = iStr(demandMa)
 %ISTR Format a stimulus current (mA) for display, or 'n/a' if NaN.
 %
+%   NaN marks manual triggering, where the current is unknown to
+% the tool.
+%
 % Inputs:
 %   demandMa - stimulus current (mA), possibly NaN
 %
@@ -1870,6 +2089,8 @@ function str = iStr(demandMa)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also LATSTR, RUNMAPPINGSESSION.
 
 if isnan(demandMa)
     str = 'n/a';
@@ -1881,6 +2102,8 @@ end
 function str = pwStr(cfg)
 %PWSTR Format the configured pulse width for display.
 %
+%   Used in the stimulation confirmation dialog.
+%
 % Inputs:
 %   cfg - configuration struct (pulseWidthUs)
 %
@@ -1889,6 +2112,8 @@ function str = pwStr(cfg)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also RUNMAPPINGSESSION.
 
 if isempty(cfg.pulseWidthUs)
     str = '(device setting)';
@@ -1912,6 +2137,8 @@ function out = iff(cond, valTrue, valFalse)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also PROCESSTRACE, PLOTSITE, LOGTRIAL.
 
 if cond
     out = valTrue;

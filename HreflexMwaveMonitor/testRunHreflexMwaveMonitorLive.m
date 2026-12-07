@@ -25,63 +25,139 @@ tests = functiontests(localfunctions);
 end
 
 function testAbortSavesLogAndClosesSource(testCase)
-%TESTABORTSAVESLOGANDCLOSESSOURCE An interrupted run still disconnects
-%and saves its log. This failed when the cleanup used nested-function
-%variables, which MATLAB had already destroyed when onCleanup fired.
-trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
-[source,control] = buildFakeSource(trial,[]);
+%TESTABORTSAVESLOGANDCLOSESSOURCE Cleanup runs on abort.
+%
+%   An interrupted run still disconnects and saves its log. Regression case:
+% cleanup data held in nested-function variables is destroyed before
+% onCleanup fires.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies:
+%   None (external: labTools +Hreflex namespace)
+%
+% See also RUNHREFLEXMWAVEMONITORLIVE.
+
+trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim', 5);
+[source, control] = buildFakeSource(trial, []);
 outDir = setUpRun(testCase);
 
-runUntilSourceEnds(testCase,source,outDir);
+runUntilSourceEnds(testCase, source, outDir);
 
-verifyTrue(testCase,control('isClosed'));
-monitorLog = loadOnlyLog(testCase,outDir);
-verifyEqual(testCase,monitorLog.leg,'R');
-verifyEqual(testCase,monitorLog.sourceState.numLostFrames,0);
+verifyTrue(testCase, control('isClosed'));
+monitorLog = loadOnlyLog(testCase, outDir);
+verifyEqual(testCase, monitorLog.leg, 'R');
+verifyEqual(testCase, monitorLog.sourceState.numLostFrames, 0);
 
 end
 
 function testLiveAmplitudesMatchChunkedReplay(testCase)
-%TESTLIVEAMPLITUDESMATCHCHUNKEDREPLAY With no lost frames, and the trigger
-%read once per frame as it is live, the loop logs the same amplitudes as
-%running the full trigger through STEPHREFLEXMONITOR.
-trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
-[source,~] = buildFakeSource(trial,[]);
+%TESTLIVEAMPLITUDESMATCHCHUNKEDREPLAY Parity.
+%
+%   With no lost frames, and the trigger read once per frame as it is live,
+% the loop logs the same amplitudes as running the full trigger through
+% STEPHREFLEXMONITOR.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies:
+%   None (external: labTools +Hreflex namespace)
+%
+% See also RUNHREFLEXMWAVEMONITORLIVE, STEPHREFLEXMONITOR.
+
+numPerFrame = 20;     % EMG samples per fake 100 Hz frame
+absTol      = 1e-9;   % mV; live vs replay round-off allowance
+
+trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim', 5);
+[source, ~] = buildFakeSource(trial, []);
 outDir = setUpRun(testCase);
 
-runUntilSourceEnds(testCase,source,outDir);
+runUntilSourceEnds(testCase, source, outDir);
 
-monitorLog = loadOnlyLog(testCase,outDir);
+monitorLog = loadOnlyLog(testCase, outDir);
 state = [];
-for startInd = 1:20:numel(trial.trigR) - 19
-    endInd = startInd + 19;
+for startInd = 1:numPerFrame:numel(trial.trigR) - numPerFrame + 1
+    endInd = startInd + numPerFrame - 1;
     chunk.times = trial.times(startInd:endInd);
     chunk.trig  = trial.trigR(startInd:endInd);
     chunk.tap   = trial.tapR(startInd:endInd);
     chunk.h     = trial.hR(startInd:endInd);
-    state = hreflexMonitor.stepHreflexMonitor(state,chunk,'SOL',1);
+    state = hreflexMonitor.stepHreflexMonitor(state, chunk, 'SOL', 1);
 end
-verifyEqual(testCase,size(monitorLog.amps,1),5);
-verifyEqual(testCase,monitorLog.amps,state.amps,'AbsTol',1e-9);
-verifyEqual(testCase,numel(monitorLog.stimDelayS),5);
+verifyEqual(testCase, size(monitorLog.amps, 1), 5);
+verifyEqual(testCase, monitorLog.amps, state.amps, 'AbsTol', absTol);
+verifyEqual(testCase, numel(monitorLog.stimDelayS), 5);
 
 end
 
 function testLostFramesMarkOnlyTheAffectedStimulusInvalid(testCase)
-%TESTLOSTFRAMESMARKONLYTHEAFFECTEDSTIMULUSINVALID A frame lost during one
-%stimulus's snippet leaves that stimulus invalid, and the rest logged.
-trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim',5);
+%TESTLOSTFRAMESMARKONLYTHEAFFECTEDSTIMULUSINVALID Frame loss.
+%
+%   A frame lost during one stimulus's snippet leaves that stimulus invalid,
+% and the rest logged.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies:
+%   None (external: labTools +Hreflex namespace)
+%
+% See also RUNHREFLEXMWAVEMONITORLIVE, ASSEMBLELIVECHUNK.
+
+framePeriodS = 0.01;   % s; one 100 Hz frame
+
+trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim', 5);
 onset = trial.onsetTimesR(2);
-frameToLose = floor((onset + 0.020) / 0.01) + 1;
-[source,~] = buildFakeSource(trial,frameToLose);
+frameToLose = floor((onset + 0.020) / framePeriodS) + 1;
+[source, ~] = buildFakeSource(trial, frameToLose);
 outDir = setUpRun(testCase);
 
-runUntilSourceEnds(testCase,source,outDir);
+runUntilSourceEnds(testCase, source, outDir);
 
-monitorLog = loadOnlyLog(testCase,outDir);
-verifyEqual(testCase,monitorLog.sourceState.numLostFrames,1);
-verifyEqual(testCase,size(monitorLog.amps,1),4);
-verifyEqual(testCase,monitorLog.invalidOnsetTimes,onset,'AbsTol',0.02);
+monitorLog = loadOnlyLog(testCase, outDir);
+verifyEqual(testCase, monitorLog.sourceState.numLostFrames, 1);
+verifyEqual(testCase, size(monitorLog.amps, 1), 4);
+verifyEqual(testCase, monitorLog.invalidOnsetTimes, onset, 'AbsTol', 0.02);
+
+end
+
+function testCreatesMissingOutputDir(testCase)
+%TESTCREATESMISSINGOUTPUTDIR A missing log folder is created.
+%
+%   The log is saved from onCleanup, where a failed save is only a
+% warning, so the monitor must create a missing outputDir up front.
+%
+% Inputs:
+%   testCase - function-based test case
+%
+% Outputs:
+%   None
+%
+% Toolbox Dependencies:
+%   None (external: labTools +Hreflex namespace)
+%
+% See also RUNHREFLEXMWAVEMONITORLIVE.
+
+trial = hreflexMonitor.generateSyntheticHreflexTrial('numStim', 2);
+[source, ~] = buildFakeSource(trial, []);
+missingDir = fullfile(setUpRun(testCase), 'missing', 'logs');
+assertFalse(testCase, isfolder(missingDir));
+
+runUntilSourceEnds(testCase, source, missingDir);
+
+monitorLog = loadOnlyLog(testCase, missingDir);
+verifyEqual(testCase, monitorLog.leg, 'R');
 
 end
 
@@ -98,16 +174,18 @@ function outDir = setUpRun(testCase)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also RUNUNTILSOURCEENDS.
 
 outDir = tempname;
 mkdir(outDir);
-testCase.addTeardown(@() rmdir(outDir,'s'));
-testCase.addTeardown(@() delete(findall(0,'Type','figure', ...
-    'Name','H-Reflex M-Wave Monitor (R, SOL)')));
+testCase.addTeardown(@() rmdir(outDir, 's'));
+testCase.addTeardown(@() delete(findall(0, 'Type', 'figure', ...
+    'Name', 'H-Reflex M-Wave Monitor (R, SOL)')));
 
 end
 
-function runUntilSourceEnds(testCase,source,outDir)
+function runUntilSourceEnds(testCase, source, outDir)
 %RUNUNTILSOURCEENDS Run the monitor until the fake source errors out.
 %
 % Inputs:
@@ -119,16 +197,18 @@ function runUntilSourceEnds(testCase,source,outDir)
 %   None
 %
 % Toolbox Dependencies:
-%   None
+%   None (external: labTools +Hreflex namespace)
+%
+% See also RUNHREFLEXMWAVEMONITORLIVE.
 
-verifyError(testCase,@() hreflexMonitor.runHreflexMwaveMonitorLive( ...
-    'R',1,2,'baselineMwaveMv',1,'mMaxMv',4,'outputDir',outDir, ...
-    'source',source), ...
+verifyError(testCase, @() hreflexMonitor.runHreflexMwaveMonitorLive( ...
+    'R', 1, 2, 'baselineMwaveMv', 1, 'mMaxMv', 4, 'outputDir', outDir, ...
+    'source', source), ...
     'testRunHreflexMwaveMonitorLive:endOfData');
 
 end
 
-function monitorLog = loadOnlyLog(testCase,outDir)
+function monitorLog = loadOnlyLog(testCase, outDir)
 %LOADONLYLOG Load the single log file a run should have saved.
 %
 % Inputs:
@@ -140,15 +220,17 @@ function monitorLog = loadOnlyLog(testCase,outDir)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also RUNHREFLEXMWAVEMONITORLIVE.
 
-logFiles = dir(fullfile(outDir,'HreflexMonitorLive_R_*.mat'));
-assertEqual(testCase,numel(logFiles),1);
-loaded = load(fullfile(outDir,logFiles(1).name),'monitorLog');
+logFiles = dir(fullfile(outDir, 'HreflexMonitorLive_R_*.mat'));
+assertEqual(testCase, numel(logFiles), 1);
+loaded = load(fullfile(outDir, logFiles(1).name), 'monitorLog');
 monitorLog = loaded.monitorLog;
 
 end
 
-function [source,control] = buildFakeSource(trial,framesToLose)
+function [source, control] = buildFakeSource(trial, framesToLose)
 %BUILDFAKESOURCE Build a source that replays a trial's right leg by frame.
 %
 % Inputs:
@@ -161,20 +243,24 @@ function [source,control] = buildFakeSource(trial,framesToLose)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also READFAKEFRAME, MARKCLOSED.
 
 control = containers.Map();
 control('nextFrame') = 1;
 control('isClosed')  = false;
 
 source.period    = trial.period;
-source.readFrame = @() readFakeFrame(trial,framesToLose,control);
+source.readFrame = @() readFakeFrame(trial, framesToLose, control);
 source.close     = @() markClosed(control);
 
 end
 
-function [hasFrame,frame] = readFakeFrame(trial,framesToLose,control)
-%READFAKEFRAME Return the next frame, reading the trigger once per frame
-%as HREFLEXSOURCEDATASTREAM does, then error when the trial runs out.
+function [hasFrame, frame] = readFakeFrame(trial, framesToLose, control)
+%READFAKEFRAME Return the next fake frame.
+%
+%   Reads the trigger once per frame, as HREFLEXSOURCEDATASTREAM does, and
+% errors when the trial runs out.
 %
 % Inputs:
 %   trial        - struct from GENERATESYNTHETICHREFLEXTRIAL
@@ -187,10 +273,12 @@ function [hasFrame,frame] = readFakeFrame(trial,framesToLose,control)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also BUILDFAKESOURCE.
 
-numPerFrame = 20;
+numPerFrame = 20;   % EMG samples per frame
 frameNum = control('nextFrame');
-while ismember(frameNum,framesToLose)
+while ismember(frameNum, framesToLose)
     frameNum = frameNum + 1;
 end
 control('nextFrame') = frameNum + 1;
@@ -220,6 +308,8 @@ function markClosed(control)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also BUILDFAKESOURCE.
 
 control('isClosed') = true;
 

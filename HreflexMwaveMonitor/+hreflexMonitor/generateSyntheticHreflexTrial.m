@@ -1,27 +1,16 @@
 function trial = generateSyntheticHreflexTrial(options)
-%GENERATESYNTHETICHREFLEXTRIAL Build a synthetic H-reflex trial fixture
-%for hardware-free unit/parity testing.
+%GENERATESYNTHETICHREFLEXTRIAL Build a synthetic H-reflex trial fixture.
 %
-%   Produces a TRIAL struct in the same shape HREFLEXSOURCEREPLAYC3D
-%   returns (period, times, trigR/L, tapR/L, hR/L, muscle), plus
-%   ground-truth onset times, WITHOUT requiring BTK or a real C3D file.
-%   Used by TESTDETECTSTIMARTIFACTONLINE and
-%   TESTHREFLEXMWAVEMONITORREPLAY so the online-vs-offline parity
-%   checks always run in CI, independent of lab hardware or server file
-%   access.
+%   Produces a TRIAL struct in the shape HREFLEXSOURCEREPLAYC3D returns
+% (period, times, trigR/L, tapR/L, hR/L, muscle), plus ground-truth onset
+% times, without BTK or a real C3D file, so the online-vs-offline parity
+% tests run without lab hardware or server access.
 %
-%   One stimulus (the 3rd, on each leg) is given a wider M-wave bump
-%   than the others purely for realistic across-stimulus waveform
-%   variability. NOTE: this bump-shape difference does NOT reliably
-%   engage HREFLEX.COMPUTEAMPLITUDES' population-level outlier-duration
-%   correction (verified empirically -- window truncation and
-%   background noise dominate the in-window peak/trough placement more
-%   than the intended width difference). TESTGROWINGSETOUTLIERCORRECTION
-%   MATTERSRIGHTLEG in TESTHREFLEXMWAVEMONITORREPLAY separately builds a
-%   hand-crafted signal with an unambiguous, verified-to-trigger outlier
-%   duration, specifically to demonstrate that STEPHREFLEXMONITOR's
-%   growing-set recompute (vs. a per-stimulus, N=1 computation) is
-%   load-bearing.
+%   The 3rd stimulus on each leg has a wider M-wave bump, for waveform
+% variability. NOTE: this does NOT reliably engage
+% HREFLEX.COMPUTEAMPLITUDES' population-level outlier-duration correction
+% (window truncation and noise dominate the peak/trough placement), so
+% TESTHREFLEXMWAVEMONITORREPLAY hand-crafts a separate signal for that.
 %
 % Inputs:
 %   None
@@ -41,18 +30,21 @@ function trial = generateSyntheticHreflexTrial(options)
 %   TESTHREFLEXMWAVEMONITORREPLAY.
 
 arguments
-    options.numStim  (1,1) double {mustBePositive,mustBeInteger} = 5
+    options.numStim  (1,1) double {mustBePositive, mustBeInteger} = 5
     options.duration (1,1) double {mustBePositive} = 3.0
 end
 
 period = 0.0005;   % 2 kHz, matches labTools' +Hreflex assumption
 times  = (0:period:options.duration)';
 
+firstOnsetR = 0.5;   % s; first right-leg stimulus
+firstOnsetL = 0.6;   % s; first left-leg, offset from the right
+
 rng(42);   % reproducible synthetic noise across test runs
-[trigR,tapR,hR,onsetTimesR] = buildLegSignal( ...
-    times,options.numStim,0.5);
-[trigL,tapL,hL,onsetTimesL] = buildLegSignal( ...
-    times,options.numStim,0.6);
+[trigR, tapR, hR, onsetTimesR] = buildLegSignal( ...
+    times, options.numStim, firstOnsetR);
+[trigL, tapL, hL, onsetTimesL] = buildLegSignal( ...
+    times, options.numStim, firstOnsetL);
 
 trial.period      = period;
 trial.times       = times;
@@ -70,8 +62,8 @@ end
 
 %% Local Functions
 
-function [trig,tap,hMuscle,onsetTimes] = buildLegSignal( ...
-    times,numStim,firstOnset)
+function [trig, tap, hMuscle, onsetTimes] = buildLegSignal( ...
+    times, numStim, firstOnset)
 %BUILDLEGSIGNAL Synthesize one leg's trigger, TAP, and H-muscle signal.
 %
 % Inputs:
@@ -87,6 +79,8 @@ function [trig,tap,hMuscle,onsetTimes] = buildLegSignal( ...
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also DGAUSSBUMP.
 
 stimSpacing = 0.5;   % s between stimuli
 onsetTimes  = firstOnset + (0:numStim - 1)' * stimSpacing;
@@ -102,35 +96,42 @@ hWaveDelay = 0.035;        % s; onset -> H-wave bump center (within the
 % 25-45 ms H-wave window)
 hWaveWidth = 0.002;        % s; H-wave bump half-width
 
+trigHighV    = 5;      % V; trigger pulse level, above the 2.5 V threshold
+noiseStdV    = 1e-4;   % V; background EMG noise
+artifactAmpV = 0.01;   % V; TAP artifact bump amplitude scale
+mWaveAmpV    = 5e-4;   % V; M-wave bump amplitude scale
+hWaveAmpV    = 3e-4;   % V; H-wave bump amplitude scale
+wideStimNum  = 3;      % stimulus given the wide M-wave
+
 trig    = zeros(size(times));
-tap     = 1e-4 * randn(size(times));
-hMuscle = 1e-4 * randn(size(times));
+tap     = noiseStdV * randn(size(times));
+hMuscle = noiseStdV * randn(size(times));
 
 for st = 1:numStim
     onset = onsetTimes(st);
-    trig(times >= onset & times < onset + pulseDur) = 5;
-    tap = tap + dGaussBump(times,onset + artifactDelay, ...
-        artifactWidth,0.01);
+    trig(times >= onset & times < onset + pulseDur) = trigHighV;
+    tap = tap + dGaussBump(times, onset + artifactDelay, ...
+        artifactWidth, artifactAmpV);
 
-    if st == 3   % deliberately wide M-wave; see header note
+    if st == wideStimNum   % deliberately wide M-wave; see header note
         mWaveWidth = mWaveWidthWide;
     else
         mWaveWidth = mWaveWidthNormal;
     end
-    hMuscle = hMuscle + dGaussBump(times,onset + mWaveDelay, ...
-        mWaveWidth,5e-4);
-    hMuscle = hMuscle + dGaussBump(times,onset + hWaveDelay, ...
-        hWaveWidth,3e-4);
+    hMuscle = hMuscle + dGaussBump(times, onset + mWaveDelay, ...
+        mWaveWidth, mWaveAmpV);
+    hMuscle = hMuscle + dGaussBump(times, onset + hWaveDelay, ...
+        hWaveWidth, hWaveAmpV);
 end
 
 end
 
-function bump = dGaussBump(times,center,halfWidth,amp)
+function bump = dGaussBump(times, center, halfWidth, amp)
 %DGAUSSBUMP Biphasic (derivative-of-Gaussian) synthetic EMG bump.
 %
 %   A smooth, deterministic peak-then-trough (or vice versa) shape
-%   centered at CENTER, used to synthesize artifact/M-wave/H-wave-like
-%   deflections with a clean peak-to-peak amplitude.
+% centered at CENTER, used to synthesize artifact/M-wave/H-wave-like
+% deflections with a clean peak-to-peak amplitude.
 %
 % Inputs:
 %   times     - numSamples x 1 array of sample times (s)
@@ -143,6 +144,8 @@ function bump = dGaussBump(times,center,halfWidth,amp)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also BUILDLEGSIGNAL.
 
 bump = amp * ((times - center) / halfWidth) .* ...
     exp(-((times - center).^2) / (2 * halfWidth^2));

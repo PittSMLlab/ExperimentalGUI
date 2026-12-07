@@ -1,6 +1,6 @@
 function [speedNMWT, speed10MWT, inputsNMWT] = extractSpeedsNMWT( ...
     numLaps, distInches, shouldAdd, distWalkway, durationMin, times_10MWT)
-%EXTRACTSPEEDSNMWT Extracts the speed(s) from an NMWT (with 10MWT embedded)
+%EXTRACTSPEEDSNMWT Extracts the speed(s) from an NMWT (with 10MWT embedded).
 %
 %   This function accepts as input (via GUI if no arguments are provided)
 % the raw NMWT (with optional 10MWT embedded) measurements (number of
@@ -17,7 +17,7 @@ function [speedNMWT, speed10MWT, inputsNMWT] = extractSpeedsNMWT( ...
 %   shouldAdd   - logical true or false indicating whether the above
 %       distance should be added or subtracted from the computed laps
 %   distWalkway - walkway distance in meters (default: 10, the
-%       SpinalAdapt lab walkway; this function's only current caller)
+%       SpinalAdapt lab walkway)
 %   durationMin - length of time of the NMWT in minutes (default: 6)
 %   times_10MWT - 1 x N array of 10MWT times to be averaged to compute
 %       a fast OG walking speed (default: NaN, speed not computed)
@@ -86,9 +86,9 @@ if isempty(numLaps)             % if no input arguments, ...
     distWalkway = str2double(answer{4});        % walkway distance (meters)
     durationMin = str2double(answer{5});        % walk test duration (min.)
     times_10MWT = strsplit(answer{6}, ' ');     % list 10MWT times (secs)
-    if strcmp(times_10MWT{1}, 'NA')             % if no lap times, ...
-        times_10MWT = NaN;                      % set to NaN
-    else                                        % otherwise, extract times
+    if strcmp(times_10MWT{1}, 'NA')
+        times_10MWT = NaN;
+    else
         times_10MWT = str2double(times_10MWT);
     end
 elseif isempty(distInches) || isempty(shouldAdd)
@@ -97,20 +97,20 @@ elseif isempty(distInches) || isempty(shouldAdd)
 end
 
 %% Compute Walking Speeds
-if shouldAdd                            % if should add distance, ...
+if shouldAdd
     % compute NMWT distance as sum of # of laps times walkway distance plus
     % remainder distance in inches converted to meters
     dist_NMWT = (numLaps * distWalkway) + (distInches * inch2Meter);
-else                                    % otherwise, subtract distance
+else
     dist_NMWT = (numLaps * distWalkway) - (distInches * inch2Meter);
 end
 % convert walk test duration to seconds for speed in meters per second
 speedNMWT = dist_NMWT / (durationMin * secsPerMin); % comfortable speed
 
-if all(~isnan(times_10MWT))         % 10MWT times array is not 'NaN'
+if all(~isnan(times_10MWT))
     speed10MWT = dist10MWT / mean(times_10MWT); % fast OG speed
 else
-    speed10MWT = NaN;               % default to 'NaN'
+    speed10MWT = NaN;
 end
 
 %% Record the Walk-Test Inputs Used

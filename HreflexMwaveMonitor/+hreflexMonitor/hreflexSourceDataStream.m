@@ -6,19 +6,18 @@ function source = hreflexSourceDataStream(leg, tapSensor, hSensor, options)
 % muscle, and stimulator trigger channels, one frame at a time. Never
 % opens the Arduino serial port or writes to any datlog.
 %
-%   WHY SERVERPUSH: each subsample takes one SDK call of about 134 us on
-% the lab PC, so two EMG channels take about 6 ms of the 10 ms frame, with
-% occasional reads of 18 ms or more. On 2026-11-05, ClientPull and
-% ClientPullPreFetch lost 3-9% of frames at every buffer size tried, while
-% ServerPush with a 100-frame buffer lost none of 3037 (30 s, seated,
-% one leg, no controller). Reading both legs in one client took about
-% 14 ms per frame, too slow to keep up, so each leg gets its own instance.
+%   WHY SERVERPUSH, ONE LEG PER INSTANCE: each subsample takes one SDK
+% call of about 134 us on the lab PC, so reading both legs in one client
+% took about 14 ms per 10 ms frame. For one leg, the ClientPull modes
+% lost 3-9% of frames at every buffer size tried, while ServerPush with a
+% 100-frame buffer lost none (2026-11-05, seated, no controller; see the
+% README's Read-Speed Tests).
 %
 %   The trigger is read once per frame, which still catches its 20 ms
-% pulse. Channel names below were confirmed live on 2026-11-05. The live
-% device is named 'Stimulator Trigger Signal', although the C3D export
-% labels the same channels 'Stimulator Trigger Sync', and the left
-% component name really does contain two spaces.
+% pulse. NOTE: the live trigger device is named 'Stimulator Trigger
+% Signal' although the C3D export labels the same channels 'Stimulator
+% Trigger Sync', and the left component name really does contain two
+% spaces (confirmed live 2026-11-05).
 %
 % Inputs:
 %   leg       - char; 'R' or 'L'
@@ -182,6 +181,8 @@ source.close     = @closeClient;
     %
     % Toolbox Dependencies:
     %   None (external: Vicon DataStream SDK .NET assembly)
+    %
+    % See also HREFLEXSOURCEDATASTREAM.
 
     hasFrame = false;
     frame = [];
@@ -195,8 +196,8 @@ source.close     = @closeClient;
     end
 
     frame.frameNum = double(client.GetFrameNumber().FrameNumber);
-    frame.tap = nan(numEmg, 1);
-    frame.h   = nan(numEmg, 1);
+    frame.tap      = nan(numEmg, 1);
+    frame.h        = nan(numEmg, 1);
     for sub = 0:numEmg - 1      % subsample index is zero-based
         frame.tap(sub + 1) = double(client.GetDeviceOutputValue( ...
             emgDevice, tapOutput, tapComp, uint32(sub)).Value);
@@ -220,6 +221,8 @@ source.close     = @closeClient;
     %
     % Toolbox Dependencies:
     %   None (external: Vicon DataStream SDK .NET assembly)
+    %
+    % See also HREFLEXSOURCEDATASTREAM.
 
     try
         if client.IsConnected().Connected

@@ -1,10 +1,10 @@
 function varargout = AdaptationGUI(varargin)
 %ADAPTATIONGUI Launch the treadmill experiment control GUI.
 %
-%   Initializes global experiment state, audio players, and keyboard
-%   polling, then lets the experimenter pick a speed profile and a
-%   controller and run a trial. The companion layout is defined in
-%   AdaptationGUI.fig.
+%   Initializes global experiment state, audio players, and keypress
+% logging, then lets the experimenter pick a speed profile and a
+% controller and run a trial. The companion layout is defined in
+% AdaptationGUI.fig.
 %
 % Inputs:
 %   varargin - GUIDE callback-dispatch arguments; either a property/
@@ -18,7 +18,7 @@ function varargout = AdaptationGUI(varargin)
 % Toolbox Dependencies:
 %   None
 %
-% See also GUIDE, GUIDATA, GUIHANDLES.
+% See also GUIDE, GUIDATA, GUIHANDLES, MANUALLOADPROFILE.
 
 % Last Modified by GUIDE v2.5 12-Mar-2020 10:14:25
 
@@ -51,7 +51,10 @@ function AdaptationGUI_OpeningFcn(hObject, eventdata, handles, varargin)
 %ADAPTATIONGUI_OPENINGFCN Initialize GUI state before display.
 %
 %   Sets the global control flags, loads audio assets, and initializes
-%   the counters used by the perception-task keyboard logger.
+% the counters used by the perception-task keyboard logger.
+%
+% NOTE: The asset files are loaded from the relative folder 'assets', so
+% launch the GUI from the repository root.
 %
 % Inputs:
 %   hObject - handle to the figure
@@ -59,14 +62,18 @@ function AdaptationGUI_OpeningFcn(hObject, eventdata, handles, varargin)
 %   handles - structure with handles and user data (see GUIDATA)
 %   varargin - command-line arguments to AdaptationGUI (see VARARGIN)
 %
+% Outputs:
+%   None
+%
 % Toolbox Dependencies:
 %   None
+%
+% See also ADAPTATIONGUI, GUIDATA.
 
 % Choose default command line output for AdaptationGUI
 handles.output = hObject;
 movegui(hObject, 'northwest'); % tell the GUI where to position on open
 
-% Needed variables
 global STOP
 STOP = false;
 global PAUSE
@@ -95,7 +102,7 @@ lastKeyPress = datetime('now'); % write-only; no consumer reads this global
 global keyWasReleased
 keyWasReleased = true;
 
-% Added by Marcela 10/04/2019
+% Perception-task click and beep audio
 global rclicksound
 global lclicksound
 global rFrequency
@@ -108,9 +115,9 @@ global fastbeep
 [fastbeeps, fastbeepf] = audioread(fullfile('assets', 'FastBeep.mp3'));
 fastbeep = audioplayer(fastbeeps, fastbeepf);
 
-% Added by Shuqi 01/19/2022
+% Protocol scripts may overwrite the next two defaults
 global numAudioCountDown
-numAudioCountDown = -1;
+numAudioCountDown = -1; % -1: count down only at treadmill start and end
 global isCalibration
 isCalibration = false; % default false (not a calibration trial)
 
@@ -133,7 +140,7 @@ function varargout = AdaptationGUI_OutputFcn(hObject, eventdata, handles)
 %ADAPTATIONGUI_OUTPUTFCN Return GUI outputs and set self-paced defaults.
 %
 %   Initializes the self-selected pace variables before any controller
-%   can query them, then returns the default command-line output.
+% can query them, then returns the default command-line output.
 %
 % Inputs:
 %   hObject - handle to the figure
@@ -145,6 +152,8 @@ function varargout = AdaptationGUI_OutputFcn(hObject, eventdata, handles)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also ADAPTATIONGUI, SELFSELECTEDSPEED.
 
 % startup function
 % clc
@@ -174,12 +183,14 @@ guidata(hObject, handles);
 % =================== Profile Selection ======================
 % ============================================================
 
-function SaveAs_textbox_Callback(hObject, ~, handles)
+function SaveAs_textbox_Callback(hObject, eventdata, handles)
+% NOTE: no control in AdaptationGUI.fig uses this callback.
 % Hints: get(hObject,'String') returns contents of SaveAs_textbox as text
 %        str2double(get(hObject,'String')) returns contents as a double
 
 % --- Executes during object creation, after setting all properties.
 function SaveAs_textbox_CreateFcn(hObject, eventdata, handles)
+% NOTE: no control in AdaptationGUI.fig uses this callback.
 % Hint: edit controls usually have a white background on Windows.
 %       See ISPC and COMPUTER.
 if ispc && isequal(get(hObject, 'BackgroundColor'), ...
@@ -228,6 +239,7 @@ function SelectProfile_menu_Callback(hObject, eventdata, handles)
 
 % --- Executes during object creation, after setting all properties.
 function SelectProfile_menu_CreateFcn(hObject, eventdata, handles)
+% NOTE: no control in AdaptationGUI.fig uses this callback.
 % Hint: popupmenu controls usually have a white background on Windows.
 %       See ISPC and COMPUTER.
 if ispc && isequal(get(hObject, 'BackgroundColor'), ...
@@ -243,28 +255,38 @@ end
 function Execute_button_Callback(hObject, eventdata, handles)
 %EXECUTE_BUTTON_CALLBACK Load the selected profile and run a controller.
 %
-%   Reads the controller choice and profile, optionally starts Nexus and
-%   EMGWorks capture, dispatches to the chosen controller, then stops
-%   capture and restores the Ready status.
+%   Loads the profile named by the global profilename (velL and velR in
+% m/s, converted to mm/s at each controller call), optionally pulses the
+% serial lines that start EMGWorks and Nexus capture, runs the
+% controller selected in popupmenu2, then pulses those lines again to
+% stop capture and restores the Ready status. Declining a confirmation
+% dialog returns early without running a controller.
+%
+% NOTE: Study protocol scripts call this callback directly and select
+% controllers by popupmenu2 slot number. BrainWalk depends on this
+% signature and on slots 8, 10, 11 and 13 and their call lines; do not
+% change them without a BrainWalk review.
 %
 % Inputs:
 %   hObject - handle to Execute_button (see GCBO)
 %   eventdata - reserved for a future MATLAB version
 %   handles - structure with handles and user data (see GUIDATA)
 %
+% Outputs:
+%   None
+%
 % Toolbox Dependencies:
-%   Instrument Control Toolbox (serial)
+%   None (each controller has its own dependencies)
+%
+% See also MANUALLOADPROFILE, SETSTATUS, PULSESERIALPORT.
 
-% This callback runs when the Execute button is pressed
 global profilename
 global STOP
 global PAUSE
 global Functionname
 global allowedKeys
-% CARLY MARCELA
 global RFBClicker
 global LFBClicker
-% Shuqi
 global playClickerSound
 
 % default true (for perception studies). If running N-Back where click
@@ -284,7 +306,7 @@ feedbackFlag = handles.feedbackBox.Value;
 setStatus(handles, 'Loading...', 'Yellow');
 
 load(profilename);
-forceThreshold = 30;
+forceThreshold = 30; % N, force-plate stance threshold
 setStatus(handles, 'Busy...', 'Yellow');
 
 %Start capture Nexus & EMGWorks?
@@ -292,12 +314,11 @@ setStatus(handles, 'Busy...', 'Yellow');
 % import java.awt.Robot;
 % import java.awt.event.*;
 % robot = Robot;
-startedEMG_flag = false; % turned on by Dulce 3/12/2020
+startedEMG_flag = false;
 if get(handles.EMGWorks_checkbox, 'Value') == 1
     startedEMG_flag = true;
 
     if get(handles.EMGWorks_checkbox, 'Value') == 1
-        % added by DMMO 3/13/2020
         button = questdlg( ...
             'Please confirm that EMGworks is in trigger mode');
         if ~strcmp(button, 'Yes')
@@ -327,7 +348,8 @@ if get(handles.Nexus_checkbox, 'Value') == 1
     %everything else
     %     pause;
     %
-    %     Solution 1: get a click on start button. Only works if Nexus is maximized
+    %     Solution 1: get a click on start button. Only works if Nexus
+    %     is maximized
     %     XServer.AppActivate('Vicon Nexus 1.8.5');
     %     pause(.3)
     %      robot.mouseMove(1700, 685); %Coordinates in screen when all tabs are minimized on Nexus capture panel
@@ -351,14 +373,11 @@ if get(handles.Nexus_checkbox, 'Value') == 1
     %         step(myudp,int8(startmsg));
     %         pathflag = 0;
     %%
-    %
-    %
-    %      %current method of triggering, matlab sends command via serial port.
-    %      %MOnitor in Nexus watched for pulse to toggle start/stop.
-    %      %use orange wire out of serial port to pin 64 on AD board
 
     disp(['Opening Vicon Port ' char(datetime('now'))]);
-    % pulses the voltage high then low, toggling capture in Nexus
+    % The serial pulse (high, then low) toggles capture: a monitor in
+    % Nexus watches for it. Wiring: orange wire from the serial port to
+    % pin 64 on the AD board.
     pulseSerialPort('COM1');
     disp(['Done Opening Vicon Port ' char(datetime('now'))]);
     %
@@ -373,11 +392,10 @@ if get(handles.Nexus_checkbox, 'Value') == 1
         end
     elseif get(handles.waitForNexusChkBox, 'Value') == 1 && ...
             get(handles.EMGWorks_checkbox, 'Value') == 1
-        % added by DMMO 3/13/2020
         button = questdlg( ...
             'Please confirm that Nexus & EMGworks has started capture', ...
             'Nexus confirm dialog');
-        if ~strcmp(button, 'Yes') % added by DMMO 3/13/2020
+        if ~strcmp(button, 'Yes')
             return; % Abort starting of treadmill
         end
     else
@@ -490,18 +508,17 @@ switch(selection)
     case 8 % audio feedback to participants during overground walking
         disp('Overground audio speed feedback');
         mode = 1;
-        % added by DMMO 3/13/2020
         audioFbBtn = questdlg( ...
             'Should audio feedback on speed be provided?');
-        % Replace overground audio controller with the new one developed
-        % by Nate to have better stride counting using the state machine
+        % HreflexOGWithAudio replaced Speed_audioFeedback here: its state
+        % machine counts strides better
         [RTOTime, LTOTime, RHSTime, LHSTime, commSendTime, ...
             commSendFrame] = HreflexOGWithAudio(round(velL*1000), ...
             round(velR*1000), forceThreshold, shortName, mode, ...
             [], [], [], strcmp(audioFbBtn, 'Yes'), false);
-        % last arg = hreflex present = false (Hreflex OG has its own
-        % controller)
-        %Previous controller code below (obsolte)
+        % last arg = hreflex present = false (slot 16 runs this controller
+        % with H-reflex stimulation)
+        % Previous controller code below (obsolete)
         %be sure to have selected the right profile!!!!!
         %         [RTOTime, LTOTime, RHSTime, LHSTime, commSendTime, commSendFrame] = Speed_audioFeedback(round(velL*1000), round(velR*1000), forceThreshold, shortName,mode,[],[],[],strcmp(audioFbBtn,'Yes'));
         %         ssrecord = [];%delete useless zero at beginning
@@ -514,10 +531,8 @@ switch(selection)
         allowedKeys = {'numpad4', 'numpad6', 'leftarrow', ...
             'rightarrow', 'pagedown', 'pageup'};
         %         [RTOTime, LTOTime, RHSTime, LHSTime, commSendTime, commSendFrame] = controlSpeedWithSteps_selfSelect_OneClick_Adap(round(velL*1000), round(velR*1000), forceThreshold, shortName,mode); %
-        % Now the perceptual trial is controlled by time, a response to the
-        % perceptual task ends the task, we do not ramp down after the
-        % task, save forces in datlog
-        % 06/20/24
+        % Response window is time-limited: a click or time-out ends it
+        % without ramping the speed back, and forces are logged
         [RTOTime, LTOTime, RHSTime, LHSTime, commSendTime, ...
             commSendFrame] = controlSpeedWithSteps_PercAdap( ...
             round(velL*1000), round(velR*1000), forceThreshold, ...
@@ -534,8 +549,7 @@ switch(selection)
             [], [], [], str2num(currTrial{1}));
 
     case 11
-        % Added by Shuqi 1/19/2022, default [-1], only count down at
-        % TM start and end
+        % default -1: count down only at treadmill start and end
         global numAudioCountDown
         [RTOTime, LTOTime, RHSTime, LHSTime, commSendTime, ...
             commSendFrame] = ...
@@ -608,7 +622,6 @@ switch(selection)
                 error('Invalid selection. Try again.'); % Abort the trial
             end
         end
-        % offset the input by 2 so the familiarization is -1 and 0
         [RTOTime, LTOTime, RHSTime, LHSTime, commSendTime, ...
             commSendFrame] = OGNBackTask(round(velL*1000), ...
             round(velR*1000), forceThreshold, shortName, mode, ...
@@ -619,8 +632,8 @@ switch(selection)
         % no schedule at all); optionally has timed rest breaks; event
         % timing auto-generated from velL and velR.
         disp('Short Split Train Nirs Protocol');
-        global numAudioCountDown % default [-1] (Shuqi 1/19/2022)
-        global isCalibration % default false, not calibration (SL 5/7/2024)
+        global numAudioCountDown % default -1
+        global isCalibration % default false, not calibration
         if exist('stimL', 'var') && exist('stimR', 'var')
             [RTOTime, LTOTime, RHSTime, LHSTime, commSendTime, ...
                 commSendFrame] = ...
@@ -648,7 +661,6 @@ switch(selection)
 
     case 16 % OG Hreflex with audio feedback (fast, slow, good job)
         mode = 1;
-        % added by DMMO 3/13/2020
         audioFbBtn = questdlg( ...
             'Should audio feedback on speed be provided?');
         [RTOTime, LTOTime, RHSTime, LHSTime, commSendTime, ...
@@ -657,7 +669,7 @@ switch(selection)
             [], [], [], strcmp(audioFbBtn, 'Yes'));
 end
 
-pause(1.5); % Wait three seconds before stopping software collection
+pause(1.5); % wait 1.5 s before stopping software collection
 % Stop capture Nexus & EMGWorks
 if startedEMG_flag
     %     XServer.AppActivate('EMGworks 4.0.13 - Workflow Environment Pro'); %Get EMG in front
@@ -696,13 +708,21 @@ guidata(hObject, handles);
 function Stop_button_Callback(hObject, eventdata, handles)
 %STOP_BUTTON_CALLBACK Signal all controllers to stop via the STOP flag.
 %
+%   Sets the global STOP flag, which the running controller polls to end
+% the trial.
+%
 % Inputs:
 %   hObject - handle to Stop_button (see GCBO)
 %   eventdata - reserved for a future MATLAB version
 %   handles - structure with handles and user data (see GUIDATA)
 %
+% Outputs:
+%   None
+%
 % Toolbox Dependencies:
 %   None
+%
+% See also PAUSE_TOGGLEBUTTON_CALLBACK, ADAPTATIONGUI.
 
 global STOP;
 STOP = true;
@@ -722,15 +742,20 @@ function Pause_togglebutton_Callback(hObject, eventdata, handles)
 %PAUSE_TOGGLEBUTTON_CALLBACK Toggle the global PAUSE flag and GUI state.
 %
 %   Pausing disables Execute and shows a Paused status; resuming
-%   restores the status text and color captured before the pause.
+% restores the status text and color captured before the pause.
 %
 % Inputs:
 %   hObject - handle to Pause_togglebutton (see GCBO)
 %   eventdata - reserved for a future MATLAB version
 %   handles - structure with handles and user data (see GUIDATA)
 %
+% Outputs:
+%   None
+%
 % Toolbox Dependencies:
 %   None
+%
+% See also STOP_BUTTON_CALLBACK, SETSTATUS.
 
 global PAUSE
 global currentstring
@@ -777,13 +802,21 @@ end
 function Exit_button_Callback(hObject, eventdata, handles)
 %EXIT_BUTTON_CALLBACK Close all figures and clear the workspace.
 %
+%   Closes every open figure, then runs clear all, which also clears the
+% global state shared with the controllers.
+%
 % Inputs:
 %   hObject - handle to Exit_button (see GCBO)
 %   eventdata - reserved for a future MATLAB version
 %   handles - structure with handles and user data (see GUIDATA)
 %
+% Outputs:
+%   None
+%
 % Toolbox Dependencies:
 %   None
+%
+% See also ADAPTATIONGUI.
 
 close all;
 clear all;
@@ -792,13 +825,23 @@ clear all;
 function SaveAs_button_Callback(hObject, eventdata, handles)
 %SAVEAS_BUTTON_CALLBACK Save the current log to the named MAT-file.
 %
+%   Writes the global listbox to a MAT-file named by SaveAs_textbox, in
+% the current folder; a placeholder name is used if the textbox is empty.
+%
+% NOTE: no control in AdaptationGUI.fig uses this callback.
+%
 % Inputs:
 %   hObject - handle to SaveAs_button (see GCBO)
 %   eventdata - reserved for a future MATLAB version
 %   handles - structure with handles and user data (see GUIDATA)
 %
+% Outputs:
+%   None
+%
 % Toolbox Dependencies:
 %   None
+%
+% See also CLEARLOG_CALLBACK.
 
 % global profilename
 % global RTOTime
@@ -828,13 +871,21 @@ guidata(hObject, handles);
 function HideLog_checkbox_Callback(hObject, eventdata, handles)
 %HIDELOG_CHECKBOX_CALLBACK Show or hide the event-log listbox.
 %
+%   Hides listbox1 when the checkbox is selected and shows it when
+% cleared.
+%
 % Inputs:
 %   hObject - handle to HideLog_checkbox (see GCBO)
 %   eventdata - reserved for a future MATLAB version
 %   handles - structure with handles and user data (see GUIDATA)
 %
+% Outputs:
+%   None
+%
 % Toolbox Dependencies:
 %   None
+%
+% See also CLEARLOG_CALLBACK.
 
 LogView = get(hObject, 'Value');
 
@@ -850,13 +901,21 @@ guidata(hObject, handles);
 function clearlog_Callback(hObject, eventdata, handles)
 %CLEARLOG_CALLBACK Clear the event-log listbox contents.
 %
+%   Resets the global listbox to a single empty entry and refreshes
+% listbox1.
+%
 % Inputs:
 %   hObject - handle to clearlog (see GCBO)
 %   eventdata - reserved for a future MATLAB version
 %   handles - structure with handles and user data (see GUIDATA)
 %
+% Outputs:
+%   None
+%
 % Toolbox Dependencies:
 %   None
+%
+% See also HIDELOG_CHECKBOX_CALLBACK.
 
 global listbox
 
@@ -878,6 +937,7 @@ function EMGWorks_checkbox_Callback(hObject, eventdata, handles)
 
 % --- Executes when selecting the audio_feedback controller.
 function AudioFeedback_checkbox_Callback(hObject, eventdata, handles)
+% NOTE: no control in AdaptationGUI.fig uses this callback.
 % Hint: get(hObject,'Value') returns toggle state of Audiofeedback
 
 % --- Executes on button press in StoptreadmillSTOP_checkbox.
@@ -926,17 +986,22 @@ end
 function profilebrowse_Callback(hObject, eventdata, handles)
 %PROFILEBROWSE_CALLBACK Browse for a profile and plot its speed curves.
 %
-%   Lets the user pick a speed-profile MAT-file, plots the left/right
-%   belt velocities, populates the step-count boxes, and enables
-%   Execute.
+%   Lets the user pick a speed-profile MAT-file, stores its path in the
+% global profilename, plots the left/right belt velocities, populates the
+% step-count boxes, and enables Execute.
 %
 % Inputs:
 %   hObject - handle to profilebrowse (see GCBO)
 %   eventdata - reserved for a future MATLAB version
 %   handles - structure with handles and user data (see GUIDATA)
 %
+% Outputs:
+%   None
+%
 % Toolbox Dependencies:
 %   None
+%
+% See also MANUALLOADPROFILE, EXECUTE_BUTTON_CALLBACK.
 
 global profilename
 
@@ -977,7 +1042,8 @@ try
 
     set(handles.Execute_button, 'Enable', 'On');
 catch
-
+    % NOTE: load and plot errors, including a cancelled dialog, are
+    % silently ignored
 end
 
 guidata(hObject, handles);
@@ -1003,15 +1069,23 @@ function perturbspeed_Callback(hObject, eventdata, handles)
 %PERTURBSPEED_CALLBACK Arm or disarm a manual speed perturbation.
 %
 %   When armed, reads the manual speed from the textbox and highlights
-%   the button; when disarmed, resets the manual speed to zero.
+% the button; when disarmed, resets the manual speed to zero.
+%
+% NOTE: The global manspeed is read only by SelfSelectedSpeed (slot 5),
+% which cannot run.
 %
 % Inputs:
 %   hObject - handle to perturbspeed (see GCBO)
 %   eventdata - reserved for a future MATLAB version
 %   handles - structure with handles and user data (see GUIDATA)
 %
+% Outputs:
+%   None
+%
 % Toolbox Dependencies:
 %   None
+%
+% See also SELFSELECTEDSPEED.
 
 global manspeed
 
@@ -1053,16 +1127,22 @@ function figure1_WindowKeyPressFcn(hObject, eventdata, handles)
 %FIGURE1_WINDOWKEYPRESSFCN Log perception-task keypresses and cue audio.
 %
 %   On an allowed key (when memory logging is enabled and the previous
-%   key was released), records the choice and time, updates the running
-%   memory value, and plays the corresponding left/right click sound.
+% key was released), records the choice and time, updates the running
+% memory value (skipped while firstPress is set), and plays the
+% corresponding left/right click sound.
 %
 % Inputs:
 %   hObject - handle to figure1 (see GCBO)
 %   eventdata - key event data; uses the Key field
 %   handles - structure with handles and user data (see GUIDATA)
 %
+% Outputs:
+%   None
+%
 % Toolbox Dependencies:
 %   None
+%
+% See also FIGURE1_WINDOWKEYRELEASEFCN.
 
 global keyWasReleased
 global enableMemory
@@ -1073,21 +1153,19 @@ global tone
 global lastKeyPress
 global allowedKeys
 
-% CARLY MARCELA
 global RFBClicker
 global LFBClicker
 
-% Added by Marcela 10/04/2019
+% Perception-task click and beep audio
 global rclicksound
 global lclicksound
 global rFrequency
 global lFrequency
 global fastbeep
 
-% Added by Shuqi 8/16/2022, skip clicker sound if doing N-back clicking.
+% False for N-back, where a click should not make a sound
 global playClickerSound
 
-% Get key:
 keypress = eventdata.Key;
 isAllowed = any(strcmp(keypress, allowedKeys));
 % disp('Detect click')
@@ -1104,7 +1182,7 @@ if enableMemory && isAllowed && keyWasReleased
     % Take action:
     if ~firstPress
         global memory
-        r = floor(2*rand); % Random integer in 0-2 interval
+        r = floor(2*rand); % random integer, 0 or 1
         e = 3 + r;
         switch keypress
             case {'uparrow', 'numpad8'}
@@ -1122,8 +1200,8 @@ if enableMemory && isAllowed && keyWasReleased
                 LFBClicker = 0;
                 disp('RightClick');
         end
-    else % firstpress=true
-        firstPress = false; % firstPress=false; MGR and KF 02/18/2022
+    else
+        firstPress = false;
     end
 
     %%  Update the feedback figure
@@ -1154,9 +1232,10 @@ if enableMemory && isAllowed && keyWasReleased
     % % % % %     lastKeyPress=now;
     % % % % %     keyWasReleased=false;
 
-    %% Play tone (Added by Marcela for the Weber Perception 10/04/2019). If you want to go
-    %back to the previous perception study uncommment the previous Play tone
-    %secttion and comment this one.
+    %% Play Tone
+    % Left/right click sound for Weber Perception. To go back to the
+    % previous perception study, uncomment the previous play-tone section
+    % and comment this one.
     %
     if playClickerSound
         if RFBClicker == 1
@@ -1167,7 +1246,8 @@ if enableMemory && isAllowed && keyWasReleased
     end
     %   play(fastbeep);
 
-    lastKeyPress = datetime('now'); % write-only; no consumer reads this global
+    % write-only; no consumer reads this global
+    lastKeyPress = datetime('now');
     keyWasReleased = false;
 end
 
@@ -1181,8 +1261,13 @@ function figure1_WindowKeyReleaseFcn(hObject, eventdata, handles)
 %   eventdata - key event data; uses the Key field
 %   handles - structure with handles and user data (see GUIDATA)
 %
+% Outputs:
+%   None
+%
 % Toolbox Dependencies:
 %   None
+%
+% See also FIGURE1_WINDOWKEYPRESSFCN.
 
 global keyWasReleased
 global allowedKeys
@@ -1237,13 +1322,21 @@ function figure1_WindowButtonDownFcn(hObject, eventdata, handles)
 function feedbackBox_Callback(hObject, eventdata, handles)
 %FEEDBACKBOX_CALLBACK Mirror the feedback checkbox into feedbackFlag.
 %
+%   Copies the checkbox value into the global feedbackFlag, which the
+% controllers read.
+%
 % Inputs:
 %   hObject - handle to feedbackBox (see GCBO)
 %   eventdata - reserved for a future MATLAB version
 %   handles - structure with handles and user data (see GUIDATA)
 %
+% Outputs:
+%   None
+%
 % Toolbox Dependencies:
 %   None
+%
+% See also EXECUTE_BUTTON_CALLBACK.
 
 global feedbackFlag
 feedbackFlag = hObject.Value;
@@ -1257,15 +1350,20 @@ function setStatus(handles, str, color)
 %SETSTATUS Update the status textbox string and background color.
 %
 %   Factors the recurring pair of set calls that drive the status
-%   readout so a caller updates both fields in a single line.
+% readout so a caller updates both fields in a single line.
 %
 % Inputs:
 %   handles - structure with handles and user data (see GUIDATA)
 %   str - status text to display
 %   color - background color name or RGB triplet
 %
+% Outputs:
+%   None
+%
 % Toolbox Dependencies:
 %   None
+%
+% See also EXECUTE_BUTTON_CALLBACK.
 
 set(handles.Status_textbox, 'String', str);
 set(handles.Status_textbox, 'BackgroundColor', color);
@@ -1274,15 +1372,22 @@ set(handles.Status_textbox, 'BackgroundColor', color);
 function pulseSerialPort(comPort)
 %PULSESERIALPORT Drive a serial control line high then low.
 %
-%   Opens then immediately closes the named serial port, pulsing its
-%   control line. Vicon Nexus and EMGWorks watch this pulse to toggle
-%   capture on or off.
+%   Opens the named serial port, holds it briefly, then closes it,
+% pulsing its control line. Vicon Nexus and EMGWorks watch this pulse to
+% toggle capture on or off.
+%
+% NOTE: serial is superseded by serialport (R2019b and later).
 %
 % Inputs:
 %   comPort - serial port name, e.g. 'COM1' (Vicon) or 'COM14' (EMG)
 %
+% Outputs:
+%   None
+%
 % Toolbox Dependencies:
-%   Instrument Control Toolbox (serial)
+%   None
+%
+% See also SERIALPORT, EXECUTE_BUTTON_CALLBACK.
 
 pulseHoldDur = 0.1; % s, hold the line high long enough to register
 

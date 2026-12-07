@@ -25,19 +25,15 @@ function report = probeViconDataStreamDevices(options)
 % README.md). Trigger channels read flat unless a pulse fires while the
 % probe samples, so fire stimuli during the run to see 0 to ~4.3 V.
 %
-%   NOTE ON UNVERIFIED SDK SURFACE: the connection sequence, device
-% wait, subsample count, and four-argument value read below mirror
+%   NOTE ON UNVERIFIED SDK SURFACE: the connection sequence, device wait,
+% subsample count, and four-argument value read below mirror
 % HREFLEXMAPPINGTOOL, which uses them against live EMG. The enumeration
 % calls (GetDeviceName, GetDeviceOutputCount,
-% GetDeviceOutputComponentName) are not otherwise used in this repo, so
-% this probe is their first exercise here. Zero-based indexing for them
-% is inferred from this .NET client's other index arguments
-% (GetSubjectName(0) in HREFLEXOGWITHAUDIO, subsample 0 in
-% HREFLEXMAPPINGTOOL). If an enumeration call errors or reports an index
-% failure on the installed SDK, consult that SDK's own example scripts
-% under 'C:\Program Files\Vicon\DataStream SDK\Win64\' for the exact
-% method names and indexing; do not guess further without confirming
-% against that reference.
+% GetDeviceOutputComponentName) are used nowhere else in this repo, and
+% their zero-based indexing is inferred from this client's other index
+% arguments. If one errors or reports an index failure, confirm names and
+% indexing against the SDK examples under
+% 'C:\Program Files\Vicon\DataStream SDK\Win64\' before changing them.
 %
 % Inputs:
 %   None
@@ -146,6 +142,8 @@ function client = connectDataStream(hostName)
 %
 % Toolbox Dependencies:
 %   None (external: Vicon DataStream SDK .NET assembly)
+%
+% See also SAFEDISCONNECT, HREFLEXMAPPINGTOOL.
 
 sdkPath         = 'C:\Program Files\Vicon\DataStream SDK\Win64';
 sdkAssembly     = 'ViconDataStreamSDK_DotNET.dll';
@@ -196,6 +194,8 @@ function safeDisconnect(client)
 %
 % Toolbox Dependencies:
 %   None (external: Vicon DataStream SDK .NET assembly)
+%
+% See also CONNECTDATASTREAM.
 
 try
     if client.IsConnected().Connected
@@ -223,6 +223,8 @@ function waitForDevices(client, timeoutS)
 %
 % Toolbox Dependencies:
 %   None (external: Vicon DataStream SDK .NET assembly)
+%
+% See also ISSUCCESS.
 
 pollS = 0.02;   % s; pause between frame polls
 
@@ -264,6 +266,8 @@ function [deviceNames, channels, indexFailures] = ...
 %
 % Toolbox Dependencies:
 %   None (external: Vicon DataStream SDK .NET assembly)
+%
+% See also NORMALIZENAME, SAMPLECHANNELS.
 
 deviceNames   = {};
 indexFailures = {};
@@ -324,6 +328,8 @@ function normalized = normalizeName(name)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also ENUMERATECHANNELS.
 
 normalized = lower(regexprep(name, '[\s_]', ''));
 
@@ -351,6 +357,8 @@ function [subsamples, samples, numFramesRead] = ...
 %
 % Toolbox Dependencies:
 %   None (external: Vicon DataStream SDK .NET assembly)
+%
+% See also ENUMERATECHANNELS.
 
 numChannels   = numel(channels);
 subsamples    = zeros(numChannels, 1);
@@ -401,6 +409,8 @@ function tf = isSuccess(sdkOutput)
 %
 % Toolbox Dependencies:
 %   None (external: Vicon DataStream SDK .NET assembly)
+%
+% See also PROBEVICONDATASTREAMDEVICES.
 
 tf = sdkOutput.Result == ViconDataStreamSDK.DotNET.Result.Success;
 
@@ -418,6 +428,8 @@ function printReport(report, numFrames)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also PROBEVICONDATASTREAMDEVICES.
 
 tbl = report.channels;
 

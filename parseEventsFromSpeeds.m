@@ -1,10 +1,10 @@
 function [eventSteps, eventNames] = parseEventsFromSpeeds(velL, velR)
-%PARSEEVENTSFROMSPEEDS Parse speed vectors to identify trial phase boundaries.
+%PARSEEVENTSFROMSPEEDS Parse speed profiles into trial phase boundaries.
 %
 %   Returns the stride indices where a phase transition occurs and a
-%   label for each transition. Detects Rest, tied walking, acceleration
-%   ramps, split-belt phases, post-split tied phases, and deceleration
-%   events.
+% label for each transition. Detects Rest, tied walking, acceleration
+% ramps, split-belt phases, post-split tied phases, and deceleration
+% events.
 %
 % Inputs:
 %   velL - left-belt speed profile, Nx1 column vector (mm/s)
@@ -20,7 +20,7 @@ function [eventSteps, eventNames] = parseEventsFromSpeeds(velL, velR)
 % Toolbox Dependencies:
 %   None
 %
-% See also NIRSAUTOMATICITYASSESSMENT, NIRSHREREFLEXOPENLOOPWITHAUDIO.
+% See also NIRSHREFLEXARDUINOOPENLOOPWITHAUDIO, NIRSEVENT.
 
 accramp = [0; diff(velR) > 0];
 moving = ~(velL == 0 | velR == 0);
@@ -30,21 +30,18 @@ accramp = accramp & (~splitramp);
 % here 0 = rest, 1 = tied, 1.5 = ramp to tied, 2 = split, 3 = ramp to split
 speedState = moving + splitramp + split + accramp * 0.5;
 dcc = [0; diff(velR) < 0 & diff(velL) < 0 & moving(2:end)];
-% if it's an abrupt protocol will treat the 1st split strides as ramp
-% and the next split stride as full split --> technically correct,
-% 1stride ramp. Leave as is. Later has options to analyze start from
-% ramp or 1 stride later.
-% If a protocol starts walking right away with no rest, the first
-% walking start will not also be an event, that needs to be logged
-% manually (stride 1 is not a speed change, which makes sense)
-% steady state/regular walking start at step n bc n-1 and n+1 have the
-% same speed (i.e,. velL=velR = veln = vel_n-1=vel_n+1)
+% In an abrupt protocol the first split stride is labeled as the ramp (a
+% 1-stride ramp) and the next as full split; analysis may start from
+% either. Steady walking starts at the first stride whose speed equals the
+% previous stride's. Stride 1 is not a speed change, so a profile that
+% starts walking with no rest needs that first event logged manually.
 speedChanges = diff(speedState);
 eventSteps = find(speedChanges) + 1;
-% TODO: need to check compatability
-if speedState(1) == 0 && speedChanges(1) == 0 % start with at least 2 stride of rest
-    % assume if first 2 strides are rest, it's a full on/long rest.
-    eventSteps = [1; eventSteps]; %include 1st rest event.
+% TODO: need to check compatibility
+% Opening with at least 2 rest strides is assumed to be a full (long)
+% rest, so stride 1 is logged as a Rest event.
+if speedState(1) == 0 && speedChanges(1) == 0
+    eventSteps = [1; eventSteps]; % include 1st rest event
 end
 eventType = speedState(eventSteps);
 
@@ -73,9 +70,9 @@ for ii = 1:numel(eventType)
     elseif en == 100
         eventNames{ii} = 'ChangeSpeedToSlow';
     end
-    % the event words are chosen such that the first letters are
-    % different bc the letters will be used as event codes (1 digit) in
-    % NIRS.
+    % NOTE: each name starts with a different letter because the letter
+    % is the 1-character NIRS event code. The controller also logs these
+    % names to the datlog, where labTools parses them: do not rename.
 end
 
 end

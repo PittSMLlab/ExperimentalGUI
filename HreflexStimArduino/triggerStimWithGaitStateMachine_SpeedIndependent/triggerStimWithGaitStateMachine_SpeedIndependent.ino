@@ -2,13 +2,13 @@
 // Stimulate the tibial nerve bilaterally for H-reflex measurement
 // during split-belt treadmill adaptation.
 //
-// Accepts serial commands from MATLAB to gate per-stride stimulation.
-// Runs an on-board gait event detection state machine so that stim
-// timing is independent of MATLAB loop rate. Uses an exponentially
-// updated single-stance duration estimate to target 50% of single
-// stance. Stance is detected from the raw analog force signal with
-// Schmitt-trigger hysteresis (threshFzUp/threshFzDown) and a per-leg
-// debounce timer, and an outlier clamp rejects physiologically
+// Accepts serial commands from NirsHreflexArduinoOpenLoopWithAudio.m
+// to gate per-stride stimulation, and runs an on-board gait event state
+// machine so that stim timing is independent of MATLAB loop rate. Uses
+// an exponentially updated single-stance duration estimate to target
+// 50% of single stance. Stance is detected from the raw analog force
+// signal with Schmitt-trigger hysteresis (threshFzUp/threshFzDown) and
+// a per-leg debounce timer; an outlier clamp rejects physiologically
 // implausible single-stance durations before they corrupt the estimate.
 //
 // Date started: 26 Mar. 2024
@@ -35,17 +35,12 @@ const int threshFzUp   = 30;  // force threshold (bits), stance upper
 const int threshFzDown = 2;   // force threshold (bits), stance lower
 const int durStimPulse = 20;  // stimulation pulse duration (ms)
 // de-bouncing time constant (ms); applied per leg against that leg's own
-// timeSinceStanceChange only (see updateGaitEventStateMachine()). A
-// cross-leg term was removed 2026-09: it required the CONTRALATERAL
-// leg's debounce to have elapsed too, which coupled the debounce to
-// double-support duration and silently discarded a genuine toe-off
-// whenever perceived double support (true DS minus the heel-strike
-// detection lag from threshFzUp) fell under timeDebounce -- 15% of
-// strides at fast walking speed with a light participant in the
-// 2026-09-08 pilot (see studies/SpinalAdapt/README.md). Each leg's own
-// stance-to-stance and swing-to-swing intervals are both far longer
-// than timeDebounce, so this still rejects a genuine same-leg
-// double-detect.
+// timeSinceStanceChange only (see updateGaitEventStateMachine()). Do
+// not add a contralateral-leg term: it couples the debounce to double-
+// support duration and silently discards genuine toe-offs when double
+// support is short (see studies/SpinalAdapt/README.md). Each leg's own
+// stance and swing intervals are far longer than timeDebounce, so this
+// still rejects a genuine same-leg double-detect.
 const unsigned long timeDebounce   = 100;
 const float percentSS2Stim = 0.5;  // 50% of single stance phase
 const float alpha    = 0.7;  // smoothing factor (0 < alpha <= 1)
@@ -158,6 +153,8 @@ void setup()
 }
 
 // -------------------------- Main Loop -------------------------------
+// Service serial commands, run gait detection and stim triggering while
+// the state machine is enabled, and always time out active stim pulses.
 void loop()
 {
   processSerialCommands();
@@ -225,7 +222,10 @@ void processSerialCommands()
 }
 
 // -------------------------- State Machine Reset ---------------------
-// Clear all stance and phase state; set shouldRunSM to begin a trial.
+// Clear the stance flags, phase, step counts and pending gates; set
+// shouldRunSM to begin a trial. NOTE: the LHS/RHS/LTO/RTO event flags,
+// the event and stance-change times, and the single-stance estimates
+// are not reset, so they carry over from the previous trial.
 void resetStateMachine()
 {
   isCurrStanceL = false;
@@ -244,10 +244,12 @@ void resetStateMachine()
 
 // -------------------------- Median Filter ---------------------------
 // Take numSamples analog readings from pin, sort them, and return the
-// median. numSamples is clamped to [1, 9] to prevent stack overflow.
+// median. numSamples is clamped to [1, 9] so it stays within samples[].
+// NOTE: not called at present.
 int medianFilter(int pin, int numSamples = 9)
 {
-  int samples[9];                           // use an odd number for a simple median
+  // use an odd number for a simple median
+  int samples[9];
   numSamples = constrain(numSamples, 1, 9); // prevent overflow
   for (int i = 0; i < numSamples; i++)
   {
@@ -278,15 +280,15 @@ void updateGaitEventStateMachine()
 {
   // implement gait event state machine to update gait phase
   // NOTE: isPrevStanceL/R are intentionally NOT unconditionally advanced
-  // here (unlike earlier versions of this sketch). Each is only advanced
-  // to isCurrStanceL/R once its own debounce-gated event block below
-  // accepts the transition, so a transition that the debounce defers
-  // this pass is re-compared against the same isPrevStanceL/R next pass
-  // instead of being silently lost.
+  // here. Each is only advanced to isCurrStanceL/R once its own
+  // debounce-gated event block below accepts the transition, so a
+  // transition that the debounce defers this pass is re-compared against
+  // the same isPrevStanceL/R next pass instead of being silently lost.
 
   // read z-axis force plate sensor values to detect new stance phase
-  // TODO: consider updating a force data buffer rather than current approach
-  // use median filter for force readings to reduce noise
+  // TODO: consider updating a force data buffer rather than current
+  // approach
+  // NOTE: the readings are unfiltered; medianFilter() is not applied
   int leftForce  = analogRead(pinInFzL);
   int rightForce = analogRead(pinInFzR);
 
@@ -465,7 +467,8 @@ void triggerStimulation()
   }
 
   // left leg stimulation trigger conditions
-  // use contralateral leg (i.e., RHS - RTO) to determine L mid-single stance
+  // use contralateral leg (i.e., RHS - RTO) to determine L mid-single
+  // stance
   // Use following conditions if troubleshooting:
   // canStimL
   // numStepsL % freqStim == 0
@@ -485,7 +488,8 @@ void triggerStimulation()
     {
       digitalWrite(pinOutStimL, HIGH);
       digitalWrite(pinOutViconL, HIGH);
-      timeStimStartL = millis(); // TODO: use 'timeNow' if temporally precise enough
+      // TODO: use 'timeNow' if temporally precise enough
+      timeStimStartL = millis();
       isStimmingL  = true;
       // canStimL = false;
       shouldStimL = false; // reset trigger for next cycle
@@ -494,7 +498,8 @@ void triggerStimulation()
   }
 
   // right leg stimulation trigger conditions
-  // use contralateral leg (i.e., LHS - LTO) to determine R mid-single stance
+  // use contralateral leg (i.e., LHS - LTO) to determine R mid-single
+  // stance
   // Use following conditions if troubleshooting:
   // canStimR
   // numStepsR % freqStim == 0
@@ -583,8 +588,9 @@ void handleStimulationTimeout()
 
 // --- CSV Force Logging ----------------------------------------------
 // Log raw left and right force readings as CSV over Serial at
-// intervalLog ms intervals. Disabled in production (call site is
-// commented out in loop()).
+// intervalLog ms intervals. Disabled in production: the call site in
+// updateGaitEventStateMachine() is commented out (read
+// HreflexStimArduino/README.md before enabling it).
 void logForceData(int leftForce, int rightForce)
 {
   unsigned long currentTime = millis();

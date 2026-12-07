@@ -2,17 +2,19 @@ function transferData_SpinalAdaptBouts(participantID, visitNum, threshTime)
 %TRANSFERDATA_SPINALADAPTBOUTS Transfer PC1 data for one SpinalAdapt visit.
 %
 %   Recursively copies one visit's Vicon, NIRS, and data-log files, and
-%   the participant's speed profiles (shared by both visits), to the
-%   server (W:\Chase\SpinalAdapt\), creating non-existent destination
-%   folders as needed, then creates the visit's Results analysis folder.
-%   On PC1, each visit's Vicon Nexus and Oxysoft data are in a
-%   'Visit01'/'Visit02' folder inside the participant's folder. The
-%   server layout (as for SAYA90) is:
+% the participant's speed profiles (shared by both visits), to the server
+% (W:\Chase\SpinalAdapt\), creating non-existent destination folders as
+% needed, then creates the visit's Results and WatchData analysis
+% folders. On PC1, each visit's Vicon Nexus and Oxysoft data are in a
+% 'Visit01'/'Visit02' folder inside the participant's folder. The server
+% layout is:
 %     Data\<participantID>\SpeedProfiles\         (shared by both visits)
-%     Data\<participantID>\Visit0N\{Vicon, NIRS, DataLogs, Results}
+%     Data\<participantID>\Visit0N\{Vicon, NIRS, DataLogs, Results,
+%                                   WatchData}
 %     RawBackupData\<participantID>\Visit0N\{Vicon, NIRS, DataLogs}
+%
 %   Only files newer than threshTime are copied, so the speed profiles
-%   (generated in Visit 1) are transferred once, at the end of Visit 1.
+% (generated in Visit 1) are transferred once, at the end of Visit 1.
 %
 % Inputs:
 %   participantID - char; participant ID without the visit suffix

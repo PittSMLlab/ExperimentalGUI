@@ -1,12 +1,16 @@
 function isCalibration = runWalkingCalibrations(handles, profileDir, ...
     defaultSpeed)
-%RUNWALKINGCALIBRATIONS Prompt the experimenter to run an H-reflex walking
-% calibration trial and execute it via AdaptationGUI if confirmed.
+%RUNWALKINGCALIBRATIONS Optionally run one H-reflex walking calibration.
 %
-%   Asks whether to run a calibration trial and at which treadmill speed.
-%   Loads the corresponding profile and starts the controller via the GUI.
-%   Called in a loop from RunProtocol_SpinalAdaptBouts until the
-%   experimenter selects 'No'.
+%   Asks whether to run a calibration trial and at which treadmill speed,
+% loads the corresponding profile, and starts the controller (GUI slot 14)
+% through AdaptationGUI. RUNPROTOCOL_SPINALADAPTBOUTS calls it in a loop
+% at the start of a visit, until the experimenter declines, and once at
+% the end of the visit.
+%
+%   NOTE: slot 14 takes its calibration mode from the global
+% isCalibration, which this function does not set; the caller receives the
+% output only after the trial has run.
 %
 % Inputs:
 %   handles      - struct; GUIDE handles structure from AdaptationGUI
@@ -15,8 +19,9 @@ function isCalibration = runWalkingCalibrations(handles, profileDir, ...
 %                  speed-choice dialog (default: 'Slow')
 %
 % Outputs:
-%   isCalibration - logical; true if a calibration trial was started,
-%                   false if the experimenter chose not to run one
+%   isCalibration - logical; true if the experimenter answered Yes to
+%                   running a calibration trial (even if the speed dialog
+%                   was then closed, so none ran), false otherwise
 %
 % Toolbox Dependencies:
 %   None

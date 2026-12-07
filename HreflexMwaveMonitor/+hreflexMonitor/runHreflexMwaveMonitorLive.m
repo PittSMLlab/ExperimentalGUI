@@ -44,7 +44,8 @@ function runHreflexMwaveMonitorLive(leg, tapSensor, hSensor, options)
 %   numConsecutiveForAlert - consecutive out-of-window stimuli that raise
 %                     the alert (default: 3)
 %   durationS       - stop after this long (s) (default: Inf)
-%   outputDir       - folder for the log file (default: '' = current)
+%   outputDir       - folder for the log file, created if missing
+%                     (default: '' = current)
 %   hostName        - DataStream server (default: 'localhost:801')
 %   bufferSize      - frames the SDK client queues (default: 100)
 %   source          - source struct shaped like
@@ -100,6 +101,12 @@ end
 bounds = hreflexMonitor.computeMwaveTolerance(baselineMwaveMv, [], ...
     'toleranceFraction', options.toleranceFractionOfMmax, ...
     'referenceMv', mMaxMv);
+
+% NOTE: create the log folder now. finishRun saves from onCleanup, where
+% a failed save is only a warning and the run's log would be lost.
+if ~isempty(options.outputDir) && ~isfolder(options.outputDir)
+    mkdir(options.outputDir);
+end
 
 %% Open the Source and Figure
 % connect after the baseline prompt, so frames do not queue behind it
@@ -239,6 +246,8 @@ function flushTimingLog(runData, readNew, behindNew)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also RUNHREFLEXMWAVEMONITORLIVE.
 
 maxLogFrames = 360000;   % frames; 1 hour at 100 Hz, then logging stops
 
@@ -263,6 +272,8 @@ function setStatus(handles, numInvalid, sourceState, behindS)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also CREATEMONITORFIGURE, ASSEMBLELIVECHUNK.
 
 set(handles.status, 'String', sprintf( ...
     'Invalid stims: %d | Lost frames: %d | Behind: %.2f s', ...
@@ -283,6 +294,8 @@ function warnIfFlat(state, tapSensor, hSensor)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also STEPHREFLEXMONITOR.
 
 if ~(std(state.detect.tap, 'omitnan') > 0)
     warning('runHreflexMwaveMonitorLive:flatTA', ...
@@ -310,6 +323,8 @@ function finishRun(source, runData, meta)
 %
 % Toolbox Dependencies:
 %   None
+%
+% See also RUNHREFLEXMWAVEMONITORLIVE.
 
 source.close();
 

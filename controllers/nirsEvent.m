@@ -3,9 +3,9 @@ function datlog = nirsEvent(eventAudioKey, eventIdNirs, ...
 %NIRSEVENT Log an fNIRS event marker and play its audio cue.
 %
 %   Plays the audio cue keyed by eventAudioKey (if one is mapped in
-%   instructions), logs the event's display string and timing to
-%   datlog.audioCues, and, if fNIRS is present, sends the event to
-%   Oxysoft via WriteEvent.
+% instructions), logs the event's display string and timing to
+% datlog.audioCues, and, if fNIRS is present, sends the event to Oxysoft
+% via WriteEvent.
 %
 % Inputs:
 %   eventAudioKey - internal string used to look up the audio cue in
@@ -28,7 +28,8 @@ function datlog = nirsEvent(eventAudioKey, eventIdNirs, ...
 % Toolbox Dependencies:
 %   None
 %
-% See also NIRSHREFLEXARDUINOOPENLOOPWITHAUDIO, PARSEEVENTSFROMSPEEDS.
+% See also NIRSHREFLEXARDUINOOPENLOOPWITHAUDIO, PARSEEVENTSFROMSPEEDS,
+% NIRSAUTOMATICITYASSESSMENT, OGNBACKTASK.
 
 arguments
     eventAudioKey char

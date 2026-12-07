@@ -1,16 +1,42 @@
 function [RTOTime, LTOTime, RHSTime, LHSTime, commSendTime, commSendFrame] = HreflexOGWithAudio(velL,velR,~,profilename,mode,signList,paramComputeFunc,paramCalibFunc,giveFeedback, hreflex_present)
-%This function takes two vectors of speeds and assume velL and velR will be the same throughout the whole trial
-%Then computes the desired target time to walk the 7m walkway within the
-%speed range of [0.9*velL, 1.1*velL] (i.e., +-10% of velL). When
-%participant's speed recorded live is within this window, they will hear
-%audio feedback "Good Job". Otherwise they will hear "Too Fast" or "Too
-%Slow". Audio feedback is always played at each end of the walkway.
-% suppressed input was 'FzThreshold' which is not relevant here
-% TODO: consider making the ankle marker difference threshold an input
+%HREFLEXOGWITHAUDIO Run overground walking with audio speed feedback.
+%
+%   Overground controller for GUI slots 8 and 16. Detects gait events from
+% Vicon markers and times each pass along the walkway between fixed y
+% bounds. The target is the time to walk 7 m within +/-10% of velL(1), so
+% velL is assumed constant over the trial. With giveFeedback, each timed
+% pass plays "Too Fast", "Good Job", or "Too Slow". With hreflex_present,
+% it also commands H-reflex stimulation of each leg once every 10 right
+% strides through an Arduino on COM4.
+%
+% Inputs:
+%   velL - left leg speed profile (mm/s, column vector)
+%   velR - right leg speed profile (mm/s, column vector)
+%   ~ - force threshold; unused here
+%   profilename - profile file path; its name goes into the datlog name
+%   mode - control mode (required); 0 warns if signList is too short,
+%       and 4 also logs paramCalibFunc
+%   signList - signs for sections where velL equals velR (default [])
+%   paramComputeFunc - gait parameter function handle
+%   paramCalibFunc - calibration function handle; if empty, it and
+%       paramComputeFunc are loaded from lastCalibration.mat, and
+%       otherwise both are saved there
+%   giveFeedback - play audio speed feedback (default true)
+%   hreflex_present - send H-reflex stimulation commands (default true)
+%
+% Outputs:
+%   RTOTime, LTOTime - right and left toe-off times (datenum)
+%   RHSTime, LHSTime - right and left heel-strike times (datenum)
+%   commSendTime - preallocated; only the first row is filled
+%   commSendFrame - preallocated; never filled
+%
+% Toolbox Dependencies: None (needs the Vicon DataStream SDK)
+%
+% See also ADAPTATIONGUI, NIRSHREFLEXARDUINOOPENLOOPWITHAUDIO.
 
-%Args:
-% - hreflex_present: OPTIONAL, default true. Boolean flag indicating if
-%                       Hreflex stim should be sent
+% TODO: consider making the ankle marker difference threshold an input
+% TODO: confirm which Arduino sketch matches the 600 baud rate and the
+% command bytes used here (1 = right, 2 = left)
 
 %% Set up parameter to communicate with the Arduino (for H-reflex)
 if nargin < 10 %no param given for if hreflex stim should be delivered, default to true.
@@ -35,7 +61,7 @@ if hreflex_present      % if electrically stimulating for H-reflexes, ...
     % softwares are closed.
     fopen(arduinoPort);
     fprintf('Done Opening ArduinoPort');
-        
+
     stimInterval = 10; % stimulate every 10 strides (based on kinematics)
     canStim = false; %initialize so that later the code won't complain even if there is no stimulator.
     % tic;                % for the timeSinceLastStim variable
@@ -44,14 +70,15 @@ if hreflex_present      % if electrically stimulating for H-reflexes, ...
     %     stimDelayL = now; %in units of now
     %     stimDelayR = now;
     epsilon = 50; % current: 50 = +/- 2.5cm, previous: 100 = +-5cm from perfect hip and ankle alignment (i.e,. hipy - ankley = 0)
-    
+
     %     %Hreflex Alt Sol. find time from HS to midstance based on interpolation function from Omar
     %     %in young healthy participant. If it's older adutls or clinical
     %     %populations, this need to be changed.
     %     stimDelayL = ((-73.8 * velL/1000) + 384.4)/1000;%output should be in in sec, velL/R is in mm/s, fcn needs m/s
     %     stimDelayR = ((-73.8 * velR/1000) + 384.4)/1000;%in sec
 end
-%%
+
+%% Initialize Parameters and Plots
 
 global feedbackFlag
 if feedbackFlag==1  %&& size(get(0,'MonitorPositions'),1)>1
@@ -263,7 +290,6 @@ velR(end+1)=0;
 
 %Initialize nexus & treadmill communications
 try
-    % the below code was added by DMMO
     HostName = 'localhost:801';
     % fprintf( 'Loading SDK...' );
     addpath( '..\dotNET' );
@@ -272,7 +298,7 @@ try
         [ file, path ] = uigetfile( '*.dll' );
         dssdkAssembly = fullfile( path, file );
     end
-    
+
     NET.addAssembly(dssdkAssembly);
     MyClient = ViconDataStreamSDK.DotNET.Client();
     MyClient.Connect(HostName);
@@ -280,7 +306,7 @@ try
     MyClient.EnableMarkerData();
     MyClient.EnableDeviceData();
     MyClient.SetStreamMode(ViconDataStreamSDK.DotNET.StreamMode.ClientPull);
-    
+
     mn={'LHIP','RHIP','LANK','RANK','LHEEL','RHEEL','LTOE','RTOE'};
     altMn={'LGT','RGT','LANK','RANK','LHEEL','RHEEL','LTOE','RTOE'};
 catch ME
@@ -293,7 +319,7 @@ end
 try % so that if something fails, communications are closed properly
     MyClient.GetFrame();
     datlog.messages(end+1,:) = {'Nexus and Bertec Interfaces initialized: ', now};
-    
+
     % initiate variables
     % new_stanceL = false; % from previous version that detected stance
     % new_stanceR = false;
@@ -323,12 +349,13 @@ try % so that if something fails, communications are closed properly
     commSendTime=zeros(2*N-1,6);
     commSendFrame=zeros(2*N-1,1);
     % stepFlag=0;
-    
-    % 7 meters / speed in m/s, fastest and slowest are specified in terms of time required to walk between y_min and y_max
+
+    % 7 meters / speed in m/s, fastest and slowest are specified in terms of
+    % time required to walk between y_min and y_max
     % fastest should have the smaller number because it is time
     fastest = 7/(velL(1)/1000*1.1); % assume same speeds throughout, compute time using first stride (i.e., index 1) speed value
     slowest = 7/(velL(1)/1000*0.9); % assume same speeds throughout, compute time using index 1.
-    
+
     % TODO: I am getting that the start of the tile with the yellow tape
     % (i.e., the tape that indicates the end of the OG walkway) is at
     % ~5001. Why is the max set at 4500? Because these are the bounds at
@@ -337,10 +364,10 @@ try % so that if something fails, communications are closed properly
     % TODO: I am getting that the start of the tile with the yellow tape is
     % at ~-2976. Why is the min set at -2500?
     y_min = -2500;
-    
+
     canGiveFdbkN = false;   % initialize to false
     canGiveFdbkS = false;
-    
+
     if giveFeedback
         audioids = {'fast','good','slow'};
         instructions = containers.Map();
@@ -351,23 +378,24 @@ try % so that if something fails, communications are closed properly
     end
     % send first speed command & store
     commSendTime(1,:) = clock;
-    
+
     %% Main loop
-    
+
     old_velR = libpointer('doublePtr',velR(1));
     old_velL = libpointer('doublePtr',velL(1));
     frameind = libpointer('doublePtr',1);
     framenum = libpointer('doublePtr',0);
-    
+
     %Get first frame
     MyClient.GetFrame();
     framenum.Value = MyClient.GetFrameNumber().FrameNumber;
     datlog.framenumbers.data(frameind.Value,:) = [framenum.Value now];
-    
+
     while ~STOP % only runs if stop button is not pressed
         % TODO: delete 'pause' if not necessary since not in other cntrlr
         pause(.001) %This ms pause is required to allow Matlab to process callbacks from the GUI.
-        %It actually takes ~2ms, as Matlab seems to be incapable of pausing for less than that (overhead of the pause() function, I presume)
+        %It actually takes ~2ms, as Matlab seems to be incapable of pausing
+        %for less than that (overhead of the pause() function, I presume)
         while PAUSE % only runs if pause button is pressed
             pause(.2);
             datlog.messages(end+1,:) = {'Loop paused at ', now};
@@ -381,7 +409,7 @@ try % so that if something fails, communications are closed properly
             old_velR.Value = 1;%change the old values so that the treadmill knows to resume when the pause button is resumed
             old_velL.Value = 1;
         end
-        
+
         % TODO: what is this 'drawnow' doing in the other cntrlr?
         % drawnow;
         % update previous iteration stance value
@@ -390,20 +418,20 @@ try % so that if something fails, communications are closed properly
         % old_stanceR = new_stanceR;
         isPrevSwingL = isCurrSwingL;
         isPrevSwingR = isCurrSwingR;
-        
+
         %Read frame, update necessary structures
         MyClient.GetFrame();
         framenum.Value = MyClient.GetFrameNumber().FrameNumber;
-        
+
         if framenum.Value~= datlog.framenumbers.data(frameind.Value,1) %Frame num value changed, reading data
             frameind.Value = frameind.Value+1; %Frame counter
             datlog.framenumbers.data(frameind.Value,:) = [framenum.Value now];
-            
+
             %Read markers:
             sn=MyClient.GetSubjectName(0).SubjectName;
             l=1;
             md=MyClient.GetMarkerGlobalTranslation(sn,mn{l});
-            
+
             % TODO: remove markers that are not used in the state machine
             % logic to avoid slowing down the loop
             md_LHIP=MyClient.GetMarkerGlobalTranslation(sn,altMn{1});
@@ -414,12 +442,12 @@ try % so that if something fails, communications are closed properly
             md_RHEEL = MyClient.GetMarkerGlobalTranslation(sn,mn{6});
             md_LTOE = MyClient.GetMarkerGlobalTranslation(sn,mn{7});
             md_RTOE = MyClient.GetMarkerGlobalTranslation(sn,mn{8});
-            
+
             %md.Result.Value==2 %DMMO %%Success getting marker
             % if successfully got markers, ...
             if strcmp(md.Result,'Success')
                 aux=double(md.Translation);
-                
+
                 % retrieve the 3D coordinates of each marker
                 LHIP_pos = double(md_LHIP.Translation);
                 RHIP_pos = double(md_RHIP.Translation);
@@ -454,7 +482,8 @@ try % so that if something fails, communications are closed properly
                     RTOE_pos = [nan nan nan]';
                 end
                 if all(aux==0) || all(LHIP_pos==0) || all(RHIP_pos==0) || all(LANK_pos==0) || all(RANK_pos==0) || all(LHEEL_pos==0) || all(RHEEL_pos==0) || all(LTOE_pos==0) || all(RTOE_pos==0)
-                    %Nexus returns 'Success' values even when marker is missing, and assigns it to origin!
+                    %Nexus returns 'Success' values even when marker is
+                    %missing, and assigns it to origin!
                     %warning(['Nexus is returning origin for marker position of ' mn{l}]) %This shouldn't happen
                     aux=[nan nan nan]';
                     LHIP_pos = [nan nan nan]';
@@ -474,16 +503,16 @@ try % so that if something fails, communications are closed properly
             eval(['last' mn{l} '=lastEstimate'';']); %Saving previous estimate as row vec
             eval(['lastEstimateCovar=' mn{l} 'var;']); %Saving previous estimate's variance
             eval(['datlog.Markers.' mn{l} '(frameind.Value,:) = aux;']);%record the current read
-            
+
             elapsedFramesSinceLastRead=framenum.Value-datlog.framenumbers.data(frameind.Value-1,1);
             %What follows assumes a 100Hz sampling rate
             n=elapsedFramesSinceLastRead;
             if n<0
                 error('inconsistent frame numbering')
             end
-            
+
             %% Gait Event Detection State Machine based on FP GED logic (NWB)
-            
+
             rateFrame = 100; % assuming 100 Hz frame rate
             set(ghandle.text25,'String',num2str(framenum.Value/rateFrame));
             % y-axis position of the body estimated as the average of the
@@ -491,7 +520,7 @@ try % so that if something fails, communications are closed properly
             % TODO: may need to store previous value to determine direction
             % of travel
             posBodyY = (LHIP_pos(2) + RHIP_pos(2)) / 2;
-            
+
             % Here assuming that the z-axis component of the foot markers
             % always reach their minimum in order of HEEL, ANK, TOE (i.e.,
             % heel strike then flat foot then toe off, rolling the foot
@@ -512,7 +541,7 @@ try % so that if something fails, communications are closed properly
             % once reach the correct number of strides
             % TODO: add audio feedback to progress to the end of a walkway
             % when hit the correct number of strides
-            
+
             % first update the marker data buffers
             % TODO: is 10 a good data buffer size?
             % shift previous data back by one in the array
@@ -530,7 +559,7 @@ try % so that if something fails, communications are closed properly
             AnkDiffZ = LANKz - RANKz;   % height difference between ankles
             % TODO: would this be more robust if corroborated swing with
             % the z-axis difference of the TOE or HEEL markers?
-            
+
             % find index of minimum value in marker data buffer
             % NOTE: there is a small dip in HEEL z value just before full
             % heel strike (presumably the heel skidding on ground before
@@ -544,11 +573,11 @@ try % so that if something fails, communications are closed properly
             % sufficiently lower than the edges (e.g., all values at start
             % of function will be zero and then all will stay low when
             % filling up the buffer with standing values)?
-            
+
             % NOTE: the trough is just after heel strike so do not want too
             % many extra new points in buffer after the trough before
             % detecting heel strike (perhaps trough between samples 5 - 8)
-            
+
             % if trough is detected in the heel marker data, new stance
             % previously >= (numSamples/2) to try to catch trough earlier
             % trough between sample 3 and 8 inclusive
@@ -559,21 +588,21 @@ try % so that if something fails, communications are closed properly
             % update threshold based on first few strides
             % TODO: test play back with all C3 participants to ensure
             % functioning properly
-            
+
             % if positive ankle height difference greater than threshold
             % indicating left leg in swing phase
             isCurrSwingL = AnkDiffZ > threshAnkDiffZ;
             % if negative ankle height difference less than negative
             % threshold indicating right leg in swign phase
             isCurrSwingR = AnkDiffZ < -threshAnkDiffZ;
-            
+
             % TODO: do we need ANK or TOE markers at all with this
             % algorithm (e.g., to corroborate toe off events)?
             %             LHS =  new_stanceL && ~old_stanceL;
             %             RHS =  new_stanceR && ~old_stanceR;
             LHS = ~isCurrSwingL &&  isPrevSwingL;
             RHS = ~isCurrSwingR &&  isPrevSwingR;
-            
+
             % TODO: using the 'new_stance' and 'old_stance' booleans only
             % makes sense in the context of using threshold-based force
             % plate algorithm where stance is detected
@@ -593,14 +622,14 @@ try % so that if something fails, communications are closed properly
             %             RTO = (indRTz <= (numSamples - 3)) && (indRTz > 3);
             LTO =  isCurrSwingL && ~isPrevSwingL;
             RTO =  isCurrSwingR && ~isPrevSwingR;
-            
+
             % if current position is within the bounds of the walkway
             % (i.e., not a turn at the end of the walkway), ...
             if (posBodyY > y_min) && (posBodyY < y_max)
-                % gait event detection state machine: 0 = initial double stance
-                % phase only, 1 = single stance left leg, 2 = single stance
-                % right leg, 3 = double stance from left single stance, 4 =
-                % double stance from right single stance
+                % gait event detection state machine: 0 = initial double
+                % stance phase only, 1 = single stance left leg, 2 = single
+                % stance right leg, 3 = double stance from left single
+                % stance, 4 = double stance from right single stance
                 % TODO: maybe state machine should always run even during
                 % turns to update phase as best as possible but step count
                 % should only be incremented and stim enabled within the
@@ -648,11 +677,12 @@ try % so that if something fails, communications are closed properly
                             addpoints(ppp4,RstepCount-1,speedRight/1000);
                             %                             plot(ghandle.profileaxes,RstepCount-1,velR(RstepCount)/1000,'o','MarkerFaceColor',[1 0.6 0.78],'MarkerEdgeColor','r');
                             % drawnow;
-                            
+
                             % for H-reflex, stim is allowed after HS
-                            %FIXME: If getting stimulated too much, turn this block off.
+                            %FIXME: If getting stimulated too much, turn
+                            %this block off.
                             canStimR = true;
-                            
+
                             if LTO	% in case DS is too short and a full cycle misses the phase switch
                                 phase = 2;
                                 LstepCount = LstepCount + 1;
@@ -686,11 +716,12 @@ try % so that if something fails, communications are closed properly
                             addpoints(ppp3,LstepCount-1,speedLeft/1000);
                             %                             plot(ghandle.profileaxes,LstepCount-1,velL(LstepCount)/1000,'o','MarkerFaceColor',[0.68 .92 1],'MarkerEdgeColor','b');
                             % drawnow;
-                            
+
                             %for H-reflex, stim is allowed after HS
-                            %FIXME: If getting stimulated too much, turn this block off.
+                            %FIXME: If getting stimulated too much, turn
+                            %this block off.
                             canStimL = true;
-                            
+
                             if RTO  % in case DS is too short and a full cycle misses the phase switch
                                 phase = 1;
                                 RstepCount = RstepCount + 1;
@@ -762,7 +793,7 @@ try % so that if something fails, communications are closed properly
                 tS = clock; % store time for audio feedback
                 canGiveFdbkS = true; % feedback can be provided
             end
-            
+
             if canGiveFdbkN && canGiveFdbkS % if feedback can be given, ...
                 t2WalkPath = tN - tS;   % compute time difference
                 % compute the time to walk the entire walkway for feedback
@@ -784,9 +815,9 @@ try % so that if something fails, communications are closed properly
                     end
                 end
             end
-            
+
             %% added by Yashar to count steps OG and for verbal feedback action
-            
+
             %             % compute the average position along walkway (i.e., y-axis)
             %             % based on the Greater Trochanter markers
             %             body_y_pos(frameind.Value) = (LHIP_pos(2)+RHIP_pos(2))/2;
@@ -911,9 +942,9 @@ try % so that if something fails, communications are closed properly
             %                     end
             %                 end
             %             end
-            
+
             %% Implementation of H-Reflex Stimulation During OG Walking
-            
+
             % TODO: there is an issue with the left leg being stimulated
             % during stance and then the right leg immediately being
             % stimulated mid-stance when the hip is right above the ankle.
@@ -921,7 +952,7 @@ try % so that if something fails, communications are closed properly
             % and ANK are colinear. Enforcing the phase constraint was not
             % working since the hip was already forward of the ankle for
             % some participants during single stance.
-            
+
             if hreflex_present  % if H-reflex stimulator is present, ...
                 % timeSinceLastStim = toc;
                 % if ten strides since last stimulation AND current phase
@@ -935,7 +966,7 @@ try % so that if something fails, communications are closed properly
                     % tic;                % reset the stim timer
                     datlog.stim.R(end+1,:) = [RstepCount, abs(RHIP_pos(2) - RANK_pos(2)),RHIP_pos(2),RANK_pos(2)];
                 end
-                
+
                 % Changed to using ONLY RstepCount to force stimulation
                 % order of left and right within one stride
                 if (mod(RstepCount,stimInterval) == 4 && ...
@@ -945,21 +976,21 @@ try % so that if something fails, communications are closed properly
                     canStimL = false; %don't stim right away.
                     datlog.stim.L(end+1,:) = [RstepCount, abs(LHIP_pos(2) - LANK_pos(2)),LHIP_pos(2),LANK_pos(2)];
                 end
-                
+
                 %%FIXME: If getting stimulated too much, turn this block on.
                 %                 if (mod(RstepCount,stimInterval) == 7)
                 %                     canStimR = true;
                 %                     canStimL = true;
                 %                 end
-                
+
             end
-            
+
             old_velL.Value = velL(LstepCount);
             old_velR.Value = velR(RstepCount);
-            
+
         end
     end %While, when STOP button is pressed
-    
+
     if STOP
         datlog.messages(end+1,:) = {'Stop button pressed at: [see next cell], stopping... ', now};
         disp(['Stop button pressed, stopping... ' num2str(clock)]);
@@ -967,7 +998,7 @@ try % so that if something fails, communications are closed properly
         set(ghandle.Status_textbox,'BackgroundColor','red');
     else
     end
-    
+
 catch ME
     datlog.errormsgs{end+1} = 'Error ocurred during the control loop';
     datlog.errormsgs{end+1} = ME;

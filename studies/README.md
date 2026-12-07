@@ -1,20 +1,15 @@
 # studies/
 
-Protocol scripts for each experimental study. Each subfolder contains
-speed-profile generators, protocol runner scripts, and data-transfer
-utilities. Refer to the study's own README for experimenters, current
-status, and key scripts.
+Protocol scripts, one folder per study: speed-profile generators,
+protocol runners and data-transfer scripts. Each study's README holds its
+status, experimenters, stability rules and key scripts. To build a new
+study, see [EXPERIMENT_SETUP.md](../EXPERIMENT_SETUP.md).
 
-For the controller reference, hardware setup, and protocol creation
-guide, see [EXPERIMENT_SETUP.md](../EXPERIMENT_SETUP.md).
-
-## Studies
-
-| Study | Status | Lead Experimenter(s) |
+| Study | Paradigm | Protocol script |
 |---|---|---|
-| [BrainWalk/](BrainWalk/README.md) | **Active — longitudinal** | Shuqi Liu, Jiwon Choi |
-| [C3/](C3/README.md) | **Active** (~3 participants remaining; est. July 2026) | Nate Brantly |
-| [NirsAutomaticityProtocol/](NirsAutomaticityProtocol/README.md) | **Completed** | Shuqi Liu |
-| [Perceptual Adaptation/](<Perceptual Adaptation/README.md>) | **Completed** | Marcela Gonzalez-Rubio |
-| [SpinalAdapt/](SpinalAdapt/README.md) | **Rebooting** (~Fall 2026) | Chase Rock |
-| [Weber Perception/](<Weber Perception/README.md>) | **Completed** | Marcela Gonzalez-Rubio |
+| [BrainWalk/](BrainWalk/README.md) | Longitudinal cognitive dual-task walking (N-back) with fNIRS | `BrainWalkProtocol.m` |
+| [C3/](C3/README.md) | Split-belt adaptation after stroke | `RunProtocol_C3.m`, `RunProtocol_C3_Session2Bouts.m` |
+| [NirsAutomaticityProtocol/](NirsAutomaticityProtocol/README.md) | fNIRS gait automaticity on the treadmill | `NirsAutomaticityStudyTMProtocol.m` |
+| [Perceptual Adaptation/](<Perceptual Adaptation/README.md>) | Forced-choice perceptual adaptation | none (`GeneratePartialProfile.m` rebuilds a profile) |
+| [SpinalAdapt/](SpinalAdapt/README.md) | H-reflex spinal adaptation to split-belt walking, with fNIRS | `RunProtocol_SpinalAdaptBouts.m` |
+| [Weber Perception/](<Weber Perception/README.md>) | Perceptual discrimination thresholds | none (`GeneratePartialProfile.m` rebuilds a profile) |
