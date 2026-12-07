@@ -29,7 +29,9 @@ are evidence at `7d38294` only and will drift.
 15. [Lab verification](#lab-verification)
 16. [FUTURE candidates](#future-candidates)
 17. [M3 Documentation Consolidation](#m3-documentation-consolidation-2026-12-03)
-18. [Open questions](#open-questions)
+18. [M4 CLAUDE.md and Path-Scoped Rules](#m4-claudemd-and-path-scoped-rules-2026-12-06)
+19. [Wrap-up and Branch Reconciliation](#wrap-up-and-branch-reconciliation)
+20. [Open questions](#open-questions)
 
 ## Rules
 
@@ -229,6 +231,17 @@ line ranges and its "stop" cue sentences were not edited.
 
 At the merge, update the status sentences ("the protocol design is still
 being refined") for the V3/V4 protocols (FUTURE W-2).
+
+### M4 edits to the D files
+
+- **`CLAUDE.md`** was rewritten (384 → under 200 lines). The SpinalAdapt
+  paragraph the branch edits is gone: its agent rules are in
+  `.claude/rules/spinaladapt.md` and its protocol detail was already in
+  the SpinalAdapt README. At the merge, drop the branch's `CLAUDE.md`
+  hunk; its V3/V4 facts are already in the branch's README block, and
+  its "stop" timing change belongs in the README only. Add a rule to
+  `spinaladapt.md` only if V3/V4 brings a new do/don't (for example
+  that `V4` profile names must keep their suffix).
 
 ## BrainWalk call graph
 
@@ -3592,6 +3605,8 @@ Per batch: each L file changed, and what to dry-run.
   restart. Before any stimulated use of slot 16, confirm its Arduino
   pairing (FUTURE C-16).
 
+- **M4:** none; documentation and agent configuration only.
+
 ## FUTURE candidates
 
 Moved in M3 to [FUTURE.md](FUTURE.md) with their IDs, ranked by value
@@ -3634,7 +3649,9 @@ timing contract in `HreflexStimArduino/README.md` › Timing Contract; the
 datlog contract in `DATLOG.md`; every write in `DATA_OUTPUTS.md`; open
 work in `FUTURE.md`.
 
-**CLAUDE.md handoff (next session).** Not edited in M3. Align it with:
+**CLAUDE.md handoff (next session).** _Done in M4 (see
+[M4](#m4-claudemd-and-path-scoped-rules-2026-12-06))._ Not edited in M3.
+Align it with:
 - the H-reflex timing contract paragraph → shorten to a pointer to
   `HreflexStimArduino/README.md#timing-contract`, keeping the agent-facing
   "do not" rules;
@@ -3672,6 +3689,184 @@ verbatim. Its CLAUDE.md hunk is unaffected.
 `COMMENTED_CODE.md` 113, `DEAD_FILES.md` 78, `DATA_OUTPUTS.md` 76.
 
 **Removed in M3:** rows marked "M3" in [Removed history](#removed-history).
+
+## M4 CLAUDE.md and Path-Scoped Rules (2026-12-06)
+
+One commit, `cleanup(M4)`, at the user's instruction. It also carries the
+2026-12-06 prompt-audit fixes (two stale pointers, three dated incident
+clauses, one generic-caution phrase).
+
+`CLAUDE.md` (384 → under 200 lines) keeps what every session needs: the
+docs map, architecture, study edit rules (BrainWalk freeze with its file
+list; the `studies/BrainWalk/` no-edit rule the user gave on
+2026-12-04), the deploy rule, MATLAB version, the `checkcode` command,
+the core MATLAB style and doc-block rules, and a pointer to the editable
+boundary. Everything else moved without a change in substance:
+
+| Content | New home | Loads for |
+|---|---|---|
+| H-reflex timing contract (agent rules) | `.claude/rules/hreflex-timing.md` | slot 14, its deprecated fallback, `parseStimEcho.m`, `auditHreflexStimTiming.m`, `HreflexStimArduino/**` |
+| SpinalAdapt rules (visit wording, IDs, dialogs, labTools split rows, slot 11 `acc`, frozen pilot folders) | `.claude/rules/spinaladapt.md` | `studies/SpinalAdapt/**`, slot 14, `parseEventsFromSpeeds.m`, slot 11 |
+| GUIDE rules, frozen BrainWalk GUI interface | `.claude/rules/guide.md` | `AdaptationGUI.m` |
+| Arduino/C++ style | `.claude/rules/arduino-style.md` | `**/*.ino` |
+| M-wave monitor rules | `.claude/rules/hreflex-monitor.md` | `HreflexMwaveMonitor/**` |
+| Mapping tool rules | `.claude/rules/hreflex-mapping.md` | `HreflexMappingTool/**` |
+| datlog field list and file name | `DATLOG.md` (already there; one sentence added on controller return values) | — |
+| SpinalAdapt protocol detail, pilot history, measured placement | `studies/SpinalAdapt/README.md` (already there) | — |
+
+The auto memory was pruned in the same session (not in git): history
+and facts the docs now hold were deleted; the GUI refactor backlog
+became FUTURE G-13. FUTURE also gained the stim-timing precision items
+U-10 and A-4 to A-6.
+
+## Wrap-up and Branch Reconciliation
+
+**State (2026-12-06, V).** Local `master` = `7d38294` (the cleanup base).
+`origin/master` = `42d773f`, one commit ahead: PR #17, the squash merge
+of `hreflex-monitor-mmax-window` (`6ef3632`, same tree, so already
+merged). `spinaladapt-v3-v4-protocols` (`1d5d739`) has merged
+`origin/master` and is 2 commits ahead of it; it is not ready. The
+cleanup and #17 overlap in 10 files ([Branch overlap](#branch-overlap)).
+The cleanup never edited a D-tier code file, so the spinaladapt branch
+should conflict only in docs.
+
+**Strategy.** Land the cleanup now; reconcile each side branch later, on
+its owner's schedule, by merging master into it.
+
+- **Merge, never rebase or squash.** This file, `FUTURE.md` and the docs
+  cite cleanup commits (`42abfc7`, `446fac4`, `b82decc`, `d27e8fa`, …)
+  for removed text. A rebase or a squash merge would orphan those
+  hashes and the per-commit audit. Waiting for the branches would hold
+  the cleanup indefinitely.
+- **M5 (the last prompt of this project)** merges `origin/master` into
+  `cleanup/2026-12` and resolves the #17 overlap there, so the PR to
+  master has no conflicts. The user pushes and merges the PR with
+  **"Create a merge commit"** (enable it in the repository settings if
+  it is off), then deletes the merged `hreflex-monitor-mmax-window`.
+- **Each pre-cleanup branch** (today only `spinaladapt-v3-v4-protocols`)
+  merges master in when its owner is ready, with the prompt below:
+  conflicts first, then a separate restyle commit (style batch 9,
+  FUTURE W-5), then a PR. Never rebase a shared, pushed branch; push
+  only with the owner's agreement, or push `<branch>-reconciled` for
+  review.
+- **Nothing is lost for later cleanup:** [Branch overlap](#branch-overlap)
+  and [Branch doc deltas](#branch-doc-deltas) list every
+  branch-touched file and doc delta; FUTURE W-2 and W-5 track the work;
+  the `.claude/rules/` globs cover the branch's new files under
+  `studies/SpinalAdapt/**`; and the prompt tiers every file in
+  `git diff --name-only master...<branch>`, so any other branch cut from
+  the pre-cleanup base gets the same treatment. Branches cut from
+  master after M5 already contain the cleanup.
+- **Retire this file** (move it to `archive/`) once the last
+  pre-cleanup branch is reconciled (FUTURE W-5).
+
+### Prompt: M5 (merge origin/master into the cleanup)
+
+```text
+<context>
+ExperimentalGUI cleanup, milestone M5 (final), on branch
+cleanup/2026-12. Read CLEANUP_INVENTORY.md (Rules, Branch overlap,
+Wrap-up and Branch Reconciliation), CLAUDE.md and .claude/rules/.
+</context>
+
+<objective>
+Merge origin/master (PR #17) into cleanup/2026-12 and resolve every
+conflict, so cleanup/2026-12 can merge into master with a merge commit.
+</objective>
+
+<constraints>
+- Merge; never rebase or squash (the docs cite cleanup commit hashes).
+- Code conflicts (HreflexMwaveMonitor, tier O): keep #17's logic, then
+  apply the M1 batch 1 and M2 style to #17's lines.
+- Docs conflicts: keep the cleanup's structure, and put each #17 fact
+  in its single home (inventory M3 > Homes).
+- Never resolve a conflict by dropping #17 behavior.
+- Never commit to master. Never push.
+</constraints>
+
+<process>
+Plan mode.
+1. git fetch origin. Confirm that origin/hreflex-monitor-mmax-window and
+   origin/master have the same tree, and list any origin/master commit
+   after 42d773f (treat each like #17).
+2. git merge --no-commit origin/master.
+3. List each conflict with its proposed resolution, and your assumptions
+   marked verified or unverified. Then STOP.
+4. After I approve, resolve and commit
+   "cleanup(M5): merge origin/master (#17)".
+</process>
+
+<verification>
+- Test suites 1-4 (CONTRIBUTING.md > Testing) pass.
+- checkcode on the merged .m files adds no message ID over both the
+  pre-merge cleanup version and #17's version.
+- git ls-files --eol matches the baseline.
+- Update the inventory (Branch overlap, Lab verification) and FUTURE
+  W-5.
+- Hand me the steps: push cleanup/2026-12; open the PR to master; merge
+  it with "Create a merge commit"; delete
+  origin/hreflex-monitor-mmax-window.
+</verification>
+```
+
+### Prompt: reconcile a pre-cleanup branch
+
+```text
+<context>
+Branch {{BRANCH}} (origin/{{BRANCH}}, owner {{OWNER}}). master now
+contains the cleanup. Read CLEANUP_INVENTORY.md (Rules, Branch overlap,
+Branch doc deltas, Wrap-up and Branch Reconciliation), CLAUDE.md and
+.claude/rules/.
+</context>
+
+<objective>
+Merge master into {{BRANCH}} and resolve every conflict, so the branch
+can later merge into master cleanly; then bring its code to the
+cleanup's style.
+</objective>
+
+<constraints>
+- Merge master in; never rebase (the branch is pushed and shared).
+- Tier every file in `git diff --name-only master...{{BRANCH}}` with the
+  inventory's tier rules; a new file takes the tier of its location.
+- Code conflicts: keep the branch's logic, then apply the M1 rules for
+  the file's tier. Never resolve a conflict by dropping branch
+  behavior.
+- Docs conflicts: keep the cleanup's structure, and port the branch's
+  factual changes into each fact's single home (inventory M3 > Homes).
+  CLAUDE.md keeps only what every session needs: a study fact goes to
+  the study README, an agent rule to the matching .claude/rules/ file.
+  Drop hunks against sections that M3 or M4 removed (Branch doc deltas
+  lists them).
+- F-tier rules still apply; never edit studies/BrainWalk/.
+- Never commit to master. Push {{BRANCH}} only after its owner agrees;
+  otherwise push {{BRANCH}}-reconciled for review.
+</constraints>
+
+<process>
+Plan mode.
+1. git fetch origin; create or update a local {{BRANCH}} from
+   origin/{{BRANCH}}; git merge --no-commit master.
+2. List each conflict with its proposed resolution, the tier of every
+   branch-touched file, and your assumptions marked verified or
+   unverified. Then STOP.
+3. After I approve, resolve and commit "merge master into {{BRANCH}}".
+4. Restyle the branch's tier D code files (M1 rules; style batch 9,
+   FUTURE W-5) as a separate commit, "style(W-5): ...". For the
+   SpinalAdapt V3/V4 runners, carry over batch 6's comment fixes to the
+   current runner.
+</process>
+
+<verification>
+- `git diff master...HEAD` shows only the branch's intended changes
+  plus the restyle.
+- checkcode on the changed files; the test suites that cover them.
+- Every .claude/rules/ glob still matches at least one file.
+- Update the inventory (Branch overlap, File tiers D to L, Lab
+  verification) and FUTURE (W-2, W-5, and D-1, C-15, K-2 if now
+  unblocked).
+</verification>
+```
 
 ## Open questions
 

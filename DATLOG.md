@@ -134,6 +134,9 @@ reads it.
 `diagnostics/auditHreflexStimTiming.m` and `utils.buildDatlogFrameTable`
 read them. Neither those nor any other `stim` field is read by labTools.
 
+Controller return values (e.g. `RTOTime`, `commSendTime`) are separate
+from the datlog; they are not datlog fields.
+
 **Written by labTools, not by any controller:**
 `datlog.dataLogTimeOffsetL`, `datlog.dataLogTimeOffsetR` and
 `datlog.dataLogTimeOffsetBest` (seconds; positive = the datlog started
