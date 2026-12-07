@@ -58,7 +58,7 @@ Conventions (as in labTools' `DATA_OUTPUTS.md`):
 | `<Leg>NerveLocalization\` | `HreflexMappingTool` › `ensureNLFolder` | inside the parent folder chosen at start | reused | Created; cancelling the dialog saves nothing |
 | `<Leg>NerveLocalization_log_<yyyyMMdd_HHmmss>.csv` and `.mat` | `HreflexMappingTool` › `logTrial` | that folder | rewritten after every trial; unique per session | Columns and fields are a saved format: [HreflexMappingTool/README.md](HreflexMappingTool/README.md#files-written) |
 | `Center_<yyyyMMdd_HHmmss>_<current>.fig` and `.png` | `HreflexMappingTool` › `saveCenterFigure` | that folder | unique | 150 dpi PNG |
-| `HreflexMonitorLive_<leg>_<yyyyMMdd_HHmmss>.mat` (`monitorLog`) | `hreflexMonitor.runHreflexMwaveMonitorLive` › `finishRun` | `outputDir` option, else pwd | unique | Folder created; same leg and second would collide (K-16) |
+| `HreflexMonitorLive_<leg>_<yyyyMMdd_HHmmss>.mat` (`monitorLog`) | `hreflexMonitor.runHreflexMwaveMonitorLive` › `finishRun` | `outputDir` option, else pwd | unique | Folder created; same leg and second would collide (K-16); git-ignored anywhere in the repository |
 | `forces_<subjectID>_<yyyyMMddHHmmss>.csv` and `.png` | `LogForcesArduinoSerial` | `HreflexStimArduino\forceChecks\` (git-ignored) | unique; CSV rows appended during the run | Folder created; a run with no valid record leaves an empty CSV (K-12) |
 | `20250517_TM_{L,R}Fz_<cond>_Histogram.{png,fig}` | `TroubleshootBertecTreadmillForcePlateDrift` | hard-coded `Z:\Nathan\…\Results\Histograms` | silent | Folder created; summary figures are not saved (K-15) |
 | temporary folder | `testRunHreflexMwaveMonitorLive` | `tempname` | unique | Removed at teardown |
