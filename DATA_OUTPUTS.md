@@ -35,7 +35,8 @@ Conventions (as in labTools' `DATA_OUTPUTS.md`):
 | File pattern | Written by | Location | Overwrite | Notes |
 |---|---|---|---|---|
 | `SixMinuteWalk.mat` | `generateProfile_SixMinuteWalk` | `C:\Users\Public\…\profiles\SpinalAdaptNirsStudy\<ID>` | silent, behind "Run the overground 6-minute walk test now?" | Folder created |
-| `Calibration{Fast,Slow}`, `TiedFastest`, `PreAdapt{Fast,Slow}`, `PostAdaptSlow`, `AdaptSplitFast{R,L}.mat` | `generateProfiles_SpinalAdaptBouts` | same folder | silent, behind "Regenerate the speed profiles for <ID>?" (Visit 1 only) | Folder created |
+| `Calibration{Fast,Slow}`, `TiedFastest`, `PreAdapt{Fast,Slow}`, `PostAdaptSlow`, `AdaptSplitFast{R,L}.mat` | `generateProfiles_SpinalAdaptBouts` (also run by the Version 3.0 runner) | same folder | silent, behind "Regenerate the speed profiles for <ID>?" (Visit 1 only) | Folder created |
+| `PreAdaptSlowV4`, `PostAdaptSlowV4`, `AdaptSplitV4Fast{R,L}.mat`; also `Calibration{Fast,Slow}`, `TiedFastest`, `PreAdaptFast.mat` | `generateProfiles_SpinalAdaptBoutsV4` (Version 4.0 runner) | same folder | silent, behind the same prompt (Visit 1 only) | Folder created; its shared-name files have the same content as the current generator's |
 | Server copy of a visit | `transferData_SpinalAdaptBouts` → `utils.transferDataSess` | `W:\Chase\SpinalAdapt\{Data,RawBackupData}\<ID>\…` | skip | Only files newer than `threshTime`; creates `Results`, `WatchData`; failures only warn (S-5); see [+utils/README.md](+utils/README.md) |
 | 11 fixed profile names | `generateProfiles_C3` | `C:\…\profiles\Stroke_CCC\<ID>\<Leg>_Slow` | silent, behind "Regenerate profiles?" (default No) | Folder created |
 | Unused leg's profile folder | `RunProtocol_C3` (session 1) | same | destructive (`rmdir(...,'s')`) after the Right/Left question | See T-1 |

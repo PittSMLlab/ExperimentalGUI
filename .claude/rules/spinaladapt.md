@@ -13,7 +13,13 @@ placement) lives in `studies/SpinalAdapt/README.md`; the datlog event
 grammar in `DATLOG.md` › Event Strings.
 
 - **Primary protocol:**
-  `studies/SpinalAdapt/RunProtocol_SpinalAdaptBouts.m`.
+  `studies/SpinalAdapt/RunProtocol_SpinalAdaptBouts.m`; variants
+  `RunProtocol_SpinalAdaptBoutsV3.m` and `RunProtocol_SpinalAdaptBoutsV4.m`
+  (with `generateProfiles_SpinalAdaptBoutsV4.m`).
+- **Keep the `V4` suffix on Version 4.0 profile files**
+  (`PreAdaptSlowV4`, `AdaptSplitV4FastR/L`, `PostAdaptSlowV4`): Visit
+  2's profile check and the fNIRS event prefixes depend on it to tell
+  the versions apart.
 - **Say "visit", not "session"**, in SpinalAdapt comments, variable
   names and documentation (the study lead's preference).
 - **IDs:** young adult `SAYA##`, stroke `SAST##`, matched control

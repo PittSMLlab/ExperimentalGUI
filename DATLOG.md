@@ -180,9 +180,11 @@ profile's base name and `<NN>` the bout number (`%02d`). Event names come
 from `parseEventsFromSpeeds`: `AccRamp`, `DccRamp2Split`, `Mid`,
 `Split`, `PostTied`, `ChangeSpeedToSlow`, `Rest`; the controller adds
 `Rest<NN>_CountForward` (bout end), `TMStopAudioCountDown_Train<NN>` and
-`TrialEnd` (no number). Names are underscore-free CamelCase so the
-profile prefix is the only `_` before the bout number. The spoken "stop"
-has no row.
+`TrialEnd` (no number), and relabels a `DccRamp2Split` whose previous
+stride is tied and moving as `ChangeSpeedToSplit` (a mid-bout switch, as
+in SpinalAdapt Version 4.0: silent, Oxysoft code `C`, no "walk" cue or
+pause). Names are underscore-free CamelCase so the profile prefix is the
+only `_` before the bout number. The spoken "stop" has no row.
 
 **NAA and NB (BrainWalk, NirsAutomaticity).** Unprefixed rows:
 `Connected<N>` (NAA) or `Connected <trialType>` (NB) at start;
@@ -205,8 +207,8 @@ trial end: _Trial_?End$
 - Ramp = `AccRamp`/`DccRamp2Split`, steady state = `Mid`/`Split`, rest
   = `Rest`; a bout ends at `Rest<NN>_CountForward`, else `Rest<NN>`, else
   (last bout) the trial-end row. Bout 1 opens at a pre-loop `Mid<NN>`.
-- Other rows (`PostTied`, `ChangeSpeedToSlow`, un-prefixed Pilot Study 2
-  rows such as `AccRamp1`) are ignored.
+- Other rows (`PostTied`, `ChangeSpeedToSlow`, `ChangeSpeedToSplit`,
+  un-prefixed Pilot Study 2 rows such as `AccRamp1`) are ignored.
 - Do not rename, reorder or duplicate the ramp, `Mid`/`Split` or
   `_CountForward` rows: a duplicate ramp bout number, a bout missing its
   steady-state or end row, or out-of-order times raise

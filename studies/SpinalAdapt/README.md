@@ -8,7 +8,10 @@ stimulators at a fixed phase of the gait cycle.
 ## Status
 
 **Rebooting (as of 2026-12);** the protocol design is still being
-refined, and the files in this folder are templates: check every
+refined. Three versions each have a run script (the current design,
+Version 3.0 and Version 4.0; see
+[Protocol Notes](#protocol-notes)), and which one collection will use
+is not yet decided. The files in this folder are templates: check every
 parameter against the approved protocol before collection. The first
 outside participant, who has stroke, completed a visit on 2026-09-29.
 The internal 2026-09 pilots (`SAYA##`) validated the H-reflex timing
@@ -123,7 +126,7 @@ per-participant profile folder.
   silent (Oxysoft code `C`). The parser labels the tied-to-split switch
   `DccRamp2Split`; `NirsHreflexArduinoOpenLoopWithAudio` relabels it
   `ChangeSpeedToSplit` whenever the stride before it is tied and
-  moving (added 2026-11-09). Without that, it would play "walk" and
+  moving. Without that, it would play "walk" and
   pause the control loop ~1+ s while the participant walked, and give
   each bout a second ramp row, which `splitSpinalAdaptBoutConds`
   rejects. Bout-start split ramps (current design and Version 3.0) are
@@ -131,11 +134,8 @@ per-participant profile folder.
   3 ramp strides and its `SS` starts at `Mid`, so `SS` includes the
   tied-fast stride before the switch. The ramp, fast-stride, and switch
   events fall on consecutive strides, so the switch marker may log up
-  to one stride late. **Lab check before the first Version 4.0 visit:**
-  run the dummy-profile dry run below on a short
-  `AdaptSplitV4FastR`-style profile and confirm no "walk" plays at the
-  switch, every marker reaches Oxysoft, the stim accounting checks
-  pass, and `splitSpinalAdaptBoutConds` splits the datlog.
+  to one stride late. Before the first Version 4.0 visit, dry-run a
+  short V4 profile (X-6 in [FUTURE.md](../../FUTURE.md)).
 
 **Breaks (added 2026-09-18):** a fixed ~2.5 min break
 (`pauseBetweenTrials = 115` s, plus the ~35 s Vicon stop/start delay)
@@ -248,17 +248,13 @@ The string grammar and what breaks the split are in
     at its own leg's toe-off and the belts stop at the first toe-off
     that reaches the rest stride, so the controller plays `stop`
     (non-blocking) once *either* leg has started the final stride
-    (`max` of the two step counters; revised 2026-11-12). History:
-    until 2026-09-22 it played after a 1.5 s settle pause, once the
-    belts had already stopped; the 2026-09-24 pilot's version, at the
-    zero-speed command, was still too late to be useful; the
-    2026-09-29 version, on the last step (once *both* legs had started
-    the final stride, ~half a stride ahead), was still heard almost
-    exactly as the belts stopped. If missed toe-offs keep both
-    counters behind, the rest handler says it at the zero-speed
-    command instead. **Lab check:** confirm the new timing by ear in
-    the next dry run; if it is still too late, `restSteps(nextRestIdx)
-    - 2` with `min` moves it another half stride earlier.
+    (`max` of the two step counters). Every later trigger (after the
+    belts stopped, at the zero-speed command, and on the last step with
+    `min`, about half a stride ahead) was heard as the belts stopped,
+    too late to prepare. If missed toe-offs keep both counters behind,
+    the rest handler says it at the zero-speed command instead. The
+    new timing awaits a check by ear (X-7 in
+    [FUTURE.md](../../FUTURE.md)).
   - **The rest itself is timed as before:** the Rest fNIRS marker
     follows the zero-speed command by 1.5 s and `silentlyCountForward`
     by 1.5 s + the `stop` cue's length, and the 10 s silent counting
@@ -271,7 +267,9 @@ The string grammar and what breaks the split are in
     while the belts decelerate, because that leg's final single stance
     begins about when the belts are commanded to stop (2026-09-18
     datlogs). The spoken "stop" now also precedes the bout's last one or
-    two pulses. These pulses are handled by exclusion in analysis; the
+    two pulses (TODO: confirm for the penultimate-step trigger, which
+    may precede more). These pulses are handled by exclusion in
+    analysis; the
     profiles and controller are deliberately unchanged.
 - H-reflex stimulation timing follows the shared
   [timing contract](../../HreflexStimArduino/README.md#timing-contract)
@@ -443,9 +441,9 @@ this fix (2026-08-06 or later) — guard with
 |---|---|---|
 | `RunProtocol_SpinalAdaptBouts.m` | Template | Main protocol runner |
 | `generateProfiles_SpinalAdaptBouts.m` | Template | Speed and stim profile generator |
-| `RunProtocol_SpinalAdaptBoutsV3.m` | New (2026-11-09) | Version 3.0 runner (fewer trials per condition) |
-| `RunProtocol_SpinalAdaptBoutsV4.m` | New (2026-11-09) | Version 4.0 runner (fast-start bouts) |
-| `generateProfiles_SpinalAdaptBoutsV4.m` | New (2026-11-09) | Version 4.0 profile generator |
+| `RunProtocol_SpinalAdaptBoutsV3.m` | Variant | Version 3.0 runner (fewer trials per condition) |
+| `RunProtocol_SpinalAdaptBoutsV4.m` | Variant | Version 4.0 runner (fast-start bouts) |
+| `generateProfiles_SpinalAdaptBoutsV4.m` | Variant | Version 4.0 profile generator |
 | `generateProfile_SixMinuteWalk.m` | Active | Speed-independent 6MWT profile generator |
 | `runWalkingCalibrations.m` | Active | H-reflex walking calibration helper |
 | `transferData_SpinalAdaptBouts.m` | Active | Data transfer and archival |
