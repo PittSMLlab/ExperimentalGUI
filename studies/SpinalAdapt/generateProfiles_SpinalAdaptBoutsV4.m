@@ -1,37 +1,39 @@
 function profileDir = generateProfiles_SpinalAdaptBoutsV4( ...
     slowSpeed, fastSpeed, fastestSpeed, profileDir)
-%GENERATEPROFILES_SPINALADAPTBOUTSV4 Generate speed and stim profiles for
-% Version 4.0 of the SpinalAdapt protocol and save them to disk.
+%GENERATEPROFILES_SPINALADAPTBOUTSV4 Generate Version 4.0 profiles.
 %
-%   Version 4.0 (2026-11-09) of GENERATEPROFILES_SPINALADAPTBOUTS. The
-%   H-reflex walking calibration, tied fastest-speed, and pre-adaptation
-%   fast profiles are unchanged. Every pre-adaptation slow, adaptation
-%   split, and post-adaptation slow bout now starts tied-fast instead of
-%   ramping straight to its target speeds: a tied ramp from rest to
-%   fastSpeed (rampStrides, the last of which is already at fastSpeed),
-%   one more tied-fast stride (fastHoldStrides), then an abrupt switch to
-%   tied-slow or split walking for ssStrides strides, then the rest pad
-%   (stand and count). Stimulation is on every post-switch stride only.
+%   Version 4.0 of GENERATEPROFILES_SPINALADAPTBOUTS. The H-reflex
+% walking calibration, tied fastest-speed, and pre-adaptation fast
+% profiles are unchanged. Every pre-adaptation slow, adaptation split,
+% and post-adaptation slow bout starts tied-fast instead of ramping
+% straight to its target speeds: a tied ramp from rest to fastSpeed
+% (rampStrides, the last of which is already at fastSpeed), one more
+% tied-fast stride (fastHoldStrides), then an abrupt switch to tied-slow
+% or split walking for ssStrides strides, then the rest pad (stand and
+% count). Stimulation is on every post-switch stride only.
 %
 %   The changed profiles are saved under new names (PreAdaptSlowV4,
-%   PostAdaptSlowV4, AdaptSplitV4FastR/AdaptSplitV4FastL), not over the
-%   earlier versions' names, so a visit run with the wrong version's
-%   protocol script cannot silently load them, and their datlog file
-%   names and fNIRS event prefixes identify the version. As in
-%   GENERATEPROFILES_SPINALADAPTBOUTS, both fast-leg assignments of the
-%   split profile are generated so Visit 2 never regenerates anything.
-%   Does NOT generate the overground 6-minute walk test profile (see
-%   GENERATEPROFILE_SIXMINUTEWALK).
+% PostAdaptSlowV4, AdaptSplitV4FastR/AdaptSplitV4FastL), not over the
+% earlier versions' names, so a visit run with the wrong version's
+% protocol script cannot silently load them, and their datlog file names
+% and fNIRS event prefixes identify the version. As in
+% GENERATEPROFILES_SPINALADAPTBOUTS, both fast-leg assignments of the
+% split profile are generated so Visit 2 never regenerates anything. The
+% speed-independent walk test profile comes from
+% GENERATEPROFILE_SIXMINUTEWALK.
 %
-%   NOTE: the tied-fast-to-split switch parses as a 'DccRamp2Split'
-%   event (see PARSEEVENTSFROMSPEEDS), which NIRSHREFLEXARDUINOOPENLOOP-
-%   WITHAUDIO relabels 'ChangeSpeedToSplit' because the belts are
-%   already moving and tied on the stride before it: a silent fNIRS
-%   marker with no "walk" cue and no pause, and not a second ramp row
-%   for labTools' bout split. The tied-fast-to-tied-slow switch parses
-%   as 'ChangeSpeedToSlow', likewise silent. In both, labTools' 'SS'
-%   segment starts at the 'Mid' row, i.e., it includes the tied-fast
-%   stride before the switch.
+%   NOTE: the tied-fast-to-split switch parses as a 'DccRamp2Split' event
+% (see PARSEEVENTSFROMSPEEDS), which
+% NIRSHREFLEXARDUINOOPENLOOPWITHAUDIO relabels 'ChangeSpeedToSplit'
+% because the belts are already moving and tied on the stride before
+% it: a silent fNIRS marker with no "walk" cue and no pause, and not a
+% second ramp row for labTools' bout split. The tied-fast-to-tied-slow
+% switch parses as 'ChangeSpeedToSlow', likewise silent. In both,
+% labTools' 'SS' segment starts at the 'Mid' row, i.e., it includes the
+% tied-fast stride before the switch.
+%
+%   Verify all parameters against the final approved protocol before data
+% collection begins.
 %
 % Inputs:
 %   slowSpeed    - double; slow belt speed (m/s), 50% of 6MWT speed
@@ -183,10 +185,11 @@ end
 %% Local Functions
 
 function [vel, stim] = buildBoutTrial(boutVel, boutStim, restPad, nBouts)
-%BUILDBOUTTRIAL Concatenate nBouts repetitions of a single bout's speed
-% and stim pattern, each followed by a rest pad.
+%BUILDBOUTTRIAL Repeat one bout's speed and stim pattern with rest pads.
 %
-%   Same as the local function of GENERATEPROFILES_SPINALADAPTBOUTS.
+%   Concatenates nBouts repetitions of one bout, each followed by the
+% rest pad; the same as the local function of
+% GENERATEPROFILES_SPINALADAPTBOUTS.
 %
 % Inputs:
 %   boutVel  - Mx1 double; one bout's speed pattern

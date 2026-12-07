@@ -2,53 +2,38 @@ function [RTOTime,LTOTime,RHSTime,LHSTime,commSendTime,commSendFrame] = ...
     NirsHreflexArduinoOpenLoopWithAudio(velL, velR, FzThreshold, ...
     profilename, numAudioCountDown, isCalibration, oxysoft_present, ...
     hreflex_present, stimL, stimR)
-%NIRSHREFLEXARDUINOOPENLOOPWITHAUDIO Open loop split-belt controller with
-%fNIRS event markers, audio feedback, and Arduino-timed H-reflex
-%stimulation.
+%NIRSHREFLEXARDUINOOPENLOOPWITHAUDIO Run a profile with fNIRS and H-reflex.
 %
-%   This is adapted from the open loop controller with audio feedback.
-%   NIRS events for tied, ramp, split, rest (optional, if exists, always
-%   rest for a fixed ~10 s silent duration, see restSilentSec) are
-%   added. When to log a NIRS event is determined by parsing velL/velR
-%   (0 speeds are treated as rest; the parse also finds tied, ramp,
-%   split, and post segments).
+%   Adapted from the open-loop audio-countdown controller
+% (CONTROLSPEEDWITHSTEPS_EDIT1_AUDIOCOUNTDOWN). It takes one speed per
+% stride for each belt and updates a belt's speed at that leg's toe-off,
+% so the belts update alternately: the first entries are the starting
+% speeds, and new speeds follow for the next N-1 steps, where N is
+% length(velL). Zero-speed strides are rests, each a fixed silent ~10 s
+% (restSilentSec). The fNIRS event markers (tied, ramp, split, post and
+% rest) come from parsing velL/velR with PARSEEVENTSFROMSPEEDS.
 %
-%   H-reflex stimulation timing is split between this controller and the
-%   Arduino running
-%   HreflexStimArduino/triggerStimWithGaitStateMachine_SpeedIndependent/.
-%   The Arduino owns the precise 50%-single-stance pulse timing: it runs
-%   its own gait-event state machine and fires the stimulus locally. This
-%   controller sends serial command 0 once (before the main loop) to
-%   start the Arduino's state machine, sends a per-stride gate byte (1 =
-%   stim left, 2 = stim right) during the double support phase
-%   immediately preceding single-stance onset to flag which leg to
-%   stimulate, and sends command 3 (in the closing routine) to stop the
-%   Arduino's state machine. Sending during the preceding double support
-%   (rather than at onset) only widens the margin before the Arduino's
-%   50% trigger; the Arduino still owns exactly when the pulse fires. Do
-%   not change these command bytes without re-uploading compatible
-%   Arduino firmware.
+%   H-reflex timing is split between this controller and the Arduino
+% sketch in
+% HreflexStimArduino/triggerStimWithGaitStateMachine_SpeedIndependent/,
+% which runs its own gait state machine and fires the pulse at 50% of
+% single stance. This controller sends command 0 once, before the main
+% loop, to start that state machine; a per-stride gate (1 = stim left,
+% 2 = stim right) during the double support just before single-stance
+% onset; and command 3 at close to stop it. Sending the gate in that
+% double support rather than at onset only widens the margin before the
+% Arduino's trigger. Do not change these command bytes without
+% re-uploading compatible firmware (HreflexStimArduino/README.md, Timing
+% Contract).
 %
-%   --- Doc from the open loop controller (controlSpeedWithSteps_edit1
-%   with audio countdown) ---
-%   This function takes two vectors of speeds (one for each treadmill
-%   belt) and successively updates the belt speed upon ipsilateral
-%   toe-off. The function only updates the belts alternately, i.e., a
-%   single belt speed cannot be updated twice without the other being
-%   updated. The first value for velL and velR is the initial desired
-%   speed, and new speeds will be sent for the following N-1 steps,
-%   where N is the length of velL.
-%
-%   Feature Improvement TODO: at this point, the arguments isCalibration,
-%   oxysoft_present, hreflex_present are not really accessible when going
-%   through the UI flow of using AdaptationGUI; they are only settable
-%   via code and setting params to be global.
+% TODO: AdaptationGUI (slot 14) always passes oxysoft_present and
+% hreflex_present as true and takes isCalibration from a global, so only
+% code can set them.
 %
 % Inputs:
-%   velL - Nx1 left belt speed profile (mm/s); NaN entries are
-%          self-paced strides
-%   velR - Nx1 right belt speed profile (mm/s); NaN entries are
-%          self-paced strides
+%   velL - Nx1 left belt speed profile (mm/s); NaN entries get no
+%          special handling
+%   velR - Nx1 right belt speed profile (mm/s), same as velL
 %   FzThreshold - force-plate stance threshold (N); overridden to a
 %          robust hard floor inside the function regardless of input
 %   profilename - name used for the saved datlog filename
@@ -67,16 +52,25 @@ function [RTOTime,LTOTime,RHSTime,LHSTime,commSendTime,commSendFrame] = ...
 %          stimulate; empty/all-zero behave as for stimL
 %
 % Outputs:
-%   RTOTime - right toe-off timestamps (datenum) per stride
-%   LTOTime - left toe-off timestamps (datenum) per stride
-%   RHSTime - right heel-strike timestamps (datenum) per stride
-%   LHSTime - left heel-strike timestamps (datenum) per stride
-%   commSendTime - treadmill command send timestamps (clock vectors)
-%   commSendFrame - frame numbers at treadmill command send
+%   RTOTime - right toe-off times (serial date numbers), indexed by the
+%          right step count; entries not reached are 0, except the last,
+%          which holds the start time
+%   LTOTime - left toe-off times, same layout
+%   RHSTime - right heel-strike times, same layout
+%   LHSTime - left heel-strike times, same layout
+%   commSendTime - (2N-1)x6 array, N = length(velL)+1; only row 1 (clock
+%          time of the first command) is filled
+%   commSendFrame - (2N-1)x1 array of zeros (never filled)
 %
-% Toolbox Dependencies: None
+% Toolbox Dependencies:
+%   None. Needs ViconDataStreamSDK_DotNET.dll, the Oxysoft COM server
+%   (when oxysoft_present), the treadmill comm functions
+%   (openTreadmillComm, getPayload, sendTreadmillPacket,
+%   readTreadmillPacket, closeTreadmillComm) and the Arduino firmware
+%   above.
 %
-% See also NIRSHREFLEXOPENLOOPWITHAUDIO, HREFLEXOGWITHAUDIO, GETPAYLOAD.
+% See also PARSEEVENTSFROMSPEEDS, PARSESTIMECHO, NIRSEVENT,
+% NIRSHREFLEXOPENLOOPWITHAUDIO, HREFLEXOGWITHAUDIO, GETPAYLOAD.
 
 arguments
     % FzThreshold has no default here even though the body always
@@ -98,10 +92,8 @@ end
 % An explicit stim schedule -- including an all-zero one, which means
 % "never stimulate" -- is distinct from no schedule at all (the legacy
 % every-10th-stride default, see stimInterval below). Record which one
-% was given BEFORE the empty defaults below erase the difference: until
-% 2026-09-22 an all-zero schedule was treated as none, so the 2026-09-18
-% pilot's no-stim Tied Fastest trial was stimulated every 10th stride
-% (see studies/SpinalAdapt/README.md).
+% was given BEFORE the empty defaults below erase the difference
+% (studies/SpinalAdapt/README.md, Constraints Learned From the Pilots).
 isStimScheduleGiven = ~isempty(stimL) || ~isempty(stimR);
 
 % argument-dependent defaults: an empty stimL/stimR means "no explicit
@@ -158,6 +150,8 @@ if hreflex_present
             ME.message);
         % if this is the case, check that all Arduino software is closed
         % set to false to bypass stimulation if Arduino connection fails
+        % NOTE: this return leaves the outputs unassigned, so the GUI's
+        % call errors (C-19 in FUTURE.md)
         hreflex_present = false;
         return;
     end
@@ -202,8 +196,8 @@ if hreflex_present
     % ardStep regression sentinel: an Arduino-side step counter that ever
     % decreases means the firmware's state machine reset mid-trial (the
     % symptom of the 2026-08 missed/wrong-stride stim encoding bug -- see
-    % CLAUDE.md's H-reflex timing contract). Warn once per leg so a fault
-    % cannot spam the control loop.
+    % HreflexStimArduino/README.md, Timing Contract). Warn once per leg so
+    % a fault cannot spam the control loop.
     prevArdStepL = 0;
     prevArdStepR = 0;
     ardStepWarnedL = false;
@@ -264,6 +258,7 @@ ghandle = guidata(AdaptationGUI);
 button = questdlg(['Confirm that NIRS is recording and ' ...
     '''oxysoft_present'' is true.']);
 if ~strcmp(button, 'Yes')
+    % NOTE: outputs are unassigned on this return, too (C-19)
     return;     % abort starting the trial
 end
 
@@ -274,9 +269,11 @@ end
 
 % connect to Oxysoft software
 disp('Initial Setup');
-%Event code hardcoded: I-connected, O-Relax, T-TMStopCountDown, R-Rest
-%Event code from initial letter in nirsEventNames: A-AccRamp (to start),
-%S-Split, M-Mid, P-PostTied, D-DccRamp2Split
+% Oxysoft event codes. Hard-coded: O-Relax (trial end), R-Rest, M-Mid
+% (the pre-loop start cue), D-TMStopAudioCountDown (mid-trial countdown
+% branch). From the first letter of nirsEventNames: A-AccRamp (to
+% start), S-Split, M-Mid, P-PostTied, D-DccRamp2Split,
+% C-ChangeSpeedToSlow/ChangeSpeedToSplit.
 %set up audio players
 audioids = {'relax','stop','silentlyCountForward','walk'};
 instructions = containers.Map();
@@ -289,8 +286,8 @@ end
 %start, then the event would be 'Mid'
 % Both bout-start ramp labels play the same "Walk" cue: tied bouts ramp
 % via 'AccRamp', split bouts ramp via 'DccRamp2Split' (see
-% PARSEEVENTSFROMSPEEDS). Mapping both here fixes split bouts that were
-% previously silent at the start of every bout after the first.
+% PARSEEVENTSFROMSPEEDS); without the second, split bouts after the
+% first start silently.
 tmStartEventNames = {'AccRamp', 'DccRamp2Split'};
 for ii = 1:numel(tmStartEventNames)
     instructions(tmStartEventNames{ii}) = instructions('walk');
@@ -317,9 +314,8 @@ conditionLabel = profilename;   % e.g. 'PreAdaptSlow', 'AdaptSplit'
 % Number of bouts in this profile equals the number of rest events (one
 % rest pad follows each bout; see GENERATEPROFILES_SPINALADAPTBOUTS):
 % e.g. 10 bouts for SpinalAdapt's pre-/post-adaptation and split
-% profiles -- varies by profile and study. Deriving
-% nBouts here (rather than hard-coding it) keeps the dialog range
-% correct for whichever profile is loaded.
+% profiles. Deriving nBouts here keeps the dialog range correct for
+% whichever profile is loaded.
 nBouts = length(restSteps);
 if nBouts > 1 %at least 2 rest exist, then ask which one to start from.
     prompt = sprintf(['Which bout would you like to start from ' ...
@@ -327,6 +323,7 @@ if nBouts > 1 %at least 2 rest exist, then ask which one to start from.
         'beginning)? '], nBouts);
     trainIdx = inputdlg(prompt, 'Start Bout', 1, {'1'});
     if isempty(trainIdx)    % Cancel/Escape pressed
+        % NOTE: outputs are unassigned on this return, too (C-19)
         return;             % abort the trial
     end
     trainIdx = str2double(trainIdx{1});
@@ -341,7 +338,6 @@ if nBouts > 1 %at least 2 rest exist, then ask which one to start from.
         % only keep portions of profile that's after the starting rest.
         velL = velL(restSteps(1):end, :);
         velR = velR(restSteps(1):end, :);
-        %only keep portions of profile that's after the starting rest.
         stimL = stimL(restSteps(1):end, :);
         stimR = stimR(restSteps(1):end, :);
         % parse new 'velL' and 'velR' again to get correct event steps and
@@ -351,6 +347,9 @@ if nBouts > 1 %at least 2 rest exist, then ask which one to start from.
         restIdx = strcmp(nirsEventNames, 'Rest');
         % this is safe to call even if there is no rest in the protocol.
         restSteps = nirsEventSteps(restIdx);
+        % NOTE: manualLoadProfile takes (..., velR, velL), so this call
+        % swaps the belts' colors and legend in the GUI plot (C-15 in
+        % FUTURE.md)
         manualLoadProfile([], [], ghandle, [], velL(:, 1)/1000, ...
             velR(:, 1)/1000);
     end
@@ -406,8 +405,8 @@ countCueSec    = countCuePlayer.TotalSamples / countCuePlayer.SampleRate;
 % 'stop' plays on the bout's penultimate step, about a stride before the
 % belts stop (see the main loop); the rest handler below then holds
 % 'silentlyCountForward' until 1.5 s + stopCueSec after the zero-speed
-% command (its pre-2026-09-22 start, which also rules out the two cues
-% overlapping) and starts the rest timer together with THAT cue —
+% command (which also rules out the two cues overlapping) and starts the
+% rest timer together with THAT cue —
 % padding the target by only the second cue's own length keeps the
 % silent remainder at ~restSilentSec after counting instructions finish
 restDuration = restSilentSec + countCueSec;
@@ -423,8 +422,8 @@ buildTime = datetime('now'); % timestamp
 % datenum() is itself flagged (DATNM) but is the only way to keep
 % buildtime's stored type an unchanged serial date number; suppressed
 % rather than changed, same as the hot-path now()/clock storage sites
-% below -- storage-format modernization deferred to prompt 18
-% (coordinated w/ labTools).
+% below -- storage-format modernization is C-12 in FUTURE.md
+% (coordinated with labTools).
 datlog.buildtime = datenum(buildTime); %#ok<DATNM>
 temp = char(buildTime, 'yyyy_MM_dd_HH_mm_ss');
 [d, n] = fileparts(which(mfilename));
@@ -445,7 +444,7 @@ datlog.forces.data = nan(numFramesEst, 4);
 %relative time calculated properly. If you initialize to 0, when saving
 %datlog, should check for first row of 0.
 datlog.stepdata.header = {'Step#','U Time','frame #','Relative Time'};
-% empty cell theoretically big enough to house all the steps taken
+% zero rows theoretically enough to house all the steps taken
 datlog.stepdata.RHSdata = zeros(numel(velR)+50, 3);
 datlog.stepdata.RTOdata = zeros(numel(velR)+50, 3);
 datlog.stepdata.LHSdata = zeros(numel(velL)+50, 3);
@@ -520,8 +519,9 @@ datlog.diagnostics.gateLeadMsR = [];
 % computations), and converting the call itself to datetime() would
 % change the stored type or add a per-frame datetime construction cost
 % on this hot loop. Modernizing the storage format is deferred to a
-% coordinated ExperimentalGUI + labTools change; the %#ok suppressions
-% below intentionally silence the editor warning until then.
+% coordinated ExperimentalGUI + labTools change (C-12 in FUTURE.md); the
+% %#ok suppressions below intentionally silence the editor warning until
+% then.
 
 % Code generation actually running this trial (additive; NOT consumed by
 % labTools/SyncDatalog): commit, uncommitted-edit flag, this controller's
@@ -545,6 +545,8 @@ catch ME
 end
 
 %% Force Plate Threshold Setup
+% NOTE: this warning says 30 N, but the floor below replaces any input
+% with 100 N (C-18 in FUTURE.md)
 if FzThreshold < 30
     datlog.messages{end+1, 1} = ...
         'Warning: Fz threshold too low to be robust to noise, using 30N instead';
@@ -552,7 +554,6 @@ if FzThreshold < 30
 end
 
 % N; force plates are noisy (+-60N), so this floor is always imposed
-% below
 forcePlateRobustThreshold = 100;
 FzThreshold = forcePlateRobustThreshold;
 datlog.messages{end+1, 1} = ...
@@ -649,7 +650,6 @@ try     % so that if something fails, communications are closed properly
     % on a rest pad instead, skips this block, and gets its start cue
     % from the ramp event only.
     suppressFirstStartCue = false;
-    %No rest, will start right away. Play the walk cue.
     if (isempty(restSteps) || velL(1, 1) ~= 0) && numAudioCountDown
         fprintf('Ready to walk. Date Time: %s\n', ...
             char(datetime('now'), 'yyyy-MM-dd HH:mm:ss:SSS'));
@@ -743,8 +743,9 @@ try     % so that if something fails, communications are closed properly
     handrailHigh = false;   % current handrail-force warning color state
     % Reusable per-leg marker lines: append a point per heel strike via
     % addpoints instead of creating a new plot object every stride (which
-    % accumulated thousands of objects and inflated drawnow within a trial).
-    % profileaxes has hold on and legend AutoUpdate off (see manualLoadProfile)
+    % accumulated thousands of objects and inflated drawnow within a
+    % trial). profileaxes has hold on and legend AutoUpdate off (see
+    % manualLoadProfile)
     hAnimMarkR = animatedline(ghandle.profileaxes, 'LineStyle', 'none', ...
         'Marker', 'o', 'MarkerFaceColor', [1 0.6 0.78], ...
         'MarkerEdgeColor', 'r');
@@ -824,8 +825,8 @@ try     % so that if something fails, communications are closed properly
             handrailHigh = false;
         end
 
-        %% This section was on
-        %DMMO
+        % if the treadmill plates are not found, retry with the device
+        % names 'Right'/'Left' (DMMO)
         if ~strcmp(Fz_R.Result, 'Success') || ...
                 ~strcmp(Fz_L.Result, 'Success')
             Fz_R = MyClient.GetDeviceOutputValue('Right', 'Fz');
@@ -839,7 +840,6 @@ try     % so that if something fails, communications are closed properly
                     'Adaptation GUI unable to read forceplate data, check device names and function';
             end
         end
-        %%
         segViconMs = toc(tSeg)*1000;    % Vicon read + interop segment
         tSeg = tic;                     % start control + stim segment
 
@@ -1284,7 +1284,8 @@ try     % so that if something fails, communications are closed properly
                         RstepCount >= speedChangeStride+2) && ...
                         ~countDownPlayed(5+countDownIdxOffset) && ...
                         seconds(datetime('now') - prevChangeTime) > 3
-                    %don't try this again untill 3s has passed
+                    %(the > 3 s check: don't try this again until 3 s
+                    %have passed)
                     %both legs are above speedChangeStride+1, finished the
                     %change, move on to next target
                     %finished one change, don't do this again
@@ -1312,7 +1313,8 @@ try     % so that if something fails, communications are closed properly
             % send treadmill command only if speed changes
         elseif (velR(RstepCount, 1) ~= old_velR.Value) || ...
                 (velL(LstepCount, 1) ~= old_velL.Value)
-            % && LstepCount<N && RstepCount<N
+            % (commented-out extra condition: && LstepCount<N &&
+            % RstepCount<N)
             % A belt resuming from a genuine stop (old_velR/L.Value == 0,
             % e.g. right after a mid-trial rest break) is the same both-
             % feet-planted condition as the pre-loop first command above,
@@ -1349,9 +1351,8 @@ try     % so that if something fails, communications are closed properly
         % counter advances at its own leg's toe-off and the belts stop at
         % the first toe-off that reaches the rest stride, so the cue
         % plays once EITHER leg has started the final stride before it
-        % (max, not min). Revised 2026-11-12: the earlier last-step
-        % trigger (min, ~half a stride ahead) was heard almost exactly
-        % as the belts stopped, too late to prepare. Once per bout;
+        % (max, not min; a last-step trigger, min, was heard as the belts
+        % stopped, too late to prepare: X-7 in FUTURE.md). Once per bout;
         % non-blocking, so the loop keeps tracking that stride.
         if ~isStopCuePlayed && nextRestIdx <= length(restSteps) && ...
                 max(LstepCount, RstepCount) >= restSteps(nextRestIdx) - 1
@@ -1381,8 +1382,8 @@ try     % so that if something fails, communications are closed properly
             end
             % NOTE: this pause is kept deliberately: it holds the Rest
             % fNIRS marker and the count-forward cue below at their
-            % pre-2026-09-22 times (belts settled at zero), so rest epochs
-            % stay comparable across visits; 'stop' has finished by now
+            % original times (belts settled at zero), so rest epochs stay
+            % comparable across visits; 'stop' has finished by now
             pause(1.5);
             % this function sends the Rest event to NIRS and logs it in
             % datlog; the '_noaudio' key is not in instructions, so it
@@ -1392,7 +1393,7 @@ try     % so that if something fails, communications are closed properly
                 nextRestIdx + trainIdx), instructions, datlog, Oxysoft, ...
                 oxysoft_present);
             % NOTE: this pause is kept deliberately: it holds
-            % 'silentlyCountForward' at its pre-2026-09-22 start (1.5 s +
+            % 'silentlyCountForward' at its original start (1.5 s +
             % stopCueSec after the zero-speed command), which also rules
             % out overlapping 'stop'
             pause(stopCueSec);
@@ -1402,8 +1403,8 @@ try     % so that if something fails, communications are closed properly
                 [nirsEventName(conditionLabel, 'Rest', ...
                 nextRestIdx + trainIdx) '_CountForward'];
             %instead of a fixed pause, run a WHILE loop here so that the
-            %program wouldn't hang and would
-            % respond to STOP in the rest break.
+            %program wouldn't hang and would respond to STOP in the rest
+            %break.
             restTic = tic;
             restDone = false;
             while ~restDone && ~STOP
@@ -1416,20 +1417,19 @@ try     % so that if something fails, communications are closed properly
                     % pause for a bit so we are not doing the while loop
                     % nonstop.
                     pause(0.8);
-                    % this is to maintain communication with the treamdill
+                    % this is to maintain communication with the treadmill
                     % to avoid lag after the break.
                     [~, ~, ~] = readTreadmillPacket(t);
                 end
             end
-            if STOP     % anytime if STOP is pressed, quit the while loop
-                break;  % break the while loop
+            if STOP     % anytime if STOP is pressed, quit the main loop
+                break;
             end
-            %done, advance step count to the next walking event.(notice that
+            %done, advance step count to the next walking event (this
             %assumes there is always an event immediately after the rest,
-            %(e.g., rest is at step 200, there will be an event at step 250,
-            %and rest duration is coded as 50 steps).
-            %assign stepCont to next event, only if there is still more
-            %event coming.
+            %e.g., rest is at step 200, there will be an event at step 250,
+            %and rest duration is coded as 50 steps), only if there is
+            %still more event coming.
             if nextNirsEventIdx <= length(nirsEventSteps)
                 LstepCount = nirsEventSteps(nextNirsEventIdx);
                 %it appears that we always take coded stride - 1 steps (but
@@ -1511,13 +1511,13 @@ if hreflex_present
     end
 
     % Drain any stim echoes still waiting before the flush below discards
-    % them (added 2026-09-22): a bout profile's final pulse fires during
-    % the blocking final rest, so its echo was never read in the loop,
-    % and the accounting identity (gates = deviceEcho + deviceDrop) came
-    % up one short on every bout trial of the 2026-09-18 pilot. The short
-    % settle also lets the firmware's 'D' echo for a gate still pending
-    % at the stop command above arrive. Logging only; the loop's ardStep
-    % watchdogs are not rerun here.
+    % them: a bout profile's final pulse fires during the blocking final
+    % rest, so its echo is never read in the loop, and without this drain
+    % the accounting identity (gates = deviceEcho + deviceDrop) comes up
+    % one short on every bout trial. The short settle also lets the
+    % firmware's 'D' echo for a gate still pending at the stop command
+    % above arrive. Logging only; the loop's ardStep watchdogs are not
+    % rerun here.
     try
         pause(echoSettleSec);
         [~, echoRecs] = drainStimEcho(portArduino, echoBuf);
@@ -1615,21 +1615,18 @@ catch ME
     disp(ME);
 end
 
-%% Convert and Save Timing Data (Vectorized)
+%% Convert and Save Timing Data
 disp('Converting time in datlog...');
 % convert time data into clock format then re-save
 datlog.buildtime = char(buildTime, 'dd-MMM-yyyy HH:mm:ss');
 
-% NOTE: the relative-time columns below (col 3/4/5 in each block) are
-% consumed downstream by labTools' SyncDatalog for force-signal
-% alignment, so they must stay value-identical to today's output, not
-% just type-identical. A datetime-subtraction replacement
-% (seconds(datetime(a,'ConvertFrom','datenum')-datetime(b,...))) was
-% verified empirically (200k-sample test) to differ from
-% etime(datevec(a),datevec(b)) by up to ~5e-5 s -- small, but not the
-% bit-identical match this field requires, so etime/datevec (neither of
-% which triggers a Code Analyzer warning on its own) is kept here
-% on purpose; only the outer etime call needs the suppression.
+% NOTE: labTools' SyncDatalog aligns force signals with the relative-time
+% columns below (col 3/4/5 in each block), so they must stay
+% value-identical, not just type-identical. A datetime subtraction
+% (seconds(datetime(a,'ConvertFrom','datenum')-datetime(b,...))) differs
+% from etime(datevec(a),datevec(b)) by up to ~5e-5 s (measured on 200k
+% samples), so etime/datevec is kept on purpose; only the outer etime
+% call needs the suppression.
 % convert frame times
 temp = find(isnan(datlog.framenumbers.data(:, 1)), 1, 'first');
 datlog.framenumbers.data(temp:end, :) = [];
@@ -1654,6 +1651,9 @@ else
         datlog.forces.data(z, 5) = etime(datevec(datlog.forces.data(z, 2)), datevec(datlog.forces.data(1, 2))); %#ok<DETIM>
     end
     % convert RHS times
+    % NOTE: temp here is still the forces index, not a step count, and
+    % LHS/RTO/LTO are never trimmed, so all four keep preallocated zero
+    % rows (D-1 in FUTURE.md)
     datlog.stepdata.RHSdata(temp:end, :) = [];
     temp = size(datlog.stepdata.RHSdata, 1) + 1;
     for z = 1:temp-1
@@ -1695,6 +1695,7 @@ else
     datlog.audioCues.audio_instruction_message = ...
         datlog.audioCues.audio_instruction_message';
     temp = isnan(datlog.audioCues.start);
+    % NOTE: disp prints these \n literally (C-17 in FUTURE.md)
     disp('\nConverting datalog, current starts \n');
     disp(datlog.audioCues.start);
     datlog.audioCues.start = datlog.audioCues.start(~temp);
@@ -1726,11 +1727,10 @@ function name = nirsEventName(conditionLabel, eventName, boutNum)
 %NIRSEVENTNAME Compose a condition-qualified fNIRS event display string.
 %
 %   Prefixes eventName with conditionLabel so every fNIRS event marker
-%   logged in Oxysoft is attributable to a specific protocol condition
-%   and epoch (e.g., 'PreAdaptSlow_Rest03') instead of the bare,
-%   condition-agnostic 'Rest3' logged before this change. boutNum is
-%   zero-padded to 2 digits so names sort correctly; omit it for a
-%   once-per-trial event (e.g., trial end).
+% logged in Oxysoft is attributable to a specific protocol condition and
+% epoch (e.g., 'PreAdaptSlow_Rest03'). boutNum is zero-padded to 2
+% digits so names sort correctly; omit it for a once-per-trial event
+% (e.g., trial end).
 %
 % Inputs:
 %   conditionLabel - char; profile/condition basename (e.g.
@@ -1744,7 +1744,8 @@ function name = nirsEventName(conditionLabel, eventName, boutNum)
 %   name - char; '<conditionLabel>_<eventName><boutNum>' (zero-padded),
 %          or '<conditionLabel>_<eventName>' if boutNum is omitted
 %
-% Toolbox Dependencies: None
+% Toolbox Dependencies:
+%   None
 %
 % See also NIRSHREFLEXARDUINOOPENLOOPWITHAUDIO, NIRSEVENT.
 
@@ -1766,10 +1767,11 @@ function [bufOut, recs] = drainStimEcho(port, bufIn)
 %DRAINSTIMECHO Non-blocking read of Arduino stim-echo records.
 %
 %   Reads only the bytes already waiting in the serial input buffer (it
-%   never blocks), appends them to any partial line carried over from the
-%   previous call, and delegates record extraction to PARSESTIMECHO. With
-%   firmware that does not echo, NumBytesAvailable stays 0 and this returns
-%   immediately with no records, so the controller degrades cleanly.
+% never blocks), appends them to any partial line carried over from the
+% previous call, and delegates record extraction to PARSESTIMECHO. With
+% firmware that does not echo, NumBytesAvailable stays 0 and this
+% returns immediately with no records, so the controller degrades
+% cleanly.
 %
 % Inputs:
 %   port - open serialport object connected to the Arduino
@@ -1780,7 +1782,8 @@ function [bufOut, recs] = drainStimEcho(port, bufIn)
 %   recs - Px6 numeric array, one row per parsed record:
 %          [leg(1=L,2=R), ardStep, stimMs, toRefMs, estSSms, isDelivered]
 %
-% Toolbox Dependencies: None
+% Toolbox Dependencies:
+%   None
 %
 % See also PARSESTIMECHO, NIRSHREFLEXARDUINOOPENLOOPWITHAUDIO.
 
@@ -1800,11 +1803,11 @@ function datlog = appendStimEchoRows(datlog, echoRecs, stepCountR, ...
 %APPENDSTIMECHOROWS Log stim-echo records drained outside the main loop.
 %
 %   Builds each record's datlog row exactly as the main loop's echo-drain
-%   block does (the same 10-column layout: legNum ardStep matStep stimMs
-%   toRefMs estSSms dtStimMs durSSms pctSS matTimeSerial) and routes it
-%   to datlog.stim.deviceEcho (delivered) or datlog.stim.deviceDrop
-%   (dropped). Used only at teardown, so it skips that block's ardStep
-%   watchdogs and live console readout.
+% block does (the same 10-column layout: legNum ardStep matStep stimMs
+% toRefMs estSSms dtStimMs durSSms pctSS matTimeSerial) and routes it to
+% datlog.stim.deviceEcho (delivered) or datlog.stim.deviceDrop
+% (dropped). Used only at teardown, so it skips that block's ardStep
+% watchdogs and live console readout.
 %
 % Inputs:
 %   datlog - the data log struct
@@ -1818,7 +1821,8 @@ function datlog = appendStimEchoRows(datlog, echoRecs, stepCountR, ...
 % Outputs:
 %   datlog - the data log struct with the records appended
 %
-% Toolbox Dependencies: None
+% Toolbox Dependencies:
+%   None
 %
 % See also DRAINSTIMECHO, NIRSHREFLEXARDUINOOPENLOOPWITHAUDIO.
 
@@ -1848,15 +1852,15 @@ end
 function reportStimPctSS(legNum, ardStep, pctSS, dtStimMs, isDelivered)
 %REPORTSTIMPCTSS Print the device-echoed pulse or dropped-gate outcome.
 %
-%   Surfaces, on the console, where the Arduino actually delivered a pulse
-%   relative to single stance so the experimenter can spot gross timing
-%   errors online. Values outside the target window are flagged;
-%   physically impossible values (<0 or >100) signal an echo/event
-%   matching problem rather than a real out-of-tolerance stim. A dropped
-%   gate (the firmware's lateness or gate-expiry guard) is reported by
-%   elapsed time, not %SS: the gate-expiry case can carry a stale
-%   contralateral toe-off reference (the single stance never arrived),
-%   which would make pctSS meaninglessly large rather than informative.
+%   Surfaces, on the console, where the Arduino actually delivered a
+% pulse relative to single stance so the experimenter can spot gross
+% timing errors online. Values outside the target window are flagged;
+% physically impossible values (<0 or >100) signal an echo/event
+% matching problem rather than a real out-of-tolerance stim. A dropped
+% gate (the firmware's lateness or gate-expiry guard) is reported by
+% elapsed time, not %SS: the gate-expiry case can carry a stale
+% contralateral toe-off reference (the single stance never arrived),
+% which would make pctSS meaninglessly large rather than informative.
 %
 % Inputs:
 %   legNum - 1 = left, 2 = right
@@ -1875,7 +1879,8 @@ function reportStimPctSS(legNum, ardStep, pctSS, dtStimMs, isDelivered)
 % Outputs:
 %   None
 %
-% Toolbox Dependencies: None
+% Toolbox Dependencies:
+%   None
 %
 % See also NIRSHREFLEXARDUINOOPENLOOPWITHAUDIO.
 
@@ -1905,19 +1910,19 @@ end
 function protocolVersion = captureProtocolVersion(controllerFile)
 %CAPTUREPROTOCOLVERSION Identify the code generation running this trial.
 %
-%   A git commit ID records what is committed, not what is running: on
-%   2026-09-16 a committed fix was never made live, and nothing in the
-%   datlog could show it. This records the commit AND three companion
-%   signals that detect that failure mode (see studies/SpinalAdapt/
-%   README.md): isDirty (uncommitted edits in the working tree),
-%   controllerPath (which checkout is actually running), and
-%   isStaleSession (a repository .m file changed on disk after this
-%   MATLAB session started -- e.g., a git pull without restarting
-%   MATLAB, which may leave stale function definitions in memory). The
-%   commit is read from .git directly (HEAD, then the loose ref, then
-%   packed-refs), so it does not need git on the system PATH; only
-%   isDirty does. Every step is individually guarded: a failure records
-%   a sentinel and a note, never an error, so it can never stop a trial.
+%   A git commit ID records what is committed, not what is running (a
+% committed fix once never went live, and nothing in the datlog could
+% show it). This records the commit AND three companion signals that
+% detect that failure mode (see studies/SpinalAdapt/README.md): isDirty
+% (uncommitted edits in the working tree), controllerPath (which
+% checkout is actually running), and isStaleSession (a repository .m
+% file changed on disk after this MATLAB session started -- e.g., a git
+% pull without restarting MATLAB, which may leave stale function
+% definitions in memory). The commit is read from .git directly (HEAD,
+% then the loose ref, then packed-refs), so it does not need git on the
+% system PATH; only isDirty does. Every step is individually guarded: a
+% failure records a sentinel and a note, never an error, so it can never
+% stop a trial.
 %
 % Inputs:
 %   controllerFile - full path of the running controller, without
@@ -1931,7 +1936,8 @@ function protocolVersion = captureProtocolVersion(controllerFile)
 %          start), isStaleSession (logical, or sentinel), notes (cellstr
 %          of any step failures)
 %
-% Toolbox Dependencies: None
+% Toolbox Dependencies:
+%   None
 %
 % See also NIRSHREFLEXARDUINOOPENLOOPWITHAUDIO.
 

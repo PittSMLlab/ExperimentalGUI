@@ -215,11 +215,40 @@ rebooted protocol and the V3/V4 branch use `PreAdapt*`, `AdaptSplit*`
 and `PostAdaptSlow`. A trial merge with master conflicts, and the PR has
 no comments or reviews. **V**
 
-**D tier:** the 4 master files the spinaladapt branch touches. Its 3 new
-`.m` files are not on master; they become **D on merge** (L once merged
-and reviewed).
+**D tier (until 2026-12-07):** the 4 master files the spinaladapt branch
+touches. Its 3 new `.m` files were not on master.
+
+**Reconciliation (2026-12-07): master merged into
+`spinaladapt-v3-v4-protocols`.** `git fetch` brought nothing new
+(origin: master `91aeac4`, branch `1d5d739`). On the branch, not pushed:
+
+1. `1b28b2d` merge master. Two conflicts, both taken from master:
+   `CLAUDE.md` (M4 removed the SpinalAdapt paragraph the branch edits)
+   and `EXPERIMENT_SETUP.md` (M3 removed the section the branch edits).
+   The SpinalAdapt README and slot 14 auto-merged; master never edited
+   slot 14. Suites 1–4: 10, 10, 24 and 18 passed, 0 failed, 1
+   incomplete.
+2. `35fb075` doc(W-2): the branch's facts in their homes (SpinalAdapt
+   README status and V3/V4 block, DATLOG.md `ChangeSpeedToSplit`,
+   DATA_OUTPUTS.md V4 generator row, `.claude/rules/spinaladapt.md` V4
+   suffix rule, FUTURE X-6 and X-7).
+3. `888628b` `.gitignore`: M-wave monitor live logs.
+4. `927d3c8` style(M1-9) and 5. doc(M1-9): batch 9 (see
+   [Style batches](#style-batches)).
+
+Re-tiered: the three `.md` files D → O; slot 14 D → **L**; the V3/V4
+runners and the V4 generator new as **L** (the tier of current
+SpinalAdapt scripts). `git diff master -- CLAUDE.md EXPERIMENT_SETUP.md`
+is empty. Pushing, and the PR into master (merge commit, never squash),
+are left to the user with Chase Rock's agreement.
 
 ## Branch doc deltas
+
+**Resolved at the 2026-12-07 reconciliation** (above): the `CLAUDE.md`
+and `EXPERIMENT_SETUP.md` hunks were dropped, and their facts are in the
+SpinalAdapt README, DATLOG.md, DATA_OUTPUTS.md and
+`.claude/rules/spinaladapt.md`. Kept as the record of what the branch
+changed.
 
 No `.md` file is touched by both branches. Because the 3 `.md` files below
 are D (editable, delta logged), their spinaladapt-branch deltas are
@@ -363,24 +392,26 @@ Not in repo: `profiles\BrainWalk\…`, `calibrations\lastCalibration.mat`,
 
 ## File tiers
 
-Every `git ls-files` entry at `7d38294` (2478 rows), one tier each. This
+Every `git ls-files` entry at `7d38294` (2478 rows), plus the 3 files
+the spinaladapt branch added (2481), one tier each; counts as of the
+2026-12-07 reconciliation. This
 file (`CLEANUP_INVENTORY.md`) is not in that listing and is not a row.
 
 | Tier | Count |
 |---|---|
 | F | 22 |
-| D | 4 |
-| L | 19 |
+| D | 0 |
+| L | 23 |
 | C | 26 |
-| O | 47 |
+| O | 50 |
 | X | 2360 |
-| **Total** | **2478** |
+| **Total** | **2481** |
 
 Per folder (`studies/*` and `controllers/*` split one level deeper):
 
 | Folder | F | D | L | C | O | X |
 |---|---|---|---|---|---|---|
-| (root) | 2 | 2 | 2 | | 8 | 1 |
+| (root) | 2 | | 2 | | 10 | 1 |
 | `+utils` | 2 | | 1 | | 1 | |
 | `HreflexMappingTool` | | | 1 | | 1 | |
 | `HreflexMwaveMonitor` | | | | | 25 | |
@@ -388,7 +419,7 @@ Per folder (`studies/*` and `controllers/*` split one level deeper):
 | `PyAdaptationGUI` | | | | | | 2155 |
 | `archive` | | | | | | 19 |
 | `assets` | | | | | | 4 |
-| `controllers` (files) | 7 | 1 | 9 | | 2 | 1 |
+| `controllers` (files) | 7 | | 10 | | 2 | 1 |
 | `controllers/AudioInstructionsMP3` | | | | | | 64 |
 | `controllers/Deprecated` | | | | | | 31 |
 | `diagnostics` | | | | | 2 | |
@@ -397,12 +428,12 @@ Per folder (`studies/*` and `controllers/*` split one level deeper):
 | `studies/C3` | | | | 5 | 1 | |
 | `studies/NirsAutomaticityProtocol` | | | | 8 | 1 | |
 | `studies/Perceptual Adaptation` | | | | 1 | 1 | |
-| `studies/SpinalAdapt` | | 1 | 5 | 4 | | |
+| `studies/SpinalAdapt` | | | 8 | 4 | 1 | |
 | `studies/Weber Perception` | | | | 8 | 1 | |
 
-Branch-new files (not rows): `studies/SpinalAdapt/RunProtocol_SpinalAdaptBoutsV3.m`,
-`RunProtocol_SpinalAdaptBoutsV4.m`, `generateProfiles_SpinalAdaptBoutsV4.m`
-— D on merge.
+The D tier ended at the 2026-12-07 reconciliation: its 4 files are now
+O (the 3 `.md`) and L (slot 14), and the branch's 3 new `.m` files are
+L rows below.
 
 | path | tier | reason |
 |---|---|---|
@@ -415,9 +446,9 @@ Branch-new files (not rows): `studies/SpinalAdapt/RunProtocol_SpinalAdaptBoutsV3
 | `.gitignore` | O | repo config |
 | `AdaptationGUI.fig` | X | *.fig |
 | `AdaptationGUI.m` | L | listed L; BrainWalk interface frozen (Execute_button_Callback, slots 8/10/11/13) |
-| `CLAUDE.md` | D | touched by spinaladapt-v3-v4-protocols (markdown: edit allowed, log delta) |
+| `CLAUDE.md` | O | documentation (was D until the 2026-12-07 reconciliation) |
 | `CONTRIBUTING.md` | O | documentation (markdown rule: O unless D or X) |
-| `EXPERIMENT_SETUP.md` | D | touched by spinaladapt-v3-v4-protocols (markdown: edit allowed, log delta) |
+| `EXPERIMENT_SETUP.md` | O | documentation (was D until the 2026-12-07 reconciliation) |
 | `FindKinHS.m` | O | other maintained code |
 | `FindKinTO.m` | O | other maintained code |
 | `HreflexMappingTool/HreflexMappingTool.m` | L | HreflexMappingTool |
@@ -2733,7 +2764,7 @@ Branch-new files (not rows): `studies/SpinalAdapt/RunProtocol_SpinalAdaptBoutsV3
 | `controllers/Dulce_grad_betarev2.m` | L | shared controller/helper not in F |
 | `controllers/HreflexOGWithAudio.m` | F | BrainWalk controller (AdaptationGUI slot 8/10/11/13) |
 | `controllers/NirsAutomaticityAssessment.m` | F | BrainWalk controller (AdaptationGUI slot 8/10/11/13) |
-| `controllers/NirsHreflexArduinoOpenLoopWithAudio.m` | D | touched by spinaladapt-v3-v4-protocols |
+| `controllers/NirsHreflexArduinoOpenLoopWithAudio.m` | L | SpinalAdapt data-collection path (was D until the 2026-12-07 reconciliation) |
 | `controllers/OGNBackTask.m` | F | BrainWalk controller (AdaptationGUI slot 8/10/11/13) |
 | `controllers/README.md` | O | documentation (markdown rule: O unless D or X) |
 | `controllers/SelfSelectedSpeed.m` | L | shared controller/helper not in F |
@@ -2868,10 +2899,13 @@ Branch-new files (not rows): `studies/SpinalAdapt/RunProtocol_SpinalAdaptBoutsV3
 | `studies/SpinalAdapt/History-PilotStudy1/SpinalAdaptProtocol.m` | C | historical SpinalAdapt pilot protocol (treated as C) |
 | `studies/SpinalAdapt/History-PilotStudy2/RunProtocol_SpinalAdaptBouts.m` | C | historical SpinalAdapt pilot protocol (treated as C) |
 | `studies/SpinalAdapt/History-PilotStudy2/generateProfiles_SpinalAdaptBouts.m` | C | historical SpinalAdapt pilot protocol (treated as C) |
-| `studies/SpinalAdapt/README.md` | D | touched by spinaladapt-v3-v4-protocols (markdown: edit allowed, log delta) |
+| `studies/SpinalAdapt/README.md` | O | documentation (was D until the 2026-12-07 reconciliation) |
 | `studies/SpinalAdapt/RunProtocol_SpinalAdaptBouts.m` | L | SpinalAdapt data-collection path |
+| `studies/SpinalAdapt/RunProtocol_SpinalAdaptBoutsV3.m` | L | SpinalAdapt data-collection path (branch-new, 2026-12-07) |
+| `studies/SpinalAdapt/RunProtocol_SpinalAdaptBoutsV4.m` | L | SpinalAdapt data-collection path (branch-new, 2026-12-07) |
 | `studies/SpinalAdapt/generateProfile_SixMinuteWalk.m` | L | SpinalAdapt data-collection path |
 | `studies/SpinalAdapt/generateProfiles_SpinalAdaptBouts.m` | L | SpinalAdapt data-collection path |
+| `studies/SpinalAdapt/generateProfiles_SpinalAdaptBoutsV4.m` | L | SpinalAdapt data-collection path (branch-new, 2026-12-07) |
 | `studies/SpinalAdapt/runWalkingCalibrations.m` | L | SpinalAdapt data-collection path |
 | `studies/SpinalAdapt/transferData_SpinalAdaptBouts.m` | L | SpinalAdapt data-collection path |
 | `studies/Weber Perception/GeneratePartialProfile.m` | C | completed study |
@@ -3160,7 +3194,7 @@ Per file (`path | tier | messages`):
 | `controllers/Dulce_grad_betarev2.m` | L | 72 |
 | `controllers/HreflexOGWithAudio.m` | F | 81 |
 | `controllers/NirsAutomaticityAssessment.m` | F | 107 |
-| `controllers/NirsHreflexArduinoOpenLoopWithAudio.m` | D | 5 |
+| `controllers/NirsHreflexArduinoOpenLoopWithAudio.m` | L (D until 2026-12-07) | 5 |
 | `controllers/OGNBackTask.m` | F | 63 |
 | `controllers/SelfSelectedSpeed.m` | L | 73 |
 | `controllers/SelfSelectedSpeed_NumPad.m` | L | 13 |
@@ -3209,8 +3243,11 @@ Per file (`path | tier | messages`):
 | `studies/SpinalAdapt/History-PilotStudy2/RunProtocol_SpinalAdaptBouts.m` | C | 3 |
 | `studies/SpinalAdapt/History-PilotStudy2/generateProfiles_SpinalAdaptBouts.m` | C | 13 |
 | `studies/SpinalAdapt/RunProtocol_SpinalAdaptBouts.m` | L | 3 |
+| `studies/SpinalAdapt/RunProtocol_SpinalAdaptBoutsV3.m` | L (branch-new, 2026-12-07) | 3 |
+| `studies/SpinalAdapt/RunProtocol_SpinalAdaptBoutsV4.m` | L (branch-new, 2026-12-07) | 3 |
 | `studies/SpinalAdapt/generateProfile_SixMinuteWalk.m` | L | 0 |
 | `studies/SpinalAdapt/generateProfiles_SpinalAdaptBouts.m` | L | 0 |
+| `studies/SpinalAdapt/generateProfiles_SpinalAdaptBoutsV4.m` | L (branch-new, 2026-12-07) | 0 |
 | `studies/SpinalAdapt/runWalkingCalibrations.m` | L | 1 |
 | `studies/SpinalAdapt/transferData_SpinalAdaptBouts.m` | L | 0 |
 | `studies/Weber Perception/GeneratePartialProfile.m` | C | 15 |
@@ -3238,7 +3275,7 @@ milestone; style and documentation changes in separate commits.
 | 6 | `studies/SpinalAdapt/` current `.m` (`History-PilotStudy1/2` skipped: frozen archive) | L | 5 | doc blocks, comments, W list — **done** (M1, 2026-12-03) |
 | 7 | Completed studies: `studies/C3` only (`NirsAutomaticityProtocol`, `Perceptual Adaptation`, `Weber Perception` and `UDPPythonExample.txt` skipped by user; see [decisions](#decisions-recorded-at-the-m0-plan-gate-2026-12-02)) | C | 5 `.m` | doc blocks, comments, W list; no compaction — **done** (M1, 2026-12-03) |
 | 8 | Documentation: all O/D `.md` (fix [Contradictions](#contradictions); log D deltas against [Branch doc deltas](#branch-doc-deltas); link `+utils/README.md` from `README.md` and `CONTRIBUTING.md`); the three completed-study READMEs added at the batch 8 plan gate | O, D | 16 | documentation-only commits — **done** (M1, 2026-12-03) |
-| 9 | After the spinaladapt merge: `controllers/NirsHreflexArduinoOpenLoopWithAudio.m` + V3/V4 scripts | D → L | 4 | re-tier at the merge, then L rules; carry batch 6's doc and comment fixes into the V3/V4 runners, which copy `RunProtocol_SpinalAdaptBouts.m` — **deferred** to a later session (user, 2026-12-04; FUTURE W-5) |
+| 9 | After the spinaladapt merge: `controllers/NirsHreflexArduinoOpenLoopWithAudio.m` + V3/V4 scripts | D → L | 4 | re-tier at the merge, then L rules; carry batch 6's doc and comment fixes into the V3/V4 runners, which copy `RunProtocol_SpinalAdaptBouts.m` — **done** on `spinaladapt-v3-v4-protocols` (M1, 2026-12-07; not yet on master) |
 | 10 | **F batch (last):** the 22 F files | F | 22 | full-line comments, leading indentation, trailing whitespace, blank lines only — **done** (M1, 2026-12-04): 9 files edited, 2 needed no edit, the 11 under `studies/BrainWalk/` left unedited by user instruction |
 
 **M1 batch 1 results.** Two `style(M1-HreflexMwaveMonitor)` /
@@ -3433,6 +3470,43 @@ to `42abfc7`; parse trees of the 11 editable files are identical to
 `git diff fcd204d -- studies/BrainWalk` is empty. No test suite covers
 these files and nothing was run on hardware.
 
+**M1 batch 9 results (2026-12-07, on `spinaladapt-v3-v4-protocols`).**
+After the master merge (`1b28b2d`) re-tiered the four files D → L:
+`style(M1-9)` (`927d3c8`), then `doc(M1-9)`. Approved at the plan gate
+beyond the L rules: wraps inside `()`, end-of-line comments moved onto
+their own line above, and nested-block re-indent (none was needed: the
+only indent differences were continuation lines). `=` alignment was not
+approved. No F, C, O or X file and nothing under `studies/BrainWalk/`
+was edited.
+
+| File | Tier | Style commit | Doc commit | Residue |
+|---|---|---|---|---|
+| `controllers/NirsHreflexArduinoOpenLoopWithAudio.m` | L | `[payload] =` → `payload =`; ~400 commas spaced; top-level and `()` wraps; pragma statements wrapped after `=` with `%#ok` kept on the `now()` line; ~50 end-of-line comments moved up; one `~=0` spaced | doc block (one-line H1, sub-header dropped, NaN and output descriptions corrected, Toolbox Dependencies, See also); 5 local-function blocks reformatted; Oxysoft code legend corrected (`C` added; stale `I`/`T`); 2 stale pointers (CLAUDE.md timing contract, "prompt 18"); 2 stray `%%` made plain comments; NOTEs for D-1, C-15, C-17, C-18, C-19; dated narratives condensed | 33 code lines over 76; commas (see Style residue) |
+| `studies/SpinalAdapt/RunProtocol_SpinalAdaptBoutsV3.m` | L | slot 11 comment no longer splits an identifier | one-line H1; Inputs/Outputs; batch 6's comment fixes carried over; hard-coded condition count dropped | 0 |
+| `studies/SpinalAdapt/RunProtocol_SpinalAdaptBoutsV4.m` | L | same as V3 | same as V3 (two-line H1 joined) | 0 |
+| `studies/SpinalAdapt/generateProfiles_SpinalAdaptBoutsV4.m` | L | — (its 4 unspaced commas are size specs) | one-line H1s (2 functions); description reformatted; split identifier in the NOTE joined; "Verify all parameters" sentence restored from the current generator | 0 |
+
+After `doc(M1-9)`, each runner differs from master's
+`RunProtocol_SpinalAdaptBouts.m` only in its version-specific hunks.
+Verified in R2024a: parse trees (kinds and strings, comments removed) of
+the style commit equal the merge commit's files, slot 14 with only the
+`[payload]` edit applied, and the doc commit's equal the style commit's;
+the comment words of the style commit equal the merge commit's as a
+multiset; checkcode message IDs unchanged (slot 14: 5, `ASGLU` ×2,
+`GVMIS`, `NASGU` ×2; runners: 3 `GVMIS` each; generator: 0); the V4
+generator's 9 output files are `isequal` at the merge commit and after
+`doc(M1-9)`, and its 4 shared-name files equal the current generator's
+for the same speeds; suite 2 (`testParseStimEcho`, the only suite
+touching these files) passed on the doc commit's tree (suites 1–4 passed
+at the merge commit, see [Branch overlap](#branch-overlap)); line
+endings unchanged. Nothing was run on hardware (see [Lab
+verification](#lab-verification)). No removed history was longer than 3
+lines, so [Removed history](#removed-history) has no batch 9 row: the
+dated clauses dropped (the 2026-09-18 pilot, the 2026-09-22 fixes, the
+2026-09-16 stale-session incident) are in the SpinalAdapt README's
+Constraints Learned From the Pilots, and the full text is at
+`1b28b2d`.
+
 **Comma spacing (later batches).**
 
 - Comma spacing is not on the W list. The user approved it for the tier O
@@ -3445,7 +3519,10 @@ these files and nothing was run on hardware.
   it to the C3 files (tier C), approved at the batch 7 plan gate. Batch 8
   needed none: the only unspaced commas in the docs are inside inline
   code. Batch 10 (tier F) spaced commas only in full-line prose comments;
-  F code lines may not be re-spaced.
+  F code lines may not be re-spaced. Batch 9 spaced slot 14's commas
+  (user request in the batch 9 prompt) under the convention below; the
+  function line's output list is left tight, because spacing it would
+  pass 76.
 - Convention used in batches 1–3: `arguments`-block size specs stay
   tight (`(1,1)`, `(:,1)`), as in CONTRIBUTING's example; other commas
   take a space, except before `+`, `-` or a quote inside `[]` or `{}`
@@ -3513,6 +3590,10 @@ wraps of 10 `%#ok` pragma lines (rows below); the commas it skipped
 | 10 | `controlSpeedWithSteps_edit1_AudioCountDown.m` | The H1 uses the file name, but the file declares `controlSpeedWithSteps_edit1`, so `help controlSpeedWithSteps_edit1` shows the slot 1 file | 1 file | Renaming the function is a code change |
 | 10 | `HreflexOGWithAudio.m`, `_AudioCountDown.m`, `OGNBackTask.m` | Signature lines over 76 characters; bare `%%` left in `_AudioCountDown` | — | Code lines; only the two approved headers were renamed |
 | 10 | `studies/BrainWalk/` (11 `.m`) | Everything, including missing doc blocks and long lines | 421 code and 176 comment lines over 76 | Not edited by user instruction (FUTURE B-6) |
+| 9 | `controllers/NirsHreflexArduinoOpenLoopWithAudio.m` | Code lines over 76 characters: 21 long only inside a string or `[]`/`{}` (countdown `fprintf`s, error `disp`s and messages), 12 `%#ok` pragma lines (the `etime` conversions and 3 `now()` rows) | 33 lines | No break point outside a string or bracket; splitting a string changes the parse tree; a pragma stays on the flagged line |
+| 9 | `controllers/NirsHreflexArduinoOpenLoopWithAudio.m` | Unspaced commas: next to `'`, `+` or `-` inside `[]`/`{}` (mostly the datlog header cell arrays), the 5 in the `deviceEcho` header's continuation line, and the 5 in the function line's output list | 44 | Hazard convention; the header cell arrays kept uniform; the function line would pass 76 |
+| 9 | `controllers/NirsHreflexArduinoOpenLoopWithAudio.m` | Comment lines over 76 characters: the commented-out `TreadmillCommands.sent` row and the Alt Option `nirsEvent` call | 2 lines | Commented-out code is never rewrapped |
+| 9 | `controllers/NirsHreflexArduinoOpenLoopWithAudio.m` | `=` alignment within groups (stim state, watchdog state, echo columns) | — | Not approved at the batch 9 plan gate |
 
 ## Removed history
 
@@ -3657,13 +3738,37 @@ Per batch: each L file changed, and what to dry-run.
   ± 25% of M-max, lower edge at 0) on the trend axes, a HIGH alert, and
   `mMaxMv`/`toleranceFractionOfMmax` in the saved `monitorLog`.
 
+- **Reconciliation and M1 batch 9 (2026-12-07):** four L files, on
+  `spinaladapt-v3-v4-protocols` only until it merges into master; live
+  only after a pull and a MATLAB restart on the lab PC (check
+  `datlog.protocolVersion`).
+  - `NirsHreflexArduinoOpenLoopWithAudio.m` (slot 14): code-line layout
+    changes (`927d3c8`: spacing, wraps, comments moved, `[payload]`) with
+    a parse tree identical to the merge commit's, plus the branch's own
+    logic (the `ChangeSpeedToSplit` relabel and the penultimate-step
+    "stop"), which has never run in the lab. Run the SpinalAdapt README's
+    Dummy-Profile Dry Run with a short current profile and a short V4
+    profile (FUTURE X-6), listen to the "stop" timing (X-7), and check
+    the stim accounting and `datlog.stim.deviceEcho`.
+  - `RunProtocol_SpinalAdaptBoutsV3.m`, `RunProtocol_SpinalAdaptBoutsV4.m`:
+    the style commit changed one comment each; neither runner has run in
+    the lab. With the treadmill empty, step one V3 and one V4 Visit 1
+    flow through the dialogs (ID, fast leg, walk test skipped, profile
+    generation, condition start) and confirm Visit 2's profile check
+    refuses the other version's folder.
+  - `generateProfiles_SpinalAdaptBoutsV4.m`: comment edits only; its
+    outputs are identical before and after.
+
 ## FUTURE candidates
 
 Moved in M3 to [FUTURE.md](FUTURE.md) with their IDs, ranked by value
 per hour; the source lists are at `446fac4`. Open questions 2, 4, 6, 7,
 10, 12, 13 and 16 are also FUTURE items (Q-*); question 5 is confirmed
 as D-1, and question 8 is part of M-9. M1 batch 10 added B-1 to B-6, C-13
-to C-16, K-18 and W-5, and extended C-5, Q-2 and Q-12.
+to C-16, K-18 and W-5, and extended C-5, Q-2 and Q-12. The 2026-12-07
+reconciliation added X-6 and X-7, removed the done W-2 and cut W-5 to
+its last step; M1 batch 9 added C-17 to C-19 and set D-1, C-15 and K-2
+to "plan gate (tier L)".
 
 ## M3 Documentation Consolidation (2026-12-03)
 
@@ -3777,6 +3882,13 @@ cleanup ([Branch overlap](#branch-overlap)). The user then merged
 and pushed master. `cleanup/2026-12` and the merged
 `hreflex-monitor-mmax-window` were deleted; PR #14 is stale ([Branch
 overlap](#branch-overlap)). Only `spinaladapt-v3-v4-protocols` remains.
+
+**Update (2026-12-07, later):** master was merged into
+`spinaladapt-v3-v4-protocols` and style batch 9 ran there ([Branch
+overlap](#branch-overlap)); nothing is pushed yet. FUTURE W-2 is done
+and was removed (references to it above and below are history); W-5
+keeps only its last step: once the branch is merged into master, sweep
+the pointers to this file and delete it.
 
 **State (2026-12-06, V).** Local `master` = `7d38294` (the cleanup base).
 `origin/master` = `42d773f`, one commit ahead: PR #17, the squash merge
@@ -3941,10 +4053,10 @@ Plan mode.
 4. **Unreachable GUI paths.** Remove slots 5/6/12 (undefined Nexus
    functions) and the 5 dead GUIDE callbacks? Needs a `.fig` change and a
    BrainWalk check (slot numbers 8/10/11/13 must not shift).
-5. **Possible pre-existing bug (D file).** In
+5. _Resolved (confirmed in M3; NOTE added in M1 batch 9):_ in
    `NirsHreflexArduinoOpenLoopWithAudio`'s teardown,
-   `RHSdata(temp:end,:) = []` reuses `temp` from the forces block. Verify
-   after the merge.
+   `RHSdata(temp:end,:) = []` reuses `temp` from the forces block, and
+   LHS/RTO/LTO are never trimmed. Tracked as FUTURE D-1.
 6. **Name shadowing.** `GeneratePartialProfile.m` exists in both `studies/Weber Perception/`
    and `studies/Perceptual Adaptation/`; `GenerateNBackSequence_3back`
    writes names that shadow OGNBackTask's inputs. Record only (C and F).

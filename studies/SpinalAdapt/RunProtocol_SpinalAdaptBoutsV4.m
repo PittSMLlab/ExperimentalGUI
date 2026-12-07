@@ -1,55 +1,61 @@
-%RUNPROTOCOL_SPINALADAPTBOUTSV4 Run one visit of the SpinalAdapt
-% protocol, Version 4.0.
+%RUNPROTOCOL_SPINALADAPTBOUTSV4 Run one SpinalAdapt visit, Version 4.0.
 %
-%   Version 4.0 (2026-11-09) keeps the trial structure of
-%   RUNPROTOCOL_SPINALADAPTBOUTSV3 (1 pre-adaptation fast, 3
-%   pre-adaptation slow, 3 adaptation split, and 3 post-adaptation slow
-%   trials of 10 bouts each) and changes the bouts of every slow and
-%   split trial: each starts with a tied ramp to fast-belt speed, one
-%   more tied-fast stride (one step on each leg), then switches abruptly
-%   to tied-slow or split walking for 10 strides, then stops for the
-%   stand-and-count rest. The tied fastest-speed and pre-adaptation fast
-%   trials are unchanged. Profiles come from
-%   GENERATEPROFILES_SPINALADAPTBOUTSV4, whose changed profiles carry a
-%   'V4' in their file names (PreAdaptSlowV4, AdaptSplitV4FastR/L,
-%   PostAdaptSlowV4), so Visit 2 refuses to run on a profile folder that
-%   another version's Visit 1 generated.
+%   Version 4.0 keeps the trial structure of
+% RUNPROTOCOL_SPINALADAPTBOUTSV3 (1 pre-adaptation fast, 3
+% pre-adaptation slow, 3 adaptation split, and 3 post-adaptation slow
+% trials of 10 bouts each) and changes the bouts of every slow and split
+% trial: each starts with a tied ramp to fast-belt speed, one more
+% tied-fast stride (one step on each leg), then switches abruptly to
+% tied-slow or split walking for 10 strides, then stops for the
+% stand-and-count rest. The tied fastest-speed and pre-adaptation fast
+% trials are unchanged. Profiles come from
+% GENERATEPROFILES_SPINALADAPTBOUTSV4, whose changed profiles carry a
+% 'V4' in their file names (PreAdaptSlowV4, AdaptSplitV4FastR/L,
+% PostAdaptSlowV4), so Visit 2 refuses to run on a profile folder that
+% another version's Visit 1 generated.
 %
 %   Every participant -- neurologically intact young adult (SAYA##),
-%   participant with stroke (SAST##), or matched control (SAMC##) --
-%   completes two visits, with the leg on the fast belt flipped between
-%   them: Visit 1 puts the dominant (young adult), non-paretic (stroke),
-%   or matched (matched control) leg on the fast belt, and Visit 2 the
-%   other leg. At the start of each visit a dialog asks for the visit
-%   participant ID (e.g., SAST01_V01, whose '_V01'/'_V02' suffix sets the
-%   visit) and the leg on the fast belt this visit, then asks the
-%   experimenter to confirm that leg for the participant type and visit.
+% participant with stroke (SAST##), or matched control (SAMC##) --
+% completes two visits, with the leg on the fast belt flipped between
+% them: Visit 1 puts the dominant (young adult), non-paretic (stroke),
+% or matched (matched control) leg on the fast belt, and Visit 2 the
+% other leg. At the start of each visit a dialog asks for the visit
+% participant ID (e.g., SAST01_V01, whose '_V01'/'_V02' suffix sets the
+% visit) and the leg on the fast belt this visit, then asks the
+% experimenter to confirm that leg for the participant type and visit.
 %
 %   Visit 1 runs the overground 6-minute walk test first (its speed sets
-%   every other trial's belt speed, via utils.extractSpeedsNMWT) and
-%   generates every speed profile, including both fast-leg assignments of
-%   the adaptation split profile (AdaptSplitV4FastR.mat/
-%   AdaptSplitV4FastL.mat -- see GENERATEPROFILES_SPINALADAPTBOUTSV4),
-%   into the participant's
-%   profile folder, which both visits share. Visit 2 skips the walk test
-%   and profile generation, loads those same profiles, and selects the
-%   split profile that matches its (flipped) fast leg.
+% every other trial's belt speed, via utils.extractSpeedsNMWT) and
+% generates every speed profile, including both fast-leg assignments of
+% the adaptation split profile (AdaptSplitV4FastR.mat/
+% AdaptSplitV4FastL.mat -- see GENERATEPROFILES_SPINALADAPTBOUTSV4),
+% into the participant's profile folder, which both visits share. Visit
+% 2 skips the walk test and profile generation, loads those same
+% profiles, and selects the split profile that matches its (flipped)
+% fast leg.
 %
 %   Conditions (Version 4.0): 1 tied fastest-speed trial on the plain
-%   open-loop audio-countdown controller (no fNIRS or H-reflex at that
-%   point in the visit), then 1 pre-adaptation fast, 3 pre-adaptation
-%   slow, 3 adaptation split, and 3 post-adaptation slow bouts trials
-%   (11 conditions in all). The 3 trials of a condition share one
-%   profile, so their fNIRS event prefix is the same. A fixed ~2.5 min
-%   break follows every bout-based trial except the final condition;
-%   none follows the tied fastest-speed trial. Verify all conditions
-%   against the final approved protocol before data collection. See
-%   History-PilotStudy2/ for the Pilot Study 2 original.
+% open-loop audio-countdown controller (no fNIRS or H-reflex at that
+% point in the visit), then 1 pre-adaptation fast, 3 pre-adaptation
+% slow, 3 adaptation split, and 3 post-adaptation slow bouts trials. The
+% 3 trials of a condition share one profile, so their fNIRS event prefix
+% is the same. A fixed ~2.5 min break follows every bout-based trial
+% except the final condition; none follows the tied fastest-speed trial.
+% Verify all conditions against the final approved protocol before data
+% collection. See History-PilotStudy2/ for the Pilot Study 2 original.
 %
 %   Guides the experimenter through the 6-minute walk test, profile
-%   generation, the H-reflex walking calibration trials before and after
-%   the conditions, all conditions in sequence, and the end-of-visit data
-%   transfer to the server.
+% generation, the H-reflex walking calibration trials before and after
+% the conditions, all conditions in sequence, and the end-of-visit data
+% transfer to the server.
+%
+% Inputs:
+%   None (script; the visit participant ID, fast leg, and run choices are
+%   entered by dialog)
+%
+% Outputs:
+%   None (writes the speed profiles in Visit 1, runs trials through
+%   AdaptationGUI, and transfers the visit's data to the server)
 %
 % Toolbox Dependencies:
 %   None (external: AdaptationGUI, Vicon Nexus, labTools dataMotion)
@@ -62,14 +68,14 @@
 speedProportion        = 0.50;  % slow / 6MWT speed ratio
 speedProportionFastest = 1.25;  % fastest / 6MWT speed ratio
 
-% The visit participant ID and fast leg are entered by dialog at the
-% start of every visit rather than by editing this file (an edited-in ID
-% was forgotten during a 2026-09 pilot). The ID's '_V01'/'_V02' suffix
-% sets the visit; the part before it is the participant ID, which names
-% the Vicon Nexus participant, the shared profile folder, and the server
-% folders. Name each visit's Vicon Nexus and Oxysoft folder
-% 'Visit01'/'Visit02' (...\SpinalAdaptStudy\<participant ID>\Visit01),
-% which TRANSFERDATA_SPINALADAPTBOUTS expects at the end of the visit.
+% NOTE: the visit participant ID and fast leg are entered by dialog,
+% never edited into this file (an edited-in ID was once forgotten). The
+% ID's '_V01'/'_V02' suffix sets the visit; the part before it is the
+% participant ID, which names the Vicon Nexus participant, the shared
+% profile folder, and the server folders. Name each visit's Vicon Nexus
+% and Oxysoft folder 'Visit01'/'Visit02'
+% (...\SpinalAdaptStudy\<participant ID>\Visit01), as
+% TRANSFERDATA_SPINALADAPTBOUTS expects at the end of the visit.
 answerVisit = inputdlg({['Visit participant ID (e.g., SAYA01_V01, ' ...
     'SAST01_V02, SAMC01_V01):'], ...
     'Leg on the FAST belt this visit (R or L):'}, ...
@@ -100,7 +106,8 @@ dirExpGUI  = 'C:\Users\Public\Documents\MATLAB\ExperimentalGUI';
 dirProfile = fullfile(dirExpGUI, 'profiles', 'SpinalAdaptNirsStudy', ...
     participantID);
 
-% date threshold for copying recent files in datlogs
+% the end-of-visit transfer copies only files, from every source folder,
+% modified after this time
 threshTime = datetime('now', 'InputFormat', 'dd-MMM-yyyy HH:mm:ss');
 
 %% Confirm Fast Leg Assignment
@@ -156,13 +163,11 @@ mmPerM                 = 1000; % m/s to mm/s, as AdaptationGUI converts
                                % profiles (round(v * 1000)) for display
 
 %% Complete Overground 6-Minute Walk Test
-% First trial of Visit 1: sets the belt speeds used for every other trial
-% of both visits (see Compute Speeds and Generate Speed Profiles below).
-% Not one of the 11 numbered conditions in the switch further down.
-% Guarded by a questdlg so resuming a visit mid-way does not force a
-% redundant six-minute walk. Self-paced (NaN profile) -- answer 'No' to
-% the audio feedback prompt below so the participant walks at their own
-% pace. Skipped entirely in Visit 2, which reuses the Visit 1 speeds.
+% First trial of Visit 1 (Visit 2 reuses its speeds): sets the belt
+% speeds for every other trial of both visits, and is not one of the
+% numbered conditions. The questdlg lets a resumed visit skip the walk.
+% Answer 'No' to the audio feedback prompt, so the participant walks at
+% their own pace (NaN profile).
 if isVisit2
     disp(['Visit 2: the 6-minute walk test is only completed in ' ...
         'Visit 1; skipping.']);
@@ -186,17 +191,15 @@ else
         % manually stop in the GUI once six minutes of walking have
         % elapsed
     elseif isempty(runWalkTest)
-        return;         % Cancel/closed: end the experiment
+        return;         % dialog closed: end the experiment
     end
-    % 'No' falls through here: skip the walk test, continue to speed
-    % setup
+    % 'No' or 'Cancel' falls through here: skip the walk test, continue
+    % to speed setup
 end
 
 %% Compute Speeds and Generate Speed Profiles
-% The walk-test speeds are only needed to (re)generate profiles, so
-% 'utils.extractSpeedsNMWT' is called only in the 'Yes' branch below
-% (after the walk test above), not unconditionally at the top of the
-% script -- letting a resumed visit skip this dialog entirely.
+% utils.extractSpeedsNMWT is called only when (re)generating profiles, so
+% a resumed visit skips its dialog.
 if isVisit2
     % Visit 2 never regenerates: it loads the profiles generated in Visit
     % 1 (same speeds, both fast-leg split variants) from the shared
@@ -260,8 +263,10 @@ else
 end
 
 %% Complete Start-of-Visit H-Reflex Walking Calibration Trials
+% NOTE: isCalibration is also the global that slot 14 reads (true: no
+% fNIRS, L/R calibration cues), so it is set before the first trial runs
 speedDefault  = 'Slow'; % protocol order: slow calibration trial first
-isCalibration = true;   % run at least once (slow & fast speeds)
+isCalibration = true;   % calibration mode; run at least once
 while isCalibration     % repeat until experimenter selects 'No'
     isCalibration = runWalkingCalibrations(handles, dirProfile, ...
         speedDefault);
@@ -299,12 +304,10 @@ while currCon < maxCon
 
     switch currCon
         case 1          % Tied Fastest (125% of 6MWT, ramp, no stim)
-            % No fNIRS or H-reflex during this trial: runs on the plain
-            % open-loop audio-countdown controller (shared with C3/
-            % BrainWalk), not the NIRS/H-reflex controller used by every
-            % other condition below. It speaks its own "treadmill will
-            % start/stop in 3-2-1" warning (numAudioCountDown = -1, the
-            % default) since no fNIRS headband is on yet.
+            % no fNIRS or H-reflex yet (no headband on), so this trial
+            % runs on the audio-countdown controller shared with C3 and
+            % BrainWalk, which speaks its own start/stop countdown
+            % (numAudioCountDown = -1, the default)
             handles.popupmenu2.set('Value', ctrlSlotAudioCountDown);
             profilename = fullfile(dirProfile, 'TiedFastest.mat');
             manualLoadProfile([], [], handles, profilename);
@@ -317,7 +320,7 @@ while currCon < maxCon
             numAudioCountDown = -1;
             AdaptationGUI('Execute_button_Callback', ...
                 handles.Execute_button, [], handles);
-            % no break here -- proceed immediately to the next condition
+            % no rest break after this trial
         case 2          % Pre-Adaptation Fast (tied, 100% of 6MWT)
             handles.popupmenu2.set('Value', ctrlSlotNirsHreflex);
             profilename = fullfile(dirProfile, 'PreAdaptFast.mat');
@@ -346,10 +349,8 @@ while currCon < maxCon
             play(AudioTimeUp);
         case {6, 7, 8}  % Adaptation Split Bouts 1-3 (fast start)
             handles.popupmenu2.set('Value', ctrlSlotNirsHreflex);
-            % AdaptSplitV4FastR/AdaptSplitV4FastL: both fast-leg
-            % assignments were generated in visit 1 (see
-            % GENERATEPROFILES_SPINALADAPTBOUTSV4); pick the one matching
-            % this visit's confirmed fastLeg above.
+            % Visit 1 generated both fast-leg variants; load the one
+            % matching this visit's confirmed fastLeg
             profilename = fullfile(dirProfile, ...
                 sprintf('AdaptSplitV4Fast%s.mat', fastLeg));
             manualLoadProfile([], [], handles, profilename);
@@ -382,6 +383,10 @@ while currCon < maxCon
 end
 
 %% Complete End-of-Visit H-Reflex Walking Calibration Trials
+% NOTE: the global isCalibration is still false here (the start-of-visit
+% loop has exited) and is assigned only after this trial returns, so the
+% trial runs with calibration mode off: fNIRS is not disabled and no L/R
+% cues play. TODO: confirm whether this is intended.
 isCalibration = runWalkingCalibrations(handles, dirProfile, 'Slow');
 
 %% Transfer Visit Data to Server

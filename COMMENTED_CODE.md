@@ -7,7 +7,9 @@ restore. **Nothing has been deleted.** Related:
 
 Blocks are named by the function or `%%` section that holds them, never
 by line number: search for the anchor in the file. Sizes are line counts
-at commit `446fac4`. The list was checked block by block in the
+at commit `446fac4`; slot 14 (`NirsHreflexArduinoOpenLoopWithAudio.m`,
+tier D until the 2026-12-07 spinaladapt reconciliation) was checked at
+`927d3c8`. The list was checked block by block in the
 style-edited files and by a repository-wide scan for runs of 10 or more
 commented code lines (none were missed); `archive/`,
 `controllers/Deprecated/` and `PyAdaptationGUI/` were not scanned.
@@ -54,6 +56,8 @@ needs the lab's agreement (W-3 in FUTURE.md).
 | `Dulce_grad_betarev2.m` | Initialize Globals; Connect; `%% Main loop`; stray `%}` at end of file | 3, 3, 4, 4, 5 | listbox and warning logging, `catch ME` | delete (moot if archived) | high |
 | `SelfSelectedSpeed.m` | `%% Main loop`; stray `%}` at end of file | 3, 4, 10, 6 | handrail force reads, rolling `SSspeed` window | delete (moot if archived) | high |
 | `SelfSelectedSpeed_NumPad.m` | `%% Main loop` `%{…%}`; `catch` | 70 + 6 | force-plate stance detection | delete (moot if archived) | high |
+| `NirsHreflexArduinoOpenLoopWithAudio.m` | main loop, `else` of the speed-command `if` ("Pablo commented out on 26/2/2018") | 1 | per-frame `TreadmillCommands.sent` record when no packet is sent; dropped as unnecessary and slow to save | delete with its note | med |
+| `NirsHreflexArduinoOpenLoopWithAudio.m` | after the main loop, "Alt Option" | 1 | `nirsEvent('relax','O','Trial_End_TMStop',…)` at the treadmill stop, the alternative to the "Relax" cue after the last stride | keep (documents the choice) | high |
 
 ### Toggles
 
