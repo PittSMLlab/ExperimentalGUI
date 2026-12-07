@@ -142,10 +142,9 @@ pauseBetweenTrials     = 115; % s; 2.5 min wall clock including the ~35 s
                                % last (see the main switch below)
 ctrlSlotNirsHreflex    = 14;  % GUI slot: NIRS/H-reflex controller (see
                                % NirsHreflexArduinoOpenLoopWithAudio)
+% slot 11 is controlSpeedWithSteps_edit1_AudioCountDown
 ctrlSlotAudioCountDown = 11;  % GUI slot: audio-countdown controller,
-                               % no fNIRS/H-reflex (see
-                               % controlSpeedWithSteps_edit1_
-                               % AudioCountDown)
+                               % no fNIRS/H-reflex
 ctrlSlotOgWalkTest     = 8;   % GUI slot: HreflexOGWithAudio, no stim
 pauseTransferSec       = 60;  % s; allows Vicon to stop and save last trial
 mmPerM                 = 1000; % m/s to mm/s, as AdaptationGUI converts
