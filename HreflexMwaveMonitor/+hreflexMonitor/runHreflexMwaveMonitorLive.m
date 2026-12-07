@@ -32,8 +32,15 @@ function runHreflexMwaveMonitorLive(leg, tapSensor, hSensor, options)
 % Optional Name-Value Inputs:
 %   muscle          - H-reflex muscle label: 'SOL', 'MG', or 'LG'
 %                     (default: 'SOL'; display and log only)
-%   baselineMwaveMv - baseline M-wave amplitude (mV). Default NaN prompts
-%                     the experimenter (PROMPTHREFLEXBASELINE).
+%   baselineMwaveMv - baseline (target) M-wave amplitude (mV), the
+%                     window's center
+%   mMaxMv          - this leg's M-max (mV), which sets the window's
+%                     half-width. If either this or baselineMwaveMv is
+%                     NaN (the default), the experimenter is prompted for
+%                     both (PROMPTHREFLEXBASELINE).
+%   toleranceFractionOfMmax - window half-width as a fraction of M-max
+%                     (default: 0.25, i.e. baseline +- 25% of M-max,
+%                     with the lower edge floored at 0)
 %   numConsecutiveForAlert - consecutive out-of-window stimuli that raise
 %                     the alert (default: 3)
 %   durationS       - stop after this long (s) (default: Inf)
@@ -62,6 +69,10 @@ arguments
     options.muscle (1,:) char ...
         {mustBeMember(options.muscle, {'SOL', 'MG', 'LG'})} = 'SOL'
     options.baselineMwaveMv (1,1) double = NaN
+    options.mMaxMv (1,1) double = NaN
+    options.toleranceFractionOfMmax (1,1) double ...
+        {mustBePositive, mustBeLessThan( ...
+        options.toleranceFractionOfMmax, 1)} = 0.25
     options.numConsecutiveForAlert (1,1) double ...
         {mustBePositive, mustBeInteger} = 3
     options.durationS (1,1) double {mustBePositive} = Inf
@@ -81,12 +92,15 @@ noFramePauseS    = 0.001; % s; avoids spinning while no frame is queued
 
 legSlot = 1 + strcmpi(leg, 'L');  % 1 = right, 2 = left (+Hreflex slots)
 
-if isnan(options.baselineMwaveMv)
-    baselineMwaveMv = hreflexMonitor.promptHreflexBaseline(leg);
+if isnan(options.baselineMwaveMv) || isnan(options.mMaxMv)
+    [baselineMwaveMv, mMaxMv] = hreflexMonitor.promptHreflexBaseline(leg);
 else
     baselineMwaveMv = options.baselineMwaveMv;
+    mMaxMv          = options.mMaxMv;
 end
-bounds = hreflexMonitor.computeMwaveTolerance(baselineMwaveMv);
+bounds = hreflexMonitor.computeMwaveTolerance(baselineMwaveMv, [], ...
+    'toleranceFraction', options.toleranceFractionOfMmax, ...
+    'referenceMv', mMaxMv);
 
 % NOTE: create the log folder now. finishRun saves from onCleanup, where
 % a failed save is only a warning and the run's log would be lost.
@@ -106,6 +120,8 @@ end
 
 meta = struct('leg', leg, 'tapSensor', tapSensor, 'hSensor', hSensor, ...
     'muscle', options.muscle, 'baselineMwaveMv', baselineMwaveMv, ...
+    'mMaxMv', mMaxMv, ...
+    'toleranceFractionOfMmax', options.toleranceFractionOfMmax, ...
     'bounds', bounds, 'outputDir', options.outputDir);
 runData = containers.Map();
 runData('state')       = [];
@@ -299,7 +315,8 @@ function finishRun(source, runData, meta)
 %   source  - source struct, with a close handle
 %   runData - containers.Map of run data
 %   meta    - struct of run settings: leg, tapSensor, hSensor, muscle,
-%             baselineMwaveMv, bounds, outputDir
+%             baselineMwaveMv, mMaxMv, toleranceFractionOfMmax, bounds,
+%             outputDir
 %
 % Outputs:
 %   None
@@ -323,6 +340,8 @@ monitorLog.tapSensor       = meta.tapSensor;
 monitorLog.hSensor         = meta.hSensor;
 monitorLog.muscle          = meta.muscle;
 monitorLog.baselineMwaveMv = meta.baselineMwaveMv;
+monitorLog.mMaxMv          = meta.mMaxMv;
+monitorLog.toleranceFractionOfMmax = meta.toleranceFractionOfMmax;
 monitorLog.bounds          = meta.bounds;
 monitorLog.sourceState     = sourceState;
 monitorLog.readMs          = readMs;

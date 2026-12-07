@@ -6,10 +6,9 @@ function runHreflexMwaveMonitor(trial, leg, options)
 % (DETECTSTIMARTIFACTONLINE, STEPHREFLEXMONITOR), updating the same
 % figure the live monitor uses (CREATEMONITORFIGURE,
 % UPDATEMONITORFIGURE) on each newly detected stimulus: the latest
-% snippet, M- and H-wave trends with the baseline and +-10% tolerance
-% bounds (COMPUTEMWAVETOLERANCE), and the consecutive out-of-window
-% alert (COMPUTEMWAVEALERT). For live use, see
-% RUNHREFLEXMWAVEMONITORLIVE.
+% snippet, M- and H-wave trends with the baseline and tolerance bounds
+% (COMPUTEMWAVETOLERANCE), and the consecutive out-of-window alert
+% (COMPUTEMWAVEALERT). For live use, see RUNHREFLEXMWAVEMONITORLIVE.
 %
 %   Chunking TRIAL's full arrays into CHUNKSIZE-sample blocks simulates
 % the cadence the live Vicon DataStream delivers analog subsamples
@@ -23,11 +22,16 @@ function runHreflexMwaveMonitor(trial, leg, options)
 % Optional Name-Value Inputs:
 %   chunkSize       - samples per simulated acquisition pull (default:
 %                     10, half of one live Vicon frame at 2 kHz)
-%   baselineMwaveMv - scalar; per-leg baseline M-wave amplitude (mV)
-%                     for the tolerance band. Default NaN prompts the
-%                     experimenter (PROMPTHREFLEXBASELINE); pass an
-%                     explicit value to skip the prompt (e.g. for
-%                     automated tests).
+%   baselineMwaveMv - scalar; per-leg baseline (target) M-wave amplitude
+%                     (mV), the tolerance band's center
+%   mMaxMv          - scalar; this leg's M-max (mV), which sets the
+%                     band's half-width. If either this or
+%                     baselineMwaveMv is NaN (the default), the
+%                     experimenter is prompted for both
+%                     (PROMPTHREFLEXBASELINE); pass explicit values to
+%                     skip the prompt (e.g. for automated tests).
+%   toleranceFractionOfMmax - band half-width as a fraction of M-max
+%                     (default: 0.25; lower edge floored at 0)
 %   numConsecutiveForAlert - consecutive out-of-window stimuli that
 %                     raise the alert (default: 3)
 %
@@ -47,6 +51,10 @@ arguments
     options.chunkSize (1,1) double ...
         {mustBePositive, mustBeInteger} = 10
     options.baselineMwaveMv (1,1) double = NaN
+    options.mMaxMv (1,1) double = NaN
+    options.toleranceFractionOfMmax (1,1) double ...
+        {mustBePositive, mustBeLessThan( ...
+        options.toleranceFractionOfMmax, 1)} = 0.25
     options.numConsecutiveForAlert (1,1) double ...
         {mustBePositive, mustBeInteger} = 3
 end
@@ -58,12 +66,15 @@ else
     trigAll = trial.trigL;  tapAll = trial.tapL;  hAll = trial.hL;
 end
 
-if isnan(options.baselineMwaveMv)
-    baselineMwaveMv = hreflexMonitor.promptHreflexBaseline(leg);
+if isnan(options.baselineMwaveMv) || isnan(options.mMaxMv)
+    [baselineMwaveMv, mMaxMv] = hreflexMonitor.promptHreflexBaseline(leg);
 else
     baselineMwaveMv = options.baselineMwaveMv;
+    mMaxMv          = options.mMaxMv;
 end
-bounds = hreflexMonitor.computeMwaveTolerance(baselineMwaveMv);
+bounds = hreflexMonitor.computeMwaveTolerance(baselineMwaveMv, [], ...
+    'toleranceFraction', options.toleranceFractionOfMmax, ...
+    'referenceMv', mMaxMv);
 
 %% Set Up the Persistent Figure (Created Once; Updated In Place)
 handles = hreflexMonitor.createMonitorFigure(leg, trial.muscle, ...

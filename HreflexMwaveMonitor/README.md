@@ -3,10 +3,10 @@
 A near-real-time tool that shows the experimenter the most recent
 H-reflex M-wave amplitude per leg during a walking H-reflex session,
 so DS8R stimulation current can be adjusted to hold the M-wave within
-±10% of its calibration baseline. Built for **SpinalAdapt**, but
-deliberately kept study-agnostic — living here, outside
-`studies/SpinalAdapt/`, rather than inside it — since other studies may
-adopt H-reflex measurement.
+the calibration baseline M-wave ± 25% of M-max (lower edge floored at
+0). Built for **SpinalAdapt**, but deliberately kept study-agnostic —
+living here, outside `studies/SpinalAdapt/`, rather than inside it —
+since other studies may adopt H-reflex measurement.
 
 It is designed to run in a **separate MATLAB instance** from the
 control/stimulation instance (its own Vicon DataStream client, device
@@ -34,8 +34,8 @@ labTools' `+Hreflex` namespace ([README.md](../README.md#requirements)).
 | `+hreflexMonitor/hreflexSourceReplayC3D.m` | 1 | Loads a prior H-reflex trial C3D (via BTK) for replay. |
 | `+hreflexMonitor/mapHreflexAnalogChannels.m` | 1 | BTK-independent channel mapping for the loader (see EMG Field Selection). |
 | `+hreflexMonitor/promptHreflexMuscle.m` | 1 | H-reflex muscle prompt (SOL default, MG/LG allowed), used by the replay source when no muscle is given. The live monitor takes `muscle` as an option. |
-| `+hreflexMonitor/promptHreflexBaseline.m` | 2 | Prompts for a leg's baseline M-wave amplitude (mV); labTools does not save one (see Status). |
-| `+hreflexMonitor/computeMwaveTolerance.m` | 2 | ±10% (default) tolerance bounds around a baseline M-wave. |
+| `+hreflexMonitor/promptHreflexBaseline.m` | 2 | Prompts for a leg's baseline M-wave amplitude and M-max (mV); labTools saves neither (see Status). |
+| `+hreflexMonitor/computeMwaveTolerance.m` | 2 | Tolerance bounds around a baseline M-wave: the half-width is a fraction of a reference amplitude (default ±10% of baseline; the monitor uses ±25% of M-max), with the lower edge floored at 0. |
 | `+hreflexMonitor/generateSyntheticHreflexTrial.m` | 1 (test) | Synthetic trial fixture needing no hardware or BTK. |
 | `+hreflexMonitor/runHreflexMwaveMonitor.m` | 1-3 | Replay entry point: one recorded trial, one leg per call. |
 | `+hreflexMonitor/runHreflexMwaveMonitorLive.m` | 3 | Live entry point, one leg per MATLAB instance. Shows lost frames and delay, and saves its own log when stopped. |
@@ -47,7 +47,7 @@ labTools' `+Hreflex` namespace ([README.md](../README.md#requirements)).
 | `testDetectStimArtifactOnline.m` | 1 (test) | Detector unit and online-vs-offline parity tests, including a negative-dominant artifact. |
 | `testHreflexMwaveMonitorReplay.m` | 1-2 (test) | Online-vs-offline pipeline parity, marker indices, lost samples, and a lab-only real-C3D replay. |
 | `testMapHreflexAnalogChannels.m` | 1 (test) | Channel mapping, without BTK. |
-| `testComputeMwaveTolerance.m` | 2 (test) | Tolerance-bound arithmetic. |
+| `testComputeMwaveTolerance.m` | 2 (test) | Tolerance-bound arithmetic, including the M-max reference and the 0 floor. |
 | `testAssembleLiveChunk.m` | 3 (test) | Lost-frame padding, trigger repetition, repeats, and restarts. |
 | `testComputeMwaveAlert.m` | 3 (test) | Consecutive out-of-window rule. |
 | `testRunHreflexMwaveMonitorLive.m` | 3 (test) | Live loop against a fake source: exit path, log file (including a missing log folder, which the monitor creates), lost frames, and amplitudes. Vicon SDK calls are not covered. |
@@ -127,11 +127,18 @@ hreflexMonitor.runHreflexMwaveMonitorLive('R', 1, 7);
 hreflexMonitor.runHreflexMwaveMonitorLive('L', 8, 13);
 ```
 
-Sensor numbers are session-specific. It prompts for the baseline M-wave
-unless `'baselineMwaveMv'` is passed. Close the figure or press Ctrl+C to
-stop; either way it disconnects, prints a summary, and saves
+Sensor numbers are session-specific. It prompts for each leg's baseline
+M-wave and M-max unless both `'baselineMwaveMv'` and `'mMaxMv'` are
+passed. Close the figure or press Ctrl+C to stop; either way it
+disconnects, prints a summary, and saves
 `HreflexMonitorLive_<leg>_<timestamp>.mat` (variable `monitorLog`).
 
+- **Window:** the baseline M-wave ± 25% of M-max
+  (`'toleranceFractionOfMmax'`, default 0.25), with the lower edge
+  floored at 0. SpinalAdapt targets about 10-20% of M-max, so the lower
+  edge is usually 0 and in practice only HIGH alerts can fire; this was
+  the study lead's choice (2026-12-04). The log records `mMaxMv` and
+  `toleranceFractionOfMmax` beside the baseline and bounds.
 - **Alert:** the figure turns pale red and the title reports the
   direction when the M-wave is out of window for 3 stimuli in a row.
 - **Invalid stimuli:** a stimulus touching a lost frame is counted, never
@@ -167,9 +174,9 @@ stored at 2 kHz in the C3D by repeating samples.
 ## Status
 
 **Not lab-ready:** the live path has not completed a run with real
-stimuli (M-2), and the experimenter types in the baseline M-wave (M-1).
-All open monitor work is in [FUTURE.md](../FUTURE.md): the M items and
-K-9, K-10, K-11 and K-16.
+stimuli (M-2), and the experimenter types in the baseline M-wave and
+M-max (M-1). All open monitor work is in [FUTURE.md](../FUTURE.md): the
+M items and K-9, K-10, K-11 and K-16.
 Tests and how to run them: [CONTRIBUTING.md](../CONTRIBUTING.md#testing).
 
 ## See Also

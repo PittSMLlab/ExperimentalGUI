@@ -398,8 +398,9 @@ their output before the calibrations.
 ## H-Reflex M-Wave Monitor
 
 The [M-wave monitor](../../HreflexMwaveMonitor/README.md) helps hold each
-leg's M-wave within ~±10% of its calibration baseline during a visit. It
-runs in its own MATLAB instance so it cannot perturb slot 14's loop.
+leg's M-wave within the baseline M-wave ± 25% of M-max (lower edge
+floored at 0) during a visit. It runs in its own MATLAB instance so it
+cannot perturb slot 14's loop.
 
 ## H-Reflex Calibration Processing
 

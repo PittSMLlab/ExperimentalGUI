@@ -173,6 +173,36 @@ Style batch 9 was skipped by the user and is left for a later session
 (FUTURE W-5): the branch code is not ready to merge and has diverged
 further.
 
+**M5 (2026-12-07): `origin/master` merged into the cleanup.** After
+`git fetch origin`, `origin/master` was still `42d773f`, with no commit
+after it, and `origin/hreflex-monitor-mmax-window` (`6ef3632`) had the
+same tree (`fd27cfc`). The merge (`cleanup(M5): merge origin/master
+(#17)`) conflicted in 8 of the 10 shared files;
+`runHreflexMwaveMonitorLive.m` and `testComputeMwaveTolerance.m`
+auto-merged. Resolution: #17's logic
+kept in full (M-max reference and 0 floor in `computeMwaveTolerance`,
+two-field prompt, `mMaxMv` and `toleranceFractionOfMmax` options and log
+fields), with the batch 1 style applied to its lines (comma spacing,
+1-space doc continuation, `=` alignment, doc blocks on its 3 new tests).
+`createMonitorFigure.m` and `EXPERIMENT_SETUP.md` keep the cleanup text:
+#17 changed only a comment and a paragraph M3 had moved. #17's doc facts
+went to their homes: the monitor README (intro, file table, Running
+Live, Status), a one-clause SpinalAdapt README pointer, and FUTURE M-1,
+M-2 and M-3. `monitorLog.toleranceFractionOfMmax` is left out of its
+`=` group's alignment rather than re-padding 15 lines. Also fixed: the
+`promptHreflexBaseline` doc pointed to a README section M3 removed; it
+now cites FUTURE M-1. **The only pre-cleanup branch left is
+`spinaladapt-v3-v4-protocols`.**
+
+Verified in R2024a. First, on #17's own tree (a scratch worktree at
+`42d773f`, never run in MATLAB before): suite 3 had 24 passed, and
+suite 4 had 17 passed with 1 incomplete. Then on the merge: suites 1–4
+gave 10, 10, 24 and 18 passed, 0 failed, 1 incomplete (the lab-only C3D
+test). checkcode message IDs on the 7 merged `.m` files are identical
+across `aade5fe`, `origin/master` and the merge (1 `NASGU` in the live
+monitor, 2 in its test, 0 elsewhere). No merged `.m` line exceeds 76
+characters, and `git ls-files --eol` is unchanged (337 entries).
+
 **D tier:** the 4 master files the spinaladapt branch touches. Its 3 new
 `.m` files are not on master; they become **D on merge** (L once merged
 and reviewed).
@@ -3607,6 +3637,14 @@ Per batch: each L file changed, and what to dry-run.
 
 - **M4:** none; documentation and agent configuration only.
 
+- **M5:** no L file; the merged code is tier O (`HreflexMwaveMonitor/`).
+  #17's logic was first run in MATLAB by the monitor suites in this
+  milestone (on #17's own tree, then on the merge) and has never run in
+  the lab. At the next seated or stimulated monitor run (FUTURE M-2),
+  confirm the two-field baseline and M-max prompt, the window (baseline
+  ± 25% of M-max, lower edge at 0) on the trend axes, a HIGH alert, and
+  `mMaxMv`/`toleranceFractionOfMmax` in the saved `monitorLog`.
+
 ## FUTURE candidates
 
 Moved in M3 to [FUTURE.md](FUTURE.md) with their IDs, ranked by value
@@ -3720,6 +3758,10 @@ became FUTURE G-13. FUTURE also gained the stim-timing precision items
 U-10 and A-4 to A-6.
 
 ## Wrap-up and Branch Reconciliation
+
+**Update (2026-12-07):** M5 merged `origin/master` (#17) into the
+cleanup ([Branch overlap](#branch-overlap)); the user pushes and merges
+the PR.
 
 **State (2026-12-06, V).** Local `master` = `7d38294` (the cleanup base).
 `origin/master` = `42d773f`, one commit ahead: PR #17, the squash merge

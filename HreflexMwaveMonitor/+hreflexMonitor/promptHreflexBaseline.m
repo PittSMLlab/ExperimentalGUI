@@ -1,13 +1,12 @@
-function baselineMwaveMv = promptHreflexBaseline(leg)
-%PROMPTHREFLEXBASELINE Prompt for a leg's baseline M-wave amplitude.
+function [baselineMwaveMv, mMaxMv] = promptHreflexBaseline(leg)
+%PROMPTHREFLEXBASELINE Prompt for a leg's baseline M-wave and M-max.
 %
-%   Asks the experimenter to type in the per-leg baseline M-wave
-% amplitude (mV) from that leg's walking calibration recruitment curve
-% (HREFLEX.FITCAL / GENERATEHREFLEXRECRUITMENTCURVES), since that
-% pipeline does not save a baseline this tool could load (see Flagged
-% Upstream Item in the HreflexMwaveMonitor README). Both monitor entry
-% points use it as the center of the tolerance band
-% (COMPUTEMWAVETOLERANCE).
+%   Asks the experimenter to type in the per-leg baseline (target) M-wave
+% amplitude and M-max (mV), both read from that leg's walking calibration
+% recruitment curve (HREFLEX.FITCAL / GENERATEHREFLEXRECRUITMENTCURVES),
+% since that pipeline saves neither for this tool to load (FUTURE M-1).
+% Both monitor entry points center the tolerance window on the baseline
+% and set its half-width from M-max (COMPUTEMWAVETOLERANCE).
 %
 % Inputs:
 %   leg - char; 'R' or 'L' -- which leg the prompt is for (display only)
@@ -15,6 +14,7 @@ function baselineMwaveMv = promptHreflexBaseline(leg)
 % Outputs:
 %   baselineMwaveMv - scalar; experimenter-entered baseline M-wave
 %                     amplitude (mV)
+%   mMaxMv          - scalar; experimenter-entered M-max (mV)
 %
 % Toolbox Dependencies:
 %   None
@@ -26,18 +26,25 @@ arguments
     leg (1,1) char {mustBeMember(leg, {'R','L'})}
 end
 
-promptStr = sprintf(['Enter the %s leg''s baseline M-wave ' ...
-    'amplitude (mV), from that leg''s walking calibration ' ...
-    'recruitment curve:'], leg);
-answer = inputdlg(promptStr, 'H-Reflex Baseline M-Wave', [1 60]);
+prompts = {sprintf(['%s leg baseline M-wave amplitude (mV), at the ' ...
+    'selected stim. current:'], leg), ...
+    sprintf('%s leg M-max (mV), the recruitment curve''s plateau:', leg)};
+answer = inputdlg(prompts, 'H-Reflex Baseline M-Wave and M-Max', [1 60]);
 if isempty(answer)
     error('promptHreflexBaseline:noSelection', ...
-        'A baseline M-wave amplitude is required.');
+        'A baseline M-wave amplitude and M-max are required.');
 end
 baselineMwaveMv = str2double(answer{1});
-if isnan(baselineMwaveMv) || baselineMwaveMv <= 0
+mMaxMv          = str2double(answer{2});
+if isnan(baselineMwaveMv) || baselineMwaveMv <= 0 ...
+        || isnan(mMaxMv) || mMaxMv <= 0
     error('promptHreflexBaseline:invalidValue', ...
-        'Baseline M-wave amplitude must be a positive number.');
+        'Baseline M-wave and M-max must both be positive numbers.');
+end
+if baselineMwaveMv > mMaxMv
+    error('promptHreflexBaseline:baselineAboveMmax', ...
+        ['Baseline M-wave (%g mV) is larger than M-max (%g mV). ' ...
+        'Check for a swapped or mistyped entry.'], baselineMwaveMv, mMaxMv);
 end
 
 end
