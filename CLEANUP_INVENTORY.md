@@ -203,6 +203,18 @@ across `aade5fe`, `origin/master` and the merge (1 `NASGU` in the live
 monitor, 2 in its test, 0 elsewhere). No merged `.m` line exceeds 76
 characters, and `git ls-files --eol` is unchanged (337 entries).
 
+**PR #14 (2026-12-07): stale, to be closed.** "Protocol redesign for
+SpinalAdapt" (`patch-2` on chasegrock's fork, `944a6e8`, opened
+2026-07-01) changes `RunProtocol_SpinalAdaptBouts.m` and
+`generateProfiles_SpinalAdaptBouts.m` from base `3590801`. Since then
+master rewrote both (17 and 13 commits, through 2026-09-29) for the
+rebooted protocol, and moved the pre-reboot scripts to
+`History-PilotStudy2/`. Its profile set (`SlowBaseTrain`, `CtrlTrain`,
+`SplitTrain`, `PostTrain`) appears only in the History folders. The
+rebooted protocol and the V3/V4 branch use `PreAdapt*`, `AdaptSplit*`
+and `PostAdaptSlow`. A trial merge with master conflicts, and the PR has
+no comments or reviews. **V**
+
 **D tier:** the 4 master files the spinaladapt branch touches. Its 3 new
 `.m` files are not on master; they become **D on merge** (L once merged
 and reviewed).
@@ -3760,8 +3772,11 @@ U-10 and A-4 to A-6.
 ## Wrap-up and Branch Reconciliation
 
 **Update (2026-12-07):** M5 merged `origin/master` (#17) into the
-cleanup ([Branch overlap](#branch-overlap)); the user pushes and merges
-the PR.
+cleanup ([Branch overlap](#branch-overlap)). The user then merged
+`cleanup/2026-12` into master directly, with a merge commit and no PR,
+and pushed master. `cleanup/2026-12` and the merged
+`hreflex-monitor-mmax-window` were deleted; PR #14 is stale ([Branch
+overlap](#branch-overlap)). Only `spinaladapt-v3-v4-protocols` remains.
 
 **State (2026-12-06, V).** Local `master` = `7d38294` (the cleanup base).
 `origin/master` = `42d773f`, one commit ahead: PR #17, the squash merge
@@ -3799,8 +3814,9 @@ its owner's schedule, by merging master into it.
   `git diff --name-only master...<branch>`, so any other branch cut from
   the pre-cleanup base gets the same treatment. Branches cut from
   master after M5 already contain the cleanup.
-- **Retire this file** (move it to `archive/`) once the last
-  pre-cleanup branch is reconciled (FUTURE W-5).
+- **Delete this file** once the last pre-cleanup branch is reconciled
+  (FUTURE W-5): first move anything still of value to its home doc,
+  then delete it. Do not archive it; git history keeps it.
 
 ### Prompt: M5 (merge origin/master into the cleanup)
 

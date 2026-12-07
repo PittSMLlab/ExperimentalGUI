@@ -110,6 +110,14 @@ release.
 - The working tree is CRLF. Edit files with the Edit tool, never with
   `sed -i` or a rewrite script (they convert files to LF).
 
+## Git
+- Never stage, commit, push, merge or delete a branch unless the user
+  asks or approves it explicitly in the current task. Approving a plan
+  does not approve a commit unless the plan says so. Otherwise leave
+  changes uncommitted and report them.
+- Merge; never rebase or squash a branch whose commit hashes the docs
+  cite.
+
 ## Code Style Requirements
 - Wrap lines at 76 characters
 - Use spaces around `=` and binary comparison operators
