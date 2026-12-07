@@ -6,12 +6,10 @@ Brantly's doctoral thesis project.
 
 ## Status
 
-**Active.** Approximately 3 control participants remain (6 visits
-total; each control completes two visits). Estimated completion:
-early July 2026.
+**Data collection complete** (2026-12).
 
-Consult the PI before making functional changes to any script in
-this folder.
+Consult the lead (Nate Brantly) before making functional changes to
+any script in this folder.
 
 ## Experimenters
 
@@ -37,5 +35,5 @@ this folder.
 
 ## See Also
 
-[EXPERIMENT_SETUP.md](../../EXPERIMENT_SETUP.md) — controller
-reference and hardware setup.
+[controllers/README.md](../../controllers/README.md) — controller
+reference; [HARDWARE_SETUP.md](../../HARDWARE_SETUP.md) — hardware setup.

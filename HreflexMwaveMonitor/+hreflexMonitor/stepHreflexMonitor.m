@@ -1,40 +1,37 @@
-function [state,newAmps] = stepHreflexMonitor(state,chunk,muscle,legSlot)
-%STEPHREFLEXMONITOR Advance the online H-reflex M-wave pipeline by one
-%data chunk for a single leg.
+function [state, newAmps] = stepHreflexMonitor( ...
+    state, chunk, muscle, legSlot)
+%STEPHREFLEXMONITOR Advance the online M-wave pipeline by one chunk.
 %
 %   Feeds a new chunk of trigger/TAP/H-muscle samples through
-%   DETECTSTIMARTIFACTONLINE, and for each newly finalized stimulus,
-%   once its full snippet window (+55 ms past the artifact peak) has
-%   arrived, extracts the H-reflex snippet (HREFLEX.EXTRACTSNIPPETS) and
-%   recomputes M-/H-wave/noise amplitudes over the FULL accumulated set
-%   of this trial's snippets so far (HREFLEX.COMPUTEAMPLITUDES). The
-%   full-set recompute is required for parity with the offline
-%   pipeline: COMPUTEAMPLITUDES' outlier-duration correction (median
-%   peak/trough index) is a population statistic, so evaluating it on a
-%   single new snippet at a time would silently disagree with the batch
-%   result. A finalized detection whose snippet tail has not yet
-%   arrived is held in a small pending list and retried on a later
-%   call -- a bounded, safe delay, never a blocking wait.
+% DETECTSTIMARTIFACTONLINE, and for each newly finalized stimulus,
+% once its full snippet window (+55 ms past the artifact peak) has
+% arrived, extracts the H-reflex snippet (HREFLEX.EXTRACTSNIPPETS) and
+% recomputes M-/H-wave/noise amplitudes over the FULL accumulated set
+% of this trial's snippets so far (HREFLEX.COMPUTEAMPLITUDES). The
+% full-set recompute is required for parity with the offline
+% pipeline: COMPUTEAMPLITUDES' outlier-duration correction (median
+% peak/trough index) is a population statistic, so evaluating it on a
+% single new snippet at a time would silently disagree with the batch
+% result. A finalized detection whose snippet tail has not yet
+% arrived is held in a small pending list and retried on a later
+% call -- a bounded, safe delay, never a blocking wait.
 %
 %   LOST SAMPLES: a stimulus whose TA search window or H-muscle snippet
-%   contains NaN (a lost live frame) is recorded in
-%   state.invalidOnsetTimes and left out of the snippet set.
-%   HREFLEX.COMPUTEAMPLITUDES' min/max ignore NaN, so including it would
-%   return a plausible but wrong amplitude and could shift the
-%   population statistics for every other stimulus.
+% contains NaN (a lost live frame) is recorded in
+% state.invalidOnsetTimes and left out of the snippet set.
+% HREFLEX.COMPUTEAMPLITUDES' min/max ignore NaN, so including it would
+% return a plausible but wrong amplitude and could shift the
+% population statistics for every other stimulus.
 %
-%   COST NOTE: the recompute is O(numStimSoFar) per new stimulus (not
-%   O(1)), an inherent consequence of exact parity -- a new stimulus
-%   can shift which prior stimuli COMPUTEAMPLITUDES' outlier-duration
-%   correction flags. This is only incurred once per stimulus (never
-%   per loop iteration) and is cheap at the stimulus counts a
-%   SpinalAdapt visit produces. Raw buffers grow on every call; long
-%   live runs bound them with TRIMMONITORBUFFERS.
+%   COST NOTE: the recompute is O(numStimSoFar) per new stimulus, because
+% a new stimulus can change which earlier ones the outlier correction
+% flags. Raw buffers grow on every call; long live runs bound them with
+% TRIMMONITORBUFFERS.
 %
 %   This is pure data processing -- no plotting, no figure/GUI handles
-%   -- so it can be called identically by RUNHREFLEXMWAVEMONITOR (which
-%   adds a persistent figure) and by the replay parity test (which does
-%   not).
+% -- so it can be called identically by RUNHREFLEXMWAVEMONITOR (which
+% adds a persistent figure) and by the replay parity test (which does
+% not).
 %
 % Inputs:
 %   state   - running pipeline state; pass [] on the first call to
@@ -70,7 +67,7 @@ function [state,newAmps] = stepHreflexMonitor(state,chunk,muscle,legSlot)
 %             none)
 %
 % Toolbox Dependencies:
-%   None
+%   None (external: labTools +Hreflex namespace)
 %
 % See also DETECTSTIMARTIFACTONLINE, HREFLEX.EXTRACTSNIPPETS,
 %   HREFLEX.COMPUTEAMPLITUDES, RUNHREFLEXMWAVEMONITOR.
@@ -79,33 +76,36 @@ arguments
     state
     chunk   (1,1) struct
     muscle  (1,:) char
-    legSlot (1,1) double {mustBeMember(legSlot,[1 2])}
+    legSlot (1,1) double {mustBeMember(legSlot, [1 2])}
 end
 
-snipEndS = 0.055;   % s; matches HREFLEX.EXTRACTSNIPPETS' snipEnd
+snipEndS     = 0.055;   % s; matches HREFLEX.EXTRACTSNIPPETS' snipEnd
+numSnipSamps = 121;     % -5:0.5:55 ms @ 2 kHz, as HREFLEX.EXTRACTSNIPPETS
+snipZeroInd  = 11;      % snippet index of the artifact peak (t = 0)
+mvPerV       = 1000;    % V to mV
 
 if isempty(state)
     state = struct( ...
-        'detect',[], ...
-        'hBuf',zeros(0,1), ...
-        'snippets',zeros(0,121), ... % -5:0.5:55 ms @ 2 kHz = 121 samples
-        'onsetTimes',zeros(0,1), ...
-        'amps',zeros(0,3), ...
-        'mWaveInds',zeros(0,2), ...  % [indMin indMax] into a snippet
-        'pending',zeros(0,3), ...    % [onset artifactInd hasGap]
-        'invalidOnsetTimes',zeros(0,1), ...
-        'muscle',muscle, ...
-        'legSlot',legSlot);
+        'detect', [], ...
+        'hBuf', zeros(0, 1), ...
+        'snippets', zeros(0, numSnipSamps), ...
+        'onsetTimes', zeros(0, 1), ...
+        'amps', zeros(0, 3), ...
+        'mWaveInds', zeros(0, 2), ...  % [indMin indMax] into a snippet
+        'pending', zeros(0, 3), ...    % [onset artifactInd hasGap]
+        'invalidOnsetTimes', zeros(0, 1), ...
+        'muscle', muscle, ...
+        'legSlot', legSlot);
 end
 
 state.hBuf = [state.hBuf; chunk.h];
 
-[state.detect,finalized,hasGap] = ...
+[state.detect, finalized, hasGap] = ...
     hreflexMonitor.detectStimArtifactOnline( ...
-    state.detect,chunk.times,chunk.trig,chunk.tap);
+    state.detect, chunk.times, chunk.trig, chunk.tap);
 state.pending = [state.pending; finalized double(hasGap)];
 
-newAmps = zeros(0,3);
+newAmps = zeros(0, 3);
 period = state.detect.period;
 if isnan(period) || isempty(state.pending)
     return;
@@ -113,11 +113,11 @@ end
 
 %% Resolve Any Pending Detections Whose Snippet Tail Has Now Arrived
 snipEndSamps = round(snipEndS / period);
-isReady = state.pending(:,2) + snipEndSamps <= numel(state.hBuf);
-ready = state.pending(isReady,:);
-state.pending(isReady,:) = [];
+isReady = state.pending(:, 2) + snipEndSamps <= numel(state.hBuf);
+ready = state.pending(isReady, :);
+state.pending(isReady, :) = [];
 
-numNew = size(ready,1);
+numNew = size(ready, 1);
 if numNew == 0
     return;
 end
@@ -130,16 +130,16 @@ emptyCell = {[]; []};
 numValidNew = 0;
 for ss = 1:numNew
     indsPeaks = emptyCell;
-    indsPeaks{legSlot} = ready(ss,2);
+    indsPeaks{legSlot} = ready(ss, 2);
     rawEMG = emptyCell;
     rawEMG{legSlot} = state.hBuf;
-    snip = Hreflex.extractSnippets(indsPeaks,rawEMG);
-    if ready(ss,3) || any(isnan(snip{legSlot,1}))
-        state.invalidOnsetTimes(end+1,1) = ready(ss,1);
+    snip = Hreflex.extractSnippets(indsPeaks, rawEMG);
+    if ready(ss, 3) || any(isnan(snip{legSlot, 1}))
+        state.invalidOnsetTimes(end+1, 1) = ready(ss, 1);
         continue;
     end
-    state.snippets(end+1,:) = snip{legSlot,1};
-    state.onsetTimes(end+1,1) = ready(ss,1);
+    state.snippets(end+1, :) = snip{legSlot, 1};
+    state.onsetTimes(end+1, 1) = ready(ss, 1);
     numValidNew = numValidNew + 1;
 end
 if numValidNew == 0
@@ -149,36 +149,31 @@ end
 ampsCell = emptyCell;
 ampsCell{legSlot} = state.snippets;
 % suppress COMPUTEAMPLITUDES' expected "no snippets for leg %d" warning
-% for the unmonitored leg slot, which is always empty in this single-
-% leg (Phase 1) pipeline
-[lastMsg,lastId] = lastwarn();
-warnState = warning('off','all');
-[amps,~,usedMedMinMaxInds] = Hreflex.computeAmplitudes(ampsCell);
+% for the unmonitored leg slot, which is always empty
+[lastMsg, lastId] = lastwarn();
+warnState = warning('off', 'all');
+[amps, ~, usedMedMinMaxInds] = Hreflex.computeAmplitudes(ampsCell);
 warning(warnState);
-lastwarn(lastMsg,lastId);
+lastwarn(lastMsg, lastId);
 
 % V -> mV, matches GENERATEHREFLEXRECRUITMENTCURVES' convention
-state.amps = 1000 * [amps{legSlot,1} amps{legSlot,2} amps{legSlot,3}];
-newAmps = state.amps(end-numValidNew+1:end,:);
+state.amps = mvPerV * [amps{legSlot, 1} amps{legSlot, 2} amps{legSlot, 3}];
+newAmps = state.amps(end-numValidNew+1:end, :);
 
 %% Re-Derive the M-Wave Peak/Trough Indices COMPUTEAMPLITUDES Used
-% COMPUTEAMPLITUDES' outlier-duration correction (and the raw min/max
-% indices it corrects from) live in a private local function, so are
-% not directly retrievable -- only the per-stimulus outlier FLAG
-% (usedMedMinMaxInds) is returned. Mirror that private function's
-% min/max-then-population-median logic here (same math, duplicated
-% because it cannot be called externally) so a caller's marker matches
-% the displayed (possibly corrected) M-wave amplitude instead of
-% always showing each stimulus's own raw in-window max/min.
+% COMPUTEAMPLITUDES returns only the per-stimulus outlier flag, not the
+% sample indices, which stay in a private local function. Mirror its
+% min/max-then-population-median logic so a caller's marker sits where
+% the displayed (possibly corrected) M-wave amplitude was measured
 mWaveWinDef  = [4.5e-3 20e-3];   % s; matches HREFLEX.COMPUTEAMPLITUDES
-mWaveWinInds = round(mWaveWinDef ./ period) + 11;
-winMwave = state.snippets(:,mWaveWinInds(1):mWaveWinInds(2));
-[~,indsMinRaw] = min(winMwave,[],2);
-[~,indsMaxRaw] = max(winMwave,[],2);
+mWaveWinInds = round(mWaveWinDef ./ period) + snipZeroInd;
+winMwave     = state.snippets(:, mWaveWinInds(1):mWaveWinInds(2));
+[~, indsMinRaw] = min(winMwave, [], 2);
+[~, indsMaxRaw] = max(winMwave, [], 2);
 indMinMed = round(median(indsMinRaw));
 indMaxMed = round(median(indsMaxRaw));
 
-isOutlierDur = usedMedMinMaxInds{legSlot,1};   % M-wave column
+isOutlierDur = usedMedMinMaxInds{legSlot, 1};   % M-wave column
 indsMinFinal = indsMinRaw;
 indsMaxFinal = indsMaxRaw;
 indsMinFinal(isOutlierDur) = indMinMed;

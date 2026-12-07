@@ -1,32 +1,24 @@
 function profileDir = generateProfiles_SpinalAdaptBouts( ...
     slowSpeed, fastSpeed, fastestSpeed, profileDir)
-%GENERATEPROFILES_SPINALADAPTBOUTS Generate speed and stim profiles for
-% the SpinalAdapt protocol and save them to disk.
+%GENERATEPROFILES_SPINALADAPTBOUTS Generate speed and stim profiles.
 %
-%   Generates speed (velL, velR) and H-reflex stimulus (stimL, stimR)
-%   profiles for each condition in the SpinalAdapt bout-based protocol:
-%   H-reflex walking calibration, the tied fastest-speed trial,
-%   pre-adaptation, adaptation, and post-adaptation bouts. Does NOT
-%   generate the overground 6-minute walk test profile -- that is
-%   speed-independent and generated separately, earlier, by
-%   GENERATEPROFILE_SIXMINUTEWALK (called directly from
-%   RUNPROTOCOL_SPINALADAPTBOUTS, before this function, since the walk
-%   test must run before these speeds are even known).
+%   Generates and saves speed (velL, velR) and H-reflex stimulus (stimL,
+% stimR) profiles for each condition of the SpinalAdapt bout-based
+% protocol: H-reflex walking calibration, the tied fastest-speed trial,
+% and the pre-adaptation, adaptation, and post-adaptation bouts. The
+% speed-independent walk test profile is generated earlier, by
+% GENERATEPROFILE_SIXMINUTEWALK, because the walk test must run before
+% these speeds are known.
 %
-%   Revised 2026-09-18: familiarization removed; added a 50-stride tied
-%   trial at fastestSpeed (150% of 6MWT; 125% with the bouts' 3-stride
-%   ramp from 2026-09-29); control bouts renamed/split
-%   into PreAdaptFast (tied, 100%) and PreAdaptSlow (tied, 50%); split
-%   bouts renamed AdaptSplit; PostAdaptSlow (5 blocks, tied, 50%) added.
-%   Revised again 2026-09-18 for the two-visit protocol: the adaptation
-%   split profile is generated for BOTH possible fast-leg assignments
-%   (AdaptSplitFastR.mat, AdaptSplitFastL.mat) rather than taking a
-%   fastLeg input, since visit 2 reuses visit 1's profiles with the fast
-%   leg flipped and must not need to regenerate anything --
-%   RUNPROTOCOL_SPINALADAPTBOUTS picks the file matching each visit's
-%   confirmed fast leg at run time. Verify all parameters against the
-%   final approved protocol before data collection begins. See
-%   History-PilotStudy2/ for the Pilot Study 2 original.
+%   The adaptation split profile is generated for both fast-leg
+% assignments (AdaptSplitFastR.mat, AdaptSplitFastL.mat) rather than
+% taking a fastLeg input, because Visit 2 reuses Visit 1's profiles with
+% the fast leg flipped and must not regenerate anything;
+% RUNPROTOCOL_SPINALADAPTBOUTS picks the matching file at run time.
+%
+%   Verify all parameters against the final approved protocol before data
+% collection begins. See History-PilotStudy2/ for the Pilot Study 2
+% original.
 %
 % Inputs:
 %   slowSpeed    - double; slow belt speed (m/s), 50% of 6MWT speed
@@ -98,19 +90,14 @@ ssStim  = ones(ssStrides, 1);
 restPad = zeros(boutRestStrides, 1);
 
 %% Build Tied Fastest Trial Profile (Tied Walking, 3-Stride Ramp, No Stim)
-% Structure: the bouts' own linear ramp from rest (rampStrides; its last
-% stride is already at fastestSpeed), then steady state -- 50 strides in
-% all, no rest pad, no stim -- the only time in the visit the
-% participant walks at this speed. The ramp (added 2026-09-29), not a
-% change to the shared controller's belt acceleration, is what softens
-% the start from standing. No trailing rest pad: this trial runs
-% on controlSpeedWithSteps_edit1_AudioCountDown (RUNPROTOCOL_
-% SPINALADAPTBOUTS case 1), not the NIRS/H-reflex controller used by
-% every other condition here -- there is no fNIRS or H-reflex during
-% this trial, so it needs neither a Rest event to self-terminate nor the
-% NIRS controller's own "stop in 3-2-1" cue; the audio-countdown
-% controller speaks its own "treadmill will start/stop in 3-2-1" warning
-% and stops cleanly once all 50 strides are taken.
+% Structure: the bouts' linear ramp from rest (its last stride is already
+% at fastestSpeed), then steady state, fastestStrides in all, no stim; the
+% only time in the visit the participant walks at this speed. The ramp,
+% rather than a change to the shared controller's belt acceleration,
+% softens the start from standing. No rest pad: this trial runs on
+% controlSpeedWithSteps_edit1_AudioCountDown (no fNIRS or H-reflex), which
+% needs no Rest event, speaks its own start/stop countdown, and stops
+% once all strides are taken.
 rampFastestBelt = (1:rampStrides)' / rampStrides * fastestSpeed;
 
 velL  = [rampFastestBelt; ...
@@ -158,13 +145,9 @@ save(fullfile(profileDir, 'PostAdaptSlow.mat'), ...
 
 %% Build Adaptation Split Bouts Profiles (Both Fast-Leg Assignments)
 % Structure per bout: split ramp | SS at fast/slow speeds | rest pad.
-% Both possible fast-leg assignments are generated up front, as separate
-% files, rather than taking a fastLeg input: the two-visit protocol
-% flips which leg is fast between Visit 1 and Visit 2 (Visit 1 fast leg
-% = dominant, non-paretic, or matched leg; Visit 2 = the other leg) while
-% reusing every other profile, so RUNPROTOCOL_SPINALADAPTBOUTS selects
-% the file matching each visit's confirmed fast leg at run time and
-% neither visit ever needs to regenerate anything.
+% Both fast-leg variants are saved (see the description above): Visit 1
+% puts the dominant, non-paretic, or matched leg on the fast belt, and
+% Visit 2 the other leg.
 boutStimSplit = [zeros(rampStrides, 1); ssStim];
 
 [velSlow, stimSplit] = buildBoutTrial(boutVelSlow, boutStimSplit, ...
@@ -189,11 +172,10 @@ end
 %% Local Functions
 
 function [vel, stim] = buildBoutTrial(boutVel, boutStim, restPad, nBouts)
-%BUILDBOUTTRIAL Concatenate nBouts repetitions of a single bout's speed
-% and stim pattern, each followed by a rest pad.
+%BUILDBOUTTRIAL Repeat one bout's speed and stim pattern with rest pads.
 %
-%   Factors out the repeated ramp | SS | rest-pad accumulation shared by
-%   every bout-based trial in this file.
+%   Concatenates nBouts repetitions of one bout (ramp + SS), each followed
+% by the rest pad, for every bout-based trial in this file.
 %
 % Inputs:
 %   boutVel  - Mx1 double; one bout's speed pattern (ramp + SS)

@@ -42,7 +42,7 @@ end
 outRun = mWaveMv(indLastIn + 1:end);
 
 alert.numConsecutive = numel(outRun);
-alert.isAlert = alert.numConsecutive >= options.numRequired;
+alert.isAlert        = alert.numConsecutive >= options.numRequired;
 if isempty(outRun)
     alert.direction = '';
 elseif all(outRun > bounds(2))

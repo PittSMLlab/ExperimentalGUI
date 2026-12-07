@@ -30,7 +30,7 @@ oxygenation is measured with a functional near-infrared spectroscopy
 (fNIRS) headband. N-back responses are collected via Wii remote.
 
 **Instrumentation:** Bertec split-belt treadmill, Vicon motion
-capture, Artenis fNIRS headband, Wii remote.
+capture, Artinis fNIRS headband, Wii remote.
 
 ## Key Scripts
 
@@ -43,5 +43,5 @@ capture, Artenis fNIRS headband, Wii remote.
 
 ## See Also
 
-[EXPERIMENT_SETUP.md](../../EXPERIMENT_SETUP.md) — controller
-reference and hardware setup.
+[controllers/README.md](../../controllers/README.md) — controller
+reference; [HARDWARE_SETUP.md](../../HARDWARE_SETUP.md) — hardware setup.

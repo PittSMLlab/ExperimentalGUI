@@ -1,53 +1,67 @@
 function [RTOTime, LTOTime, RHSTime, LHSTime, commSendTime, commSendFrame] = OGNBackTask(velL,velR,FzThreshold,profilename,mode,signList,paramComputeFunc,paramCalibFunc,trialType)
-%Controller to run an auditory N-back task while walking overground. The
-%controller requires:
-%1) the wii controller set up, 
-%2) fNIRS and Oxysoft plugged in and set up, 
-%3) pregenerated sequences of n-back stimuli to play (these sequences should
-%be saved in a folder on the path so that the code can load it). They need
-%to be in naming convention: stand0-backSequences.mat,
-%walk2-backSequences.mat, etc.
-%4) pregenerated condition orders to run, they should follow specific
-%naming conventions (see condOrder = load command below) and be on the path so that the code can load it.
+%OGNBACKTASK Run an auditory N-back task during overground walking.
 %
-% [Input]
-%   - velL: number vector of left belt speed, size steps x1. not used but
-%       followed other controller conventions. %TODO/Improvements: probably can
-%       remove and clean up to make the controller more light-weighted and
-%       respond faster
-%   - velR: number array of right belt speed, size steps x1. not used but followed other controller conventions.
-%   - FzThreshold: Fz threshold to detect a toe off/heel strike, not used
-%   - profilename: string representing profile to load, not used but followed other controller conventions.
-%   - mode: 1 or 0 for signed or unsigned for velocities i think, default 1
-%   - signList: the caller will pass in []
-%   - paramComputeFunc: the caller will pass in []
-%   - paramCalibFunc: the caller will pass in []
-%   - trialType: REQUIRED, string, representing what trial to run, the value should be set via a listdig in the previous step.
-%       allowed values are (expect the exact same match) :{'Standing Familarization (can only run this up to 3 times)','Full Familarization (run through all conditions once)','Trial 1',...
-%             'Trial 2','Trial 3','Trial 4','Trial 5','Trial 6'}
+%   Overground controller (GUI slot 13) that plays N-back number
+% sequences in standing and walking conditions, logs clicker responses,
+% and marks events in Oxysoft for fNIRS. It requires:
+%   1) the Wii controller set up,
+%   2) fNIRS and Oxysoft plugged in and set up,
+%   3) pregenerated stimulus sequences on the path, named
+%      <ISI method>-<condition>-backSequences.mat (for example,
+%      uniform-walk2-backSequences.mat),
+%   4) the pregenerated condition order file loaded in the condition
+%      order section below, also on the path.
 %
-% [Output]
-%   - RTOTime, LTOTime, RHSTime, LHSTime, commSendTime, commSendFrame
+% Inputs:
+%   velL - left belt speed profile (mm/s, column vector); it does not
+%       control anything here
+%   velR - right belt speed profile; same note as velL
+%   FzThreshold - force threshold; unused
+%   profilename - profile file path; its name goes into the datlog name
+%   mode - control mode (required); 0 warns if signList is too short
+%   signList - signs for sections where velL equals velR (default [])
+%   paramComputeFunc - gait parameter function handle
+%   paramCalibFunc - calibration function handle; if empty, it and
+%       paramComputeFunc are loaded from lastCalibration.mat, and
+%       otherwise both are saved there
+%   trialType - trial to run (required). AdaptationGUI offers
+%       'Full Familarization 0back (up to 3 repeats)', the same for
+%       1back and 2back, and 'Trial 1' to 'Trial 6'. The code also
+%       accepts 'Standing Familarization 0back' to '3back' and
+%       'Full Familarization 3back'.
+%
+% Outputs:
+%   RTOTime, LTOTime, RHSTime, LHSTime - preallocated; never filled
+%   commSendTime - preallocated; only the first row is filled
+%   commSendFrame - preallocated; never filled
+%
+% Toolbox Dependencies: None (needs the Vicon DataStream SDK and OxySoft)
+%
+% See also NIRSAUTOMATICITYASSESSMENT, NIRSEVENT,
+% GENERATENBACKRESTEVENTSTRING.
 %
 % $Author: Shuqi Liu $	$Date: 2025/02/14 10:12:38 $	$Revision: 0.1 $
 % Copyright: Sensorimotor Learning Laboratory 2025
-%
+
+% TODO/Improvements: velL and velR could probably be removed and cleaned
+% up to make the controller more light-weight and respond faster.
 % FIXME: add another global var to control to pass the gui to avoid playing
 % sound after clicking.
 
 %% Parameters FIXed for this protocol (don't change it unless you know what you are doing)
-oxysoft_present = true; 
+oxysoft_present = true;
 timeEpsilon = 0.035; %tolerance for time elapsed within the target +- epsilon will count as in target window. e.g., if rest is 30s, timePassed = 20.99 to 30.01 will all be considered acceptable
 %this one error propagates over time since every stimulus ISI will have a
 %tolerance of 0.025, overtime the whole block might be off by 0.1-0.2ms
-instructionAudioBufferSec = 2; %give 1s after playing the instruction before 1st number so that the 1st number can be heard well and not rushed. 
+instructionAudioBufferSec = 2; %give 1s after playing the instruction before 1st number so that the 1st number can be heard well and not rushed.
 %Hard-coded to match what's in the GenerateNBackSequence.m
-%Need at least a few ms, other wise the first number will be played as the instruction is finishing
+%Need at least a few ms, other wise the first number will be played as the
+%instruction is finishing
 recordData = false; %usually false now bc of headset problems, could turn off for debugging
 
 twoClikerMode = 1; %0 for 1 clicker and only respond for match
 %1 for using 1 clicker but 2 buttons, front for match and back for mismatch
-%2 for using both clickers, 1 grey for match, 1 black for mistmatch. 
+%2 for using both clickers, 1 grey for match, 1 black for mistmatch.
 
 randMtd = ISIRandMethod.uniform;
 
@@ -70,41 +84,44 @@ end
 % condOrder = condOrder.condOrder;
 % condOrder = condOrder(condOrderToRun,:);
 
-% % %Option2. run orderedInTrial sequence (trial1 will be easy to hard, trial2
-% % %will be hard to easy, then repeat)
+% % %Option2. run orderedInTrial sequence (trial1 will be easy to hard,
+% % %trial2 will be hard to easy, then repeat)
 % condOption = 2;
 % condOrder = load('n-back-condOrder-orderedInTrial.mat'); %this loads condOrder
 % condOrder = condOrder.condOrder; %use default order
 
 % %Option3. run same difficulty n-back in a given trial, order the trials so
-% %that the trials will be easy to hard then back to easy. I.e., trial1 is 0-back stand and walk/DT; 
-% %trial2 is 1-back, trial3 is 2-back, then trial4 is 2-back, then 1-back, and 0-back
+% %that the trials will be easy to hard then back to easy. I.e., trial1 is
+% %0-back stand and walk/DT; trial2 is 1-back, trial3 is 2-back, then
+% %trial4 is 2-back, then 1-back, and 0-back
 % condOption = 3;
-% condOrder = load('n-back-condOrder-sameWithin_walkRep1_OrderedAcrossTrials012210.mat'); 
+% condOrder = load('n-back-condOrder-sameWithin_walkRep1_OrderedAcrossTrials012210.mat');
 % condOrder = condOrder.condOrder; %use default order
 
-% Option4. Same n in trial, but random n-orders across trials. 3 reps of walk, walkn, standn per trial, and each n
-% is repeated twice for total 6 reps per condition (walk will have way more).
-% condOption = 4; 
+% Option4. Same n in trial, but random n-orders across trials. 3 reps of
+% walk, walkn, standn per trial, and each n is repeated twice for total 6
+% reps per condition (walk will have way more).
+% condOption = 4;
 % % condOrder = load('n-back-condOrder-sameWithinAllRep3_OrderedAcrossTrial210012.mat'); %this loads condOrder
 % condOrder = load('n-back-condOrder-sameWithinAllRep2_OrderedAcrossTrial210012.mat'); %this loads condOrder
 % condOrder = condOrder.condOrder;
 
-% Option5. Same n in trial, but random n-orders across trials. 3 reps of walk, walkn, standn per trial, and each n
-% is repeated twice for total 6 reps per condition (walk will have way more).
-condOption = 5; 
+% Option5. Same n in trial, but random n-orders across trials. 3 reps of
+% walk, walkn, standn per trial, and each n is repeated twice for total 6
+% reps per condition (walk will have way more).
+condOption = 5;
 condOrder = load('n-back-condOrder-sameWithinAllRep2_OrderedAcrossTrial32100123.mat'); %this loads condOrder
 condOrder = condOrder.condOrder3back;
 
 %% Set up task sequence, recordings and main loop
 
-%The trialtype is from a list dialog selection in AdaptationGUI, Assume always in order {'Standing Familarization (can only run this up to 3 times)','Full Familarization (run through all conditions once)','Trial 1',...
-%             'Trial 2','Trial 3','Trial 4','Trial 5','Trial 6'}
+%trialType comes from the AdaptationGUI list dialog; the accepted values
+%are listed in the header. The commented block below used older names.
 % if contains(trialType,'Standing Familarization') %standing familiarization
 %     nOrders = {'stand0','stand1','stand2'};
 %     % Pop up window to confirm parameter setup, do this only once at the
 %     % very first familarization trial.
-%     button=questdlg('Please confirm that you have UPDATED the randomization_order of this participant, oxysoft_present is 1 (NIRS connected), rest duration is 30');  
+%     button=questdlg('Please confirm that you have UPDATED the randomization_order of this participant, oxysoft_present is 1 (NIRS connected), rest duration is 30');
 %     if ~strcmp(button,'Yes')
 %        return; %Abort starting the trial
 %     end
@@ -112,11 +129,11 @@ condOrder = condOrder.condOrder3back;
 % elseif contains(trialType,'Full Familarization') %full trial familarization
 %     nOrders = {'walk','stand0','stand1','stand2','walk0','walk1','walk2'};
 %     nbackSeqRowIdx = 1; %All the n-back sequence is trial x stimuli matrix, this is the index to use for the current trial. Familiarization use row 1.
-if startsWith(trialType,'Standing Familarization 0back') 
+if startsWith(trialType,'Standing Familarization 0back')
     nOrders = {'stand0-rep1'}
     % Pop up window to confirm parameter setup, do this only once at the
     % very first familarization trial.
-    button=questdlg('Please confirm that you have UPDATED the randomization_order of this participant, oxysoft_present is 1 (NIRS connected), rest duration is 30 if one clicker, 42 if two clicker');  
+    button=questdlg('Please confirm that you have UPDATED the randomization_order of this participant, oxysoft_present is 1 (NIRS connected), rest duration is 30 if one clicker, 42 if two clicker');
     if ~strcmp(button,'Yes')
        return; %Abort starting the trial
     end
@@ -130,7 +147,7 @@ elseif startsWith(trialType,'Standing Familarization 2back') %full trial familar
 elseif startsWith(trialType,'Standing Familarization 3back') %full trial familarization
     nOrders = {'stand3-rep1'}
     nbackSeqRowIdx = 1; %All the n-back sequence is trial x stimuli matrix, this is the index to use for the current trial. Familiarization use row 1.
-elseif startsWith(trialType,'Full Familarization 0back') 
+elseif startsWith(trialType,'Full Familarization 0back')
     nOrders = {'stand0-rep1','walk0-rep1'}
     nbackSeqRowIdx = 1; %All the n-back sequence is trial x stimuli matrix, this is the index to use for the current trial. Familiarization use row 1.
 elseif startsWith(trialType,'Full Familarization 1back') %full trial familarization
@@ -157,7 +174,8 @@ if condOption < 3 %no repeat within same trial, get rid of the suffix -rep1 from
 end
 %TODO/Improvement: using nOrders as strings are probably more readable but
 %i think it's slower. Can map it to integer for easier comparisons, and to
-%access the ISIs, sequence they can be in a 3D array (task x 2 (seq, ISI) x numbers)
+%access the ISIs, sequence they can be in a 3D array (task x 2 (seq, ISI)
+%x numbers)
 
 %set up audio players
 if twoClikerMode == 2 %2 clickers
@@ -170,11 +188,14 @@ else
     audioids = {'walk','walk0','walk1','walk2','stand0','stand1','stand2',...
         'relax','rest','stopAndRest','0','1','2','3','4','5','6','7','8','9'};
 end
-%I-connected, R- rest or stop and rest,O-trialend(relax), W-walk, A-F for walk0-2, stand0-2, H,J-N,P-T for 0-10
-eventCodeCharacter = {'W','A','B','C','D','E','F','O','R','R'}; 
-numberCodeCharacter = {'H','J','K','L','M','N','P','Q','S','T'}; 
-%TODO/Improvements: can maybe just use repeated letters to make it simpler. I think both of these codes are random, can probably even repeat the
-%codes. we are not using these in processing; rather we are using the message to understand what happened
+%I-connected, R- rest or stop and rest, O-trialend(relax), W-walk, A-F for
+%walk0-2, stand0-2, H, J-N, P-T for 0-10
+eventCodeCharacter = {'W','A','B','C','D','E','F','O','R','R'};
+numberCodeCharacter = {'H','J','K','L','M','N','P','Q','S','T'};
+%TODO/Improvements: can maybe just use repeated letters to make it
+%simpler. I think both of these codes are random, can probably even repeat
+%the codes. we are not using these in processing; rather we are using the
+%message to understand what happened
 
 instructions = containers.Map();
 for i = 1 : length(audioids)
@@ -189,16 +210,18 @@ end
 audioids = strrep(audioids,'RightBtn','');
 audioids = strrep(audioids,'Thumb','');
 
-% Load pre-generated task order, load the n-back sequences to use later, save them in key-value maps.
+% Load pre-generated task order, load the n-back sequences to use later,
+% save them in key-value maps.
 n_back_sequences = containers.Map();
 for i = 2:9 %walk0-2, stand0-2
     fullSeq = load([char(randMtd) '-' audioids{i} '-backSequences.mat']);
     %optimize storage to save only the relevant rows and save effort for
     %indexing later.
-    if condOption >= 3 %special case there is repeated conditions 
-        %TODO: this is hard-coded for now, in theory the code can be smart to figure out how many reps there are in the nOrdersKey
-        % and load the corresponding rows of sequences. (still require
-        % histories of knowing when to start the index)
+    if condOption >= 3 %special case there is repeated conditions
+        %TODO: this is hard-coded for now, in theory the code can be smart
+        %to figure out how many reps there are in the nOrdersKey and load
+        %the corresponding rows of sequences. (still require histories of
+        %knowing when to start the index)
         if contains(trialType,'Familarization')
             startingIdx = 0; %will load sequences 1-3, but will only use 1
             repToLoad = 1;
@@ -216,17 +239,18 @@ for i = 2:9 %walk0-2, stand0-2
 %             if twoClikerMode %give them 1 more second to respond
 %                 if (i == 2 || i == 5) %walk0 or stand 0, use a different ISI bc instructions differ
                     if twoClikerMode == 2 %2 clicker, use the 2 interval
-                        seq.interStimIntervals = fullSeq.fullInterStimIntervals2Clicker(startingIdx+j,:); %in ms 
+                        seq.interStimIntervals = fullSeq.fullInterStimIntervals2Clicker(startingIdx+j,:); %in ms
                     elseif twoClikerMode == 1 %1 clicker 2 buttons use the 2button ISI
-                        seq.interStimIntervals = fullSeq.fullInterStimIntervals2Buttons(startingIdx+j,:); %in ms 
+                        seq.interStimIntervals = fullSeq.fullInterStimIntervals2Buttons(startingIdx+j,:); %in ms
                     else %1 clicker
                         seq.interStimIntervals =fullSeq.fullInterStimIntervals(startingIdx+j,:);
                     end
 %             end
             seq.audioIdKey = audioids{i};
             seq.nirsEventCode = eventCodeCharacter{i};
-            n_back_sequences([audioids{i} '-rep' num2str(j)]) = seq; 
-            %save with the key matching the cond name convention ({'stand0-rep1','stand0-rep2',..'walk0-rep1',...,'walk-rep3'})
+            n_back_sequences([audioids{i} '-rep' num2str(j)]) = seq;
+            %save with the key matching the cond name convention
+            %({'stand0-rep1','stand0-rep2',..'walk0-rep1',...,'walk-rep3'})
         end
     else %here can use same variable bc indexing only once
         fullSeq.fullSequence = fullSeq.fullSequence(nbackSeqRowIdx,:);
@@ -234,11 +258,11 @@ for i = 2:9 %walk0-2, stand0-2
 %         if twoClikerMode %give them 1 more second to respond
 %             if (i == 2 || i == 5) %walk0 or stand 0, use a different ISI bc instructions differ
                 if twoClikerMode == 2 %2 clicker, use the 2 interval
-                    fullSeq.interStimIntervals = fullSeq.fullInterStimIntervals2Clicker(nbackSeqRowIdx,:); %in ms 
+                    fullSeq.interStimIntervals = fullSeq.fullInterStimIntervals2Clicker(nbackSeqRowIdx,:); %in ms
                 elseif twoClikerMode == 1 %1 clicker 2 buttons use the 2button ISI
-                    fullSeq.interStimIntervals = fullSeq.fullInterStimIntervals2Buttons(nbackSeqRowIdx,:); %in ms 
+                    fullSeq.interStimIntervals = fullSeq.fullInterStimIntervals2Buttons(nbackSeqRowIdx,:); %in ms
                 else %for 1and 2back just simply add 1s ISI
-                    fullSeq.interStimIntervals = fullSeq.fullInterStimIntervals(nbackSeqRowIdx,:) %in ms 
+                    fullSeq.interStimIntervals = fullSeq.fullInterStimIntervals(nbackSeqRowIdx,:) %in ms
                 end
 %         end
         fullSeq.audioIdKey = audioids{i};
@@ -267,10 +291,10 @@ if feedbackFlag==1  %&& size(get(0,'MonitorPositions'),1)>1
     %Consider delete
     %     pp=gca;
 %     ccc1=animatedline('Parent',pp,'Marker','o','LineStyle','none','MarkerFaceColor',[0 0 1],'MarkerEdgeColor','none');
-%     ccc2=animatedline('Parent',pp,'Marker','o','LineStyle','none','MarkerFaceColor',[1 0 0],'MarkerEdgeColor','none');    
+%     ccc2=animatedline('Parent',pp,'Marker','o','LineStyle','none','MarkerFaceColor',[1 0 0],'MarkerEdgeColor','none');
 end
 
-%TODO/Improvement: to clean up    
+%TODO/Improvement: to clean up
 % paramLHS=0;
 % paramRHS=0;
 % lastParamLHS=0;
@@ -520,7 +544,7 @@ try
     if dssdkAssembly == ""
         [ file, path ] = uigetfile( '*.dll' );
         dssdkAssembly = fullfile( path, file );
-      
+
     end
 
     NET.addAssembly(dssdkAssembly);
@@ -532,7 +556,7 @@ try
 %     out =MyClient.EnableMarkerData();
 %     out=MyClient.EnableUnlabeledMarkerData();
 %     out=MyClient.EnableDeviceData();
-    
+
     MyClient.SetStreamMode( ViconDataStreamSDK.DotNET.StreamMode.ClientPull  );
       %Consider delete
 %     mn={'LHIP','RHIP','LANK','RANK'};
@@ -557,18 +581,18 @@ end
 try %So that if something fails, communications are closed properly
     MyClient.GetFrame();
     datlog.messages{end+1} = ['Nexus and Bertec Interfaces initialized: ' num2str(now)];
-    
+
     %Consider delete -- not used
     %     y_max = 4250;%0 treadmill, max = 4.25meter ~= 13.94 ft = 6-7 tiles
-%     y_min = -2300;%0 treadmill, min = 2.3meter ~=7.55 ft = 3-4 tiles 
-%     
+%     y_min = -2300;%0 treadmill, min = 2.3meter ~=7.55 ft = 3-4 tiles
+%
 %     LHS_time = 0;
 %     RHS_time = 0;
 %     LHS_pos = 0;
 %     RHS_pos = 0;
 %     HS_frame = 0;
 %     pad = 50;
-    
+
     %Connect to Oxysoft
     % Write event I with description 'Instructions' to Oxysoft
     datlog = nirsEvent('', 'I', ['Connected ',trialType], instructions, datlog, Oxysoft, oxysoft_present);
@@ -580,19 +604,20 @@ try %So that if something fails, communications are closed properly
     nirsRestEventString = generateNbackRestEventString(nOrders, currentIndex);
     datlog = nirsEvent('rest', 'R', nirsRestEventString, instructions, datlog, Oxysoft, oxysoft_present);
     pause(restDuration);
-    
+
     if strcmp(nOrders{currentIndex},'walk') || startsWith(nOrders{currentIndex},'walk-rep') %first task is walk
         datlog = nirsEvent('walk','W','walk', instructions, datlog, Oxysoft, oxysoft_present); %walk always use event code W
         tStart=clock; %start the clock right after saying walk
         enableMemory = false;
-        sequenceComplete = false; 
+        sequenceComplete = false;
     else
         %get the value from the map of the current condition key
-        %nOrders{currentIndex} are str format of task to run, e.g., 's0','w0' etc.
+        %nOrders{currentIndex} are str format of task to run, e.g.,
+        %'s0','w0' etc.
         currSequence = n_back_sequences(nOrders{currentIndex}).fullSequence;
-        ISIs = (n_back_sequences(nOrders{currentIndex}).interStimIntervals)./1000; %convert into seconds bc that's 
+        ISIs = (n_back_sequences(nOrders{currentIndex}).interStimIntervals)./1000; %convert into seconds bc that's
         totalNums = size(currSequence,2);
-        
+
         %log the current sequence's correct locations (this is being extra
         %cautious in case we couldn't figure out what order the conditions
         %were done later no, but those orders are pregenerated so we should
@@ -602,7 +627,7 @@ try %So that if something fails, communications are closed properly
         datlog.stimulus.targetLocs(end+1,:) = n_back_sequences(nOrders{currentIndex}).fullTargetLocs;
         datlog.stimulus.sequence(end+1,:) = currSequence;
         datlog.stimulus.isi(end+1,:) = ISIs;
-        
+
         enableMemory = false; %doesn't allow clicking when giving n-back instructions for what n to do.
         datlog = nirsEvent(n_back_sequences(nOrders{currentIndex}).audioIdKey,n_back_sequences(nOrders{currentIndex}).nirsEventCode,n_back_sequences(nOrders{currentIndex}).audioIdKey,...
             instructions, datlog, Oxysoft, oxysoft_present);
@@ -611,30 +636,32 @@ try %So that if something fails, communications are closed properly
         sequenceComplete = false; %reset variables
         numIndex = 1;
         currNumInStr = num2str(currSequence(numIndex));
-        %play the number and log a number event, the nirsEventId is random code indexed by the number (1based index, so offset by 1)
+        %play the number and log a number event, the nirsEventId is random
+        %code indexed by the number (1based index, so offset by 1)
         datlog = nirsEvent(currNumInStr, numberCodeCharacter{currSequence(numIndex)+1}, currNumInStr,instructions, datlog, Oxysoft, oxysoft_present);
         tStart=clock; %start the clock right after saying the number
         enableMemory = true; %allow clicking now, first number started.
     end
-    
+
     %Send first speed command & store
     commSendTime(1,:)=clock;
 
     %% Main loop
-    
+
     old_velR = libpointer('doublePtr',velR(1));
     old_velL = libpointer('doublePtr',velL(1));
     frameind = libpointer('doublePtr',1);
     framenum = libpointer('doublePtr',0);
-    
+
     %Get first frame
     MyClient.GetFrame();
     framenum.Value = MyClient.GetFrameNumber().FrameNumber;
     datlog.framenumbers.data(frameind.Value,:) = [framenum.Value now];
-    
+
     while ~STOP %only runs if stop button is not pressed
         pause(.001) %This ms pause is required to allow Matlab to process callbacks from the GUI.
-        %It actually takes ~2ms, as Matlab seems to be incapable of pausing for less than that (overhead of the pause() function, I presume)
+        %It actually takes ~2ms, as Matlab seems to be incapable of pausing
+        %for less than that (overhead of the pause() function, I presume)
         while PAUSE %only runs if pause button is pressed
             pause(.2);
             datlog.messages{end+1} = ['Loop paused at ' num2str(now)];
@@ -648,63 +675,73 @@ try %So that if something fails, communications are closed properly
             old_velR.Value = 1;%change the old values so that the treadmill knows to resume when the pause button is resumed
             old_velL.Value = 1;
         end
-        
+
         %Read frame, update necessary structures4
         MyClient.GetFrame();
         framenum.Value = MyClient.GetFrameNumber().FrameNumber;
-        
+
         %Check if any clicking happened
         if RFBClicker == 1 %subject responsed, check if correct (participant clicked/responded match, which can be clicking grey/first paired controller or clicking A with thumb)
             RFBClicker =0; %reset the value
             responseT = clock - tStart;
             responseT = abs((responseT(4)*3600)+(responseT(5)*60)+responseT(6)); %his is in second
-            
+
             %Save {'Time','ConditionIndex','CurrNumberIndex','CurrStimulus','ResponseKey(1R0L)','ResponseTime','Correct(1Correct0Wrong)'};
-            %Save the condition name (e.g., walk-rep1, walk0-rep3, etc.) in a separate
-            %array datlog.response.conditionName to make the response.data
-            %a numerical array which is easier to manipulate
-            %with CurrNumberIndex we can calculate correctness later on, basically all the index participant responseded should = targetLoc
+            %Save the condition name (e.g., walk-rep1, walk0-rep3, etc.) in
+            %a separate array datlog.response.conditionName to make the
+            %response.data a numerical array which is easier to manipulate
+            %with CurrNumberIndex we can calculate correctness later on,
+            %basically all the index participant responseded should =
+            %targetLoc
             %Right click is for correct/match, so the numIndex
             %should be a member of the target
             datlog.response.data(end+1,:) = [now, currentIndex, numIndex, currSequence(numIndex), ...
                 1,responseT, ismember(numIndex,n_back_sequences(nOrders{currentIndex}).fullTargetLocs)];
             datlog.response.conditionName{end+1} = nOrders{currentIndex};
-            %Separating the string entry and the other numerical entry may be helpful for performance: https://stackoverflow.com/questions/16243523/matlab-data-structure-for-mixed-type-whats-time-space-efficient
-            %keep numerical elements together for easier numerical manipulation and perhaps performance
-            
+            %Separating the string entry and the other numerical entry may
+            %be helpful for performance:
+            %https://stackoverflow.com/questions/16243523/matlab-data-structure-for-mixed-type-whats-time-space-efficient
+            %keep numerical elements together for easier numerical
+            %manipulation and perhaps performance
+
             fprintf('Clicked R (match) on stimulus: %d, Correctness (1Correct0Incorrect): %d\n', currSequence(numIndex), datlog.response.data(end,end))
         end
-        
+
         if twoClikerMode && (~isempty(LFBClicker)) && LFBClicker == 1 %two clicker mode and subject responseded, check if correct (participant responded mismatch, which came from clicking 2nd paired controller or clicking index finger on the back)
             LFBClicker =0; %reset the value
             responseT = clock - tStart;
             responseT = abs((responseT(4)*3600)+(responseT(5)*60)+responseT(6)); %his is in second
-            
+
             %Save {'Time','ConditionIndex','CurrNumberIndex','CurrStimulus','ResponseKey(1R0L)','ResponseTime','Correct(1Correct0Wrong)'};
-            %Save the condition name (e.g., walk-rep1, walk0-rep3, etc.) in a separate
-            %array datlog.response.conditionName to make the response.data
-            %a numerical array which is easier to manipulate
-            %with CurrNumberIndex we can calculate correctness later on, basically all the index participant responseded should = targetLoc
+            %Save the condition name (e.g., walk-rep1, walk0-rep3, etc.) in
+            %a separate array datlog.response.conditionName to make the
+            %response.data a numerical array which is easier to manipulate
+            %with CurrNumberIndex we can calculate correctness later on,
+            %basically all the index participant responseded should =
+            %targetLoc
             %Right click is for correct/match, so the numIndex
             %should be a member of the target
             datlog.response.data(end+1,:) = [now, currentIndex, numIndex, currSequence(numIndex), ...
                 0,responseT, ~ismember(numIndex,n_back_sequences(nOrders{currentIndex}).fullTargetLocs)];
             datlog.response.conditionName{end+1} = nOrders{currentIndex};
-            %Separating the string entry and the other numerical entry may be helpful for performance: https://stackoverflow.com/questions/16243523/matlab-data-structure-for-mixed-type-whats-time-space-efficient
-            %keep numerical elements together for easier numerical manipulation and perhaps performance
-            
+            %Separating the string entry and the other numerical entry may
+            %be helpful for performance:
+            %https://stackoverflow.com/questions/16243523/matlab-data-structure-for-mixed-type-whats-time-space-efficient
+            %keep numerical elements together for easier numerical
+            %manipulation and perhaps performance
+
             fprintf('Clicked L (mis-match) on stimulus: %d, Correctness (1Correct0Incorrect): %d\n', currSequence(numIndex), datlog.response.data(end,end))
         end
-        
+
         if framenum.Value~= datlog.framenumbers.data(frameind.Value,1) %Frame num value changed, reading data
             frameind.Value = frameind.Value+1; %Frame counter
             datlog.framenumbers.data(frameind.Value,:) = [framenum.Value now];
-                        
+
             %Read markers:
 %             sn=MyClient.GetSubjectName(0).SubjectName;
 %             l=1;
 %             md=MyClient.GetMarkerGlobalTranslation(sn,mn{l});
-% 
+%
 %             md_LHIP=MyClient.GetMarkerGlobalTranslation(sn,altMn{1});
 %             md_RHIP=MyClient.GetMarkerGlobalTranslation(sn,altMn{2});
 %             md_LANK=MyClient.GetMarkerGlobalTranslation(sn,mn{3});
@@ -713,8 +750,8 @@ try %So that if something fails, communications are closed properly
             %Maybe delete?? not using marker data for any real-time update
 %             if strcmp(md.Result,'Success') %md.Result.Value==2 %%Success getting marker
 %                 aux=double(md.Translation);
-% 
-% 
+%
+%
 %                 LHIP_pos = double(md_LHIP.Translation);
 %                 RHIP_pos = double(md_RHIP.Translation);
 %                 LANK_pos = double(md_LANK.Translation);
@@ -758,7 +795,7 @@ try %So that if something fails, communications are closed properly
             if n<0
                 error('inconsistent frame numbering')
             end
-            
+
             %% Check if can remove, we don't need this for speed feedback.
             % added by Yashar to count steps OG and for verbal feedback action
 
@@ -767,23 +804,23 @@ try %So that if something fails, communications are closed properly
 %             body_y_pos_diff(frameind.Value) = body_y_pos(frameind.Value) - body_y_pos(frameind.Value-1);
 %             Ank_diff(frameind.Value) = LANK_pos(2) - RANK_pos(2);
 %             Ank_diffdiff(frameind.Value) = Ank_diff(frameind.Value)-Ank_diff(frameind.Value-1);
-% 
+%
 %             if body_y_pos(frameind.Value) > y_min && body_y_pos(frameind.Value) < y_max && framenum.Value-HS_frame>pad
-% 
-%                 if body_y_pos_diff(frameind.Value) >= 0 && Ank_diffdiff(frameind.Value) >= 0 && sign(Ank_diffdiff(frameind.Value)) ~= sign(Ank_diffdiff(frameind.Value-1)) 
+%
+%                 if body_y_pos_diff(frameind.Value) >= 0 && Ank_diffdiff(frameind.Value) >= 0 && sign(Ank_diffdiff(frameind.Value)) ~= sign(Ank_diffdiff(frameind.Value-1))
 %                     Left_HS(frameind.Value) = 1;
 %                     sumiL = sum(Left_HS);
 %                     HS_frame = framenum.Value;
 %                     LHS_time = [LHS_time framenum.Value/100];
 %                     LHS_pos = [LHS_pos body_y_pos(frameind.Value)/1000];
 %                     OG_speed_left = (LHS_pos(end)-LHS_pos(end-1))/(LHS_time(end)-LHS_time(end-1));
-% 
+%
 %                     set(ghandle.LBeltSpeed_textbox,'String',num2str(OG_speed_left));
 %                     set(ghandle.Left_step_textbox,'String',num2str(sumiL));
-% 
+%
 %                     addpoints(ppp3,sumiL,OG_speed_left)
 %                     %addpoints(ppv1,sumiL,sumiL/1000)%paramCalibFunc(paramLHS)/1000)
-% 
+%
 %                 elseif body_y_pos_diff(frameind.Value) >= 0 && Ank_diffdiff(frameind.Value) < 0 && sign(Ank_diffdiff(frameind.Value)) ~= sign(Ank_diffdiff(frameind.Value-1))
 %                     Right_HS(frameind.Value) = 1;
 %                     sumiR = sum(Right_HS);
@@ -791,13 +828,13 @@ try %So that if something fails, communications are closed properly
 %                     RHS_time = [RHS_time framenum.Value/100];
 %                     RHS_pos = [RHS_pos body_y_pos(frameind.Value)/1000];
 %                     OG_speed_right = (RHS_pos(end)-RHS_pos(end-1))/(RHS_time(end)-RHS_time(end-1));
-% 
+%
 %                     set(ghandle.RBeltSpeed_textbox,'String',num2str(OG_speed_right));
 %                     set(ghandle.Right_step_textbox,'String',num2str(sumiR))
-% 
+%
 %                     addpoints(ppp4,sumiR,OG_speed_right);
 %                     %addpoints(ppv2,sumiR,sumiR/1000)%paramCalibFunc(paramRHS)/1000)
-% 
+%
 %                 elseif body_y_pos_diff(frameind.Value) < 0 && Ank_diffdiff(frameind.Value) >= 0 && sign(Ank_diffdiff(frameind.Value)) ~= sign(Ank_diffdiff(frameind.Value-1))
 %                     Right_HS(frameind.Value) = 1;
 %                     sumiR = sum(Right_HS);
@@ -805,12 +842,12 @@ try %So that if something fails, communications are closed properly
 %                     RHS_time = [RHS_time framenum.Value/100];
 %                     RHS_pos = [RHS_pos body_y_pos(frameind.Value)/1000];
 %                     OG_speed_right = abs((RHS_pos(end)-RHS_pos(end-1))/(RHS_time(end)-RHS_time(end-1)));
-% 
+%
 %                     set(ghandle.RBeltSpeed_textbox,'String',num2str(OG_speed_right));
 %                     set(ghandle.Right_step_textbox,'String',num2str(sumiR))
-% 
+%
 %                     addpoints(ppp4,sumiR,OG_speed_right)
-% 
+%
 %                 elseif body_y_pos_diff(frameind.Value) < 0 && Ank_diffdiff(frameind.Value) < 0 && sign(Ank_diffdiff(frameind.Value)) ~= sign(Ank_diffdiff(frameind.Value-1))
 %                     Left_HS(frameind.Value) = 1;
 %                     sumiL = sum(Left_HS);
@@ -818,13 +855,13 @@ try %So that if something fails, communications are closed properly
 %                     LHS_time = [LHS_time framenum.Value/100];
 %                     LHS_pos = [LHS_pos body_y_pos(frameind.Value)/1000];
 %                     OG_speed_left = abs((LHS_pos(end)-LHS_pos(end-1))/(LHS_time(end)-LHS_time(end-1)));
-% 
+%
 %                     set(ghandle.LBeltSpeed_textbox,'String',num2str(OG_speed_left));
 %                     set(ghandle.Left_step_textbox,'String',num2str(sumiL));
-% 
+%
 %                     addpoints(ppp3,sumiL,OG_speed_left)
 %                 end
-%                     
+%
 %             elseif body_y_pos(frameind.Value) <= y_min
 %                 %reach one end (computer side)
 % %                 t1(end+1,:) = clock;
@@ -834,16 +871,18 @@ try %So that if something fails, communications are closed properly
 % %                 t2 = clock;
 % %                 disp('Reaching t2')
 %             end
-            
+
             %% logic to check if should advancing to next event
             tEnd = clock;
             t_diff = tEnd - tStart;
             t_diff = abs((t_diff(4)*3600)+(t_diff(5)*60)+t_diff(6)); %this is in seconds
-            
-            %time to play next number: if it's not a walk trial, and the required ISI for this number has passed.
-            %If it's the response window after the last number, mark trial as complete.
-%             if (~strcmp(nOrders{currentIndex},'w'))&& (t_diff >= ISIs(numIndex)-timeEpsilon && t_diff <= ISIs(numIndex) + timeEpsilon) 
-            if (~strcmp(nOrders{currentIndex},'walk')) && (~startsWith(nOrders{currentIndex},'walk-rep')) && (t_diff >= ISIs(numIndex)-timeEpsilon) %once pass ISI lower threshold continue, to avoid slow loop rate to cause up to be stuck 
+
+            %time to play next number: if it's not a walk trial, and the
+            %required ISI for this number has passed.
+            %If it's the response window after the last number, mark trial
+            %as complete.
+%             if (~strcmp(nOrders{currentIndex},'w'))&& (t_diff >= ISIs(numIndex)-timeEpsilon && t_diff <= ISIs(numIndex) + timeEpsilon)
+            if (~strcmp(nOrders{currentIndex},'walk')) && (~startsWith(nOrders{currentIndex},'walk-rep')) && (t_diff >= ISIs(numIndex)-timeEpsilon) %once pass ISI lower threshold continue, to avoid slow loop rate to cause up to be stuck
                 if numIndex < totalNums %last possible options is totalNum-1 bc will increment1 right away
                     %now go to next number
                     numIndex = numIndex + 1;
@@ -855,25 +894,26 @@ try %So that if something fails, communications are closed properly
                     sequenceComplete = true;
                 end
             end
-            
+
             %check for passing minDuration only, don't check for upper
             %bound
             %TODO this is buggy
             if ((~strcmp(nOrders{currentIndex},'walk')) && ~startsWith(nOrders{currentIndex},'walk-rep') && sequenceComplete) || ((strcmp(nOrders{currentIndex},'walk') || startsWith(nOrders{currentIndex},'walk-rep')) && (t_diff >= restDuration-timeEpsilon)) % && t_diff <= restDuration +timeEpsilon))
-                %if walk+DT, stop after full sequence is played. 
-                %Or if walk only, and enough time hsa passed, say stop and rest, use round in case couldn't get exactly 20s, so will
+                %if walk+DT, stop after full sequence is played.
+                %Or if walk only, and enough time hsa passed, say stop and
+                %rest, use round in case couldn't get exactly 20s, so will
                 %stop from 19.999 ~ 20.001 seconds
                 fprintf('time diff: %f\n',t_diff)
-                
+
                 %finished 1 task, increment the task index
                 currentIndex = currentIndex + 1; %started one of the walking task, increment currentIndex.
-                
+
                 %if it's familiarization and it's the last rest, don't say
                 %anything (familiarization doesn't have an ending rest)
 %                 if ~contains(trialType,'Familarization') || currentIndex <= length (nOrders)
                 if currentIndex <= length (nOrders) %more task to come, do a rest before
-                    %log the rest before the next condition (e.g., if next is
-                    %walk, will log Rest_before_walk)
+                    %log the rest before the next condition (e.g., if next
+                    %is walk, will log Rest_before_walk)
                     nirsRestEventString = generateNbackRestEventString(nOrders, currentIndex);
                     datlog = nirsEvent('stopAndRest','R',nirsRestEventString, instructions, datlog, Oxysoft, oxysoft_present);
                     enableMemory = false; %doesn't allow click during stop and rest
@@ -896,7 +936,7 @@ try %So that if something fails, communications are closed properly
 %                         warning('Check your code. Should not be in this code block.');
 %                     end
                 end
-                
+
                 if STOP ~=1 %experiment not over yet, load the next condition
                     if strcmp(nOrders{currentIndex},'walk') || startsWith(nOrders{currentIndex},'walk-rep') %next block is walk only
                         datlog = nirsEvent('walk','W','walk', instructions, datlog, Oxysoft, oxysoft_present); %walk always use event code W
@@ -905,22 +945,27 @@ try %So that if something fails, communications are closed properly
                         sequenceComplete = false; %reset variables
                         numIndex = 1;
                     else %next block is n-back
-                        %get the value from the map of the current condition key
-                        %nOrders{currentIndex} are str format of task to run, e.g., 's0','w0' etc.
+                        %get the value from the map of the current condition
+                        %key
+                        %nOrders{currentIndex} are str format of task to
+                        %run, e.g., 's0','w0' etc.
                         currSequence = n_back_sequences(nOrders{currentIndex}).fullSequence;
                         ISIs = (n_back_sequences(nOrders{currentIndex}).interStimIntervals)./1000; %convert to in seconds
                         totalNums = size(currSequence,2);
-                        
-                        %log the current sequence's correct locations (this is being extra
-                        %cautious in case we couldn't figure out what order the conditions
-                        %were done later no. Those orders are pregenerated so we should
-                        %know, but in case of experimenter error we didn't run in order as planned etc., and make the datlog self-contained)
+
+                        %log the current sequence's correct locations (this
+                        %is being extra cautious in case we couldn't figure
+                        %out what order the conditions were done later no.
+                        %Those orders are pregenerated so we should know,
+                        %but in case of experimenter error we didn't run in
+                        %order as planned etc., and make the datlog
+                        %self-contained)
                         datlog.stimulus.conditionName{end+1} = nOrders{currentIndex};
                         datlog.stimulus.conditionIndex(end+1) = currentIndex;
                         datlog.stimulus.targetLocs(end+1,:) = n_back_sequences(nOrders{currentIndex}).fullTargetLocs;
                         datlog.stimulus.sequence(end+1,:) = currSequence;
                         datlog.stimulus.isi(end+1,:) = ISIs;
-                        
+
                         enableMemory = false; %doesn't allow clicking when giving n-back instructions
                         datlog = nirsEvent(n_back_sequences(nOrders{currentIndex}).audioIdKey,n_back_sequences(nOrders{currentIndex}).nirsEventCode,n_back_sequences(nOrders{currentIndex}).audioIdKey,...
                             instructions, datlog, Oxysoft, oxysoft_present);
@@ -937,7 +982,7 @@ try %So that if something fails, communications are closed properly
                         enableMemory = true; %n-back trial starts, allow clicking.
                     end
                 end
-            end                        
+            end
         end
 %     end
     end %While, when STOP button is pressed
@@ -975,7 +1020,7 @@ end
 
 disp('closing comms');
 try
-    disp('Closing Nexus Client') 
+    disp('Closing Nexus Client')
     disp(clock);
     closeNexusIface(MyClient);
 %     closeTreadmillComm(t);
@@ -988,7 +1033,8 @@ catch ME
     disp(ME);
 end
 
-%convert keypress? %TODO/Improvement: is this needed? Shuqi added 8/16/2022, copied from marcela's code
+%convert keypress? %TODO/Improvement: is this needed? Shuqi added
+%8/16/2022, copied from marcela's code
 global addLog
 try
     aux = cellfun(@(x) (x-datlog.framenumbers.data(1,2))*86400,addLog.keypress(:,2),'UniformOutput',false);
@@ -1015,7 +1061,7 @@ end
 datlog.audioCues.start = datlog.audioCues.start';
 datlog.audioCues.audio_instruction_message = datlog.audioCues.audio_instruction_message';
 temp = isnan(datlog.audioCues.start);
-disp('\nConverting datalog, current starts \n'); 
+disp('\nConverting datalog, current starts \n');
 disp(datlog.audioCues.start);
 datlog.audioCues.start=datlog.audioCues.start(~temp);
 if ~isempty(datlog.framenumbers.data)
@@ -1025,15 +1071,16 @@ else
     warning('\nNo frame number available, check did this trial actually start in Vicon?')
 end
 
-%convert response time to relative time to vicon frame 1 and add date time format.
-%  {'Time','Index','Stimulus','ResponseTime'} 
+%convert response time to relative time to vicon frame 1 and add date time
+%format.
+%  {'Time','Index','Stimulus','ResponseTime'}
 datlog.response.dataheader{end+1} = 'RelativeTimeToTaskStart';
 %don't eliminate data incase some nan rows exist (shouldn't happen)
 % temp = isnan(datlog.response.data(:,1)); %time is nan
 % datlog.response.data = datlog.response.data(~temp,:);
 %add last column as relative time (i don't think we will use this)
-%TODO/Improvement: is it needed? we care more about response time since stimulus
-%onset
+%TODO/Improvement: is it needed? we care more about response time since
+%stimulus onset
 if isempty(datlog.response.data)
     warning('Participant did not press any button in this trial.')
 else

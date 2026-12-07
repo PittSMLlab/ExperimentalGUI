@@ -2,8 +2,8 @@ function TO = FindKinTO(start, stop, ankdata, n)
 %FINDKINTO Find toe-off index as the local minimum of a limb-angle trace.
 %
 %   Scans from start to stop and returns the first index ii such that
-%   ankdata(ii) is less than or equal to all values in the n-sample window
-%   on each side.
+% ankdata(ii) is less than or equal to all values in the n-sample window
+% on each side.
 %
 % Inputs:
 %   start   - first sample index to search (scalar integer)
@@ -12,7 +12,8 @@ function TO = FindKinTO(start, stop, ankdata, n)
 %   n       - half-width of the local-minimum window (scalar integer)
 %
 % Outputs:
-%   TO - sample index of the detected toe-off
+%   TO - sample index of the detected toe-off; stop if no sample
+%        qualifies, empty if start > stop
 %
 % Toolbox Dependencies:
 %   None
@@ -21,20 +22,21 @@ function TO = FindKinTO(start, stop, ankdata, n)
 
 for ii = start:stop
     if ii == 1
-        a = 1;
+        beforeIdx = 1;
     elseif (ii - n) < 1
-        a = 1:ii - 1;
+        beforeIdx = 1:ii - 1;
     else
-        a = ii - n:ii - 1;
+        beforeIdx = ii - n:ii - 1;
     end
     if ii == stop
-        b = stop;
+        afterIdx = stop;
     elseif (ii + n) > stop
-        b = ii + 1:stop;
+        afterIdx = ii + 1:stop;
     else
-        b = ii + 1:ii + n;
+        afterIdx = ii + 1:ii + n;
     end
-    if all(ankdata(ii) <= ankdata(a)) && all(ankdata(ii) <= ankdata(b))
+    if all(ankdata(ii) <= ankdata(beforeIdx)) ...
+            && all(ankdata(ii) <= ankdata(afterIdx))
         break;
     end
 end
